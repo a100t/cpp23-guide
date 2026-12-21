@@ -1,0 +1,42 @@
+@@ 19 │ Template parameters │ template<> │ cstddef,array │ namespace
+template<«typename T»>\nstruct Box { T value; }; │ Declare a type parameter. class T is equivalent here.
+template<class T, «std::size_t N»>\nusing Block = std::array<T, N>; │ Declare an integer template parameter for the bound.
+template<«auto N»>\nconstexpr auto twice = N + N; │ Deduce the type of a value template argument.
+template<«class T = int»>\nstruct Count { T n{}; }; │ Default the type argument. Count<> means Count<int>.
+auto n = «twice<4>»; │ Supply a constant argument to the variable template. No call parentheses.
+! static_assert(twice<4> == 8 && std::same_as<Count<>,Count<int>> && std::same_as<Block<int,3>,std::array<int,3>>);
+@@ 20 │ Deduction & specialization │ T* │ - │ namespace
+template<class T>\nstruct Tag { «using type = T;» }; │ Expose a nested alias named type.
+template<class T>\nstruct Tag«<T*>» { using type = T; }; │ Partial specialization matching pointer types.
+«template<>»\nstruct Tag<void> { using type = int; }; │ Full specialization for one explicit argument.
+template<class T>\nstruct Pair { T a, b; };\ntemplate<class T>\nPair(T, T) «-> Pair<T>»; │ Deduction guide: two matching types determine the specialization.
+Pair p«{2, 3}»; │ Deduce Pair<int> with a two-element braced initializer.
+! static_assert(std::same_as<Tag<long*>::type,long> && std::same_as<Tag<void>::type,int> && std::same_as<decltype(p),Pair<int>>);
+@@ 21 │ Dependent names │ typename │ vector │ namespace
+template<class C>\nusing Element = «typename» C::value_type; │ Explicitly mark a dependent name as a type.
+template<class C>\nauto begin_of(C& c)\n    «-> decltype(c.begin())»; │ Use a parameter expression in the trailing type.
+template<class T>\nint read(T& obj) {\n    return obj.«template» get<int>();\n} │ Disambiguate a member template after a dependent dot.
+template<class T>\nstruct Derived : T {\n    void run() { «this->»start(); }\n}; │ Make lookup of a dependent base member explicit.
+using V = std::vector<int>;\nusing E = «Element<V>»; │ Apply the alias template to V. E is int.
+! struct B { template<class U> U get() { return {}; } void start() {} }; template int read<B>(B&); template struct Derived<B>; static_assert(std::same_as<E,int>);
+@@ 22 │ Constraints │ requires │ concepts │ namespace
+template<class T>\n«concept» Number = std::integral<T>; │ Define a named constraint.
+template<«Number T»>\nT twice(T n) { return n + n; } │ Constrain a named template parameter.
+auto twice_alt(«Number auto» n) {\n    return n + n;\n} │ Constrain a placeholder function parameter.
+template<class T>\n    «requires Number<T>»\nT next(T n) { return n + 1; } │ Place a requires-clause before the declaration.
+template<class T>\nT prev(T n) «requires Number<T>» {\n    return n - 1;\n} │ Put the same constraint after the parameter list.
+! static_assert(Number<int> && !Number<double>); template int twice<int>(int); template int prev<int>(int);
+@@ 23 │ Requirement forms │ { expr } -> C │ concepts,vector │ namespace
+template<class T>\nconcept Sequence = «requires»(T& x) { │ Begin a requires-expression with a local parameter.
+    «typename T::value_type»; │ Type requirement: the nested type exists.
+    «x.begin()»; │ Simple requirement: the expression is well-formed.
+    { x.empty() } noexcept\n        «-> std::same_as<bool>»; │ Compound requirement: nonthrowing expression with exact bool result.
+    «requires» std::integral<\n        typename T::value_type>;\n}; │ Nested requirement: the condition itself must be satisfied.
+! static_assert(Sequence<std::vector<int>> && !Sequence<std::vector<double>>);
+@@ 24 │ Packs & folds │ Args... │ utility │ namespace
+template<«class... Ts»>\nstruct Types {}; │ Declare a pack of types.
+template<class... Ts>\nconstexpr auto count = «sizeof...(Ts)»; │ Number of elements in the pack.
+template<class... Ts>\nauto sum(Ts... xs) {\n    return «(0 + ... + xs)»;\n} │ Binary left fold with zero as the initial value.
+template<class F, class... Ts>\nvoid each(F f, Ts... xs) {\n    «(f(xs), ...)»;\n} │ Fold over comma to call f separately on each element.
+template<class F, class... Ts>\nauto call(F f, Ts&&... xs) {\n    return f(«std::forward<Ts>(xs)...»);\n} │ Expand the forwarded arguments into one call.
+! static_assert(count<int,double> == 2 && std::same_as<decltype(sum(1,2)),int>); void test() { each([](int){},1,2); call([](int,int){},1,2); }

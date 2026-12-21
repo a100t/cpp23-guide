@@ -1,0 +1,50 @@
+@@ 13 │ Aggregates & enums │ .field │ utility │ namespace
+struct Point {\n    int x«{}», y{};\n}; │ Give x a default member initializer of zero.
+Point a{«.x = 3, .y = 4»}; │ Designated initializers follow declaration order.
+Point b{«.y = 9»}; │ Designate only y. The omitted x uses its default.
+enum class Mode «: unsigned» {\n    read = 1, write = 2\n}; │ Fix the scoped enum’s underlying type to unsigned.
+«using enum Mode»;\nauto bits = std::to_underlying(write); │ Import the enumerators. C++23 to_underlying returns unsigned here.
+! static_assert(std::same_as<decltype(bits),unsigned> && std::to_underlying(write)==2u && Point{.y=9}.x==0);
+@@ 14 │ Constructors & statics │ : member(x) │ string,utility │ class
+> class Label {
+    std::string text«{}»;\npublic: │ Empty default member initializer; then switch to public access.
+    «Label() = default;» │ Request the default constructor explicitly.
+    «explicit» Label(std::string s)\n        : text(std::move(s)) {} │ Require explicit construction from a string.
+    Label(const char* p)\n        «: Label(std::string{p})» {} │ Delegate to another constructor of the same class.
+    «inline static» int count{}; │ Define one shared static data member inside the class.
+< };
+! static_assert(std::default_initializable<Label> && std::constructible_from<Label,std::string> && !std::convertible_to<std::string,Label>);
+@@ 15 │ Special members │ = delete │ - │ class
+> struct File {\n    File() = default;
+    File(«const File&») = delete; │ Delete the copy constructor.
+    File& «operator=(const File&)»\n        = delete; │ Delete copy assignment.
+    File(«File&&») noexcept = default; │ Default the move constructor, marked nonthrowing.
+    File& operator=(File&&)\n        «noexcept = default»; │ Default nonthrowing move assignment.
+    «~File()» = default; │ Default the destructor. No return type.
+< };
+! static_assert(std::movable<File> && !std::copy_constructible<File>);
+@@ 16 │ Member qualifiers │ const & / && │ string,utility │ class
+> struct Message {\n    std::string body;
+    std::string& get() «&» {\n        return body;\n    } │ Mutable lvalue overload. Return a writable reference.
+    const std::string& get() «const &» {\n        return body;\n    } │ Const-qualified reference overload. Return a read-only reference.
+    std::string get() «&&» {\n        return std::move(body);\n    } │ Mutable rvalue overload. Return a string by value.
+    std::string get() «const &&» = delete; │ Reject the const rvalue overload.
+    auto size() «const noexcept» {\n        return body.size();\n    } │ Write const before the nonthrowing specification.
+< };
+! static_assert(std::same_as<decltype(std::declval<Message&>().get()),std::string&> && std::same_as<decltype(std::declval<Message&&>().get()),std::string>);
+@@ 17 │ Inheritance spellings │ : public │ - │ namespace
+struct Base {\n    virtual int id() const «= 0»;\n    void log(int);\n    virtual ~Base() = default;\n}; │ Mark id pure virtual.
+class Child «final : public Base» {\npublic: │ Derive publicly and prevent further derivation.
+    «using Base::log»;\n    void log(const char*); │ Reintroduce the base overload alongside the new one.
+    int id() const «override» { return 7; }\n}; │ Require a matching virtual base signature.
+int read(«const Base&» obj) {\n    return obj.id();\n} │ Accept a read-only base reference.
+! static_assert(std::derived_from<Child,Base> && std::default_initializable<Child>);
+@@ 18 │ Operator spellings │ operator() │ compare │ class
+> struct Grid {\n    int cells[4]{};
+    int& «operator[]»(int r, int c) {\n        return cells[2 * r + c];\n    } │ C++23: g[r, c] calls one subscript operator.
+    int «operator()»(int i) const {\n        return cells[i];\n    } │ g(i) calls this function-call operator.
+    «explicit operator bool»() const {\n        return cells[0] != 0;\n    } │ Conversion function used by if (g). No leading return type.
+    Grid& «operator+=»(int n) {\n        for (int& x : cells) x += n;\n        return *this;\n    } │ g += n returns the current object by reference.
+    auto «operator<=>»(const Grid&) const\n        = default; │ Default the three-way comparison and implicitly declare equality.
+< };
+! static_assert(std::same_as<decltype(std::declval<Grid&>()[0,1]),int&> && std::totally_ordered<Grid>);

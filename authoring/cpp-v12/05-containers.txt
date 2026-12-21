@@ -1,0 +1,43 @@
+@@ 25 │ Sequences & slices │ span<T> │ vector,array,span │ scope
+std::array<«int, 4»> ids{3, 5, 7, 9}; │ Fixed-size array. The second template argument is the extent.
+std::«vector»<int> out(ids.begin(),\n                     ids.end()); │ Construct a vector from the half-open iterator range.
+out.«emplace_back»(11); │ Construct an element at the back from its arguments.
+std::span<«const int»> view{out}; │ Dynamic-length span with read-only elements.
+auto first = view.«first<2>»(); │ Request a compile-time extent of two. Result: span<const int, 2>.
+! static_assert(std::same_as<decltype(first),std::span<const int,2>>);
+@@ 26 │ Associative containers │ it->second │ map,string │ scope
+> std::map<std::string, int> counts;
+++counts«["red"]»; │ Subscript a mapped integer, inserting zero on a miss, then increment.
+bool found = counts.«contains»("red"); │ Membership test without insertion.
+if (auto it = counts.find("red");\n    it != counts.end())\n    ++it«->second»; │ Access the mapped value through the iterator.
+auto [pos, added] =\n    counts.«try_emplace»("red", 4); │ Insert only if absent. Capture position and insertion flag.
+counts.«insert_or_assign»("red", 8); │ Insert on a miss, overwrite on a hit.
+@@ 27 │ Algorithm calls │ &Row::key │ algorithm,functional,vector │ scope
+> struct Row { int key; };\nstd::vector<Row> rows{{3}, {1}, {2}};
+std::ranges::sort(\n    rows, {}, «&Row::key»); │ Sort ascending by a member. Empty braces select the default comparator.
+std::ranges::stable_sort(\n    rows, «std::greater{}», &Row::key); │ Descending, preserving the order of ties.
+auto pos = std::ranges::«find»(\n    rows, 2, &Row::key); │ Search by projection. Result: iterator or end.
+auto count = std::ranges::«count_if»(\n    rows, [](Row r) {\n        return r.key > 1;\n    }); │ Count elements satisfying the predicate.
+std::«erase_if»(rows, [](Row r) {\n    return r.key == 1;\n}); │ Remove matching elements from the vector. No ranges:: prefix.
+@@ 28 │ Range pipelines │ | views:: │ ranges,vector │ scope
+> namespace v = std::views;\nstd::vector<int> nums{1, 2, 3, 4};
+auto odds = nums | v::«filter»(\n    [](int n) { return n % 2 != 0; }); │ Select 1 and 3 lazily.
+auto squares = odds | v::«transform»(\n    [](int n) { return n * n; }); │ Map the selected values to 1 and 9.
+auto prefix = squares «| v::take(1)»; │ Pipe into an adaptor that takes at most one element.
+auto saved = squares |\n    std::ranges::«to<std::vector>»(); │ C++23: materialize a vector with deduced element type.
+for (auto [i, n] : v::«enumerate»(nums))\n    n += static_cast<int>(i); │ C++23: index plus element reference. Here n writes into nums.
+! static_assert(std::same_as<decltype(saved),std::vector<int>>);
+@@ 29 │ Strings & views │ "…"sv │ string,string_view │ scope
+using namespace std::«string_view_literals»; │ Bring the standard sv suffix into scope.
+auto line = "port:80"«sv»; │ Construct a string_view literal, excluding the final terminator.
+auto split = line.«find»(':'); │ Position of the first colon, or string_view::npos.
+auto key = line.«substr(0, split)»; │ Slice by offset and count. Result here: a view of port.
+std::string name«{key}»; │ Directly initialize an owning string from the view.
+! static_assert(std::same_as<decltype(key),std::string_view> && std::same_as<decltype(name),std::string>);
+@@ 30 │ Smart pointer operations │ make_unique │ memory,utility │ scope
+auto p = std::«make_unique<int>»(7); │ Construct an int owned by a unique_ptr.
+int* raw = p.«get»(); │ Obtain the stored pointer without releasing ownership.
+std::unique_ptr<int> q = «std::move(p)»; │ Transfer ownership. Here p becomes empty.
+auto owner = std::«make_shared<int>»(8);\nstd::weak_ptr<int> weak = owner; │ Construct a shared owner, then a weak observer.
+if (auto live = weak.«lock»())\n    ++*live; │ Acquire a temporary strong handle and increment the pointee.
+! static_assert(std::same_as<decltype(p),std::unique_ptr<int>> && std::same_as<decltype(raw),int*>);

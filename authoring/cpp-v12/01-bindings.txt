@@ -1,0 +1,45 @@
+@@ 01 │ Copies & references │ auto& │ utility │ scope
+> int count = 4;
+«auto» copy = count; │ Deduce a separate int by value.
+«auto&» alias = count; │ Deduce a writable reference to count.
+«const auto&» read = count; │ Deduce a read-only reference to count.
+auto«&&» same = count; │ Deduce with two ampersands. The lvalue initializer makes same an int&.
+int«&&» moved = std::move(count); │ Bind an rvalue reference to the original int.
+! static_assert(std::same_as<decltype(copy), int> && std::same_as<decltype(alias), int&> && std::same_as<decltype(read), const int&> && std::same_as<decltype(same), int&> && std::same_as<decltype(moved), int&&>);
+@@ 02 │ Pointer qualifiers │ T* const │ - │ scope
+> int value = 4;
+int* ptr = «&value»; │ Take the address of value.
+«*ptr» = 7; │ Write 7 into the pointed-to integer.
+«const int*» reader = ptr; │ Reseatable pointer, read-only integer through this path.
+«int* const» fixed = ptr; │ Fixed pointer, writable integer.
+«const int* const» both = ptr; │ Fixed pointer, read-only integer through this path.
+! static_assert(std::same_as<decltype(reader), const int*> && std::same_as<decltype(fixed), int* const> && std::same_as<decltype(both), const int* const>);
+@@ 03 │ Deduced types │ decltype((x)) │ - │ namespace
+> struct Row { int id; };\nconst Row row{7};
+using Field = «decltype(row.id)»; │ Declared field type: int.
+using Access = «decltype((row.id))»; │ Parenthesized lvalue access: const int&.
+auto a = «row.id»; │ A value copy of the field: int.
+«decltype(auto)» b = row.id; │ Apply decltype to the unparenthesized initializer: int.
+decltype(auto) c = «(row.id)»; │ Preserve the const reference by parenthesizing the field access.
+! static_assert(std::same_as<Field,int> && std::same_as<Access,const int&> && std::same_as<decltype(a),int> && std::same_as<decltype(b),int> && std::same_as<decltype(c),const int&>);
+@@ 04 │ Braces & parentheses │ T{…} │ vector,initializer_list │ scope
+int retries«{}»; │ Empty braces initialize this integer to zero.
+auto one«{3}»; │ Direct-list auto with one integer deduces int.
+auto list «= {3}»; │ Copy-list auto deduces std::initializer_list<int>.
+std::vector<int> copies«(3, 7)»; │ Count and value: three copies of 7.
+std::vector<int> values«{3, 7}»; │ Element list: 3 followed by 7.
+! static_assert(std::same_as<decltype(one),int> && std::same_as<decltype(list),std::initializer_list<int>>);
+@@ 05 │ Names & aliases │ :: │ vector │ namespace
+namespace «app::data» {\n    struct Row { int id; };\n} │ Open data inside app in one declaration.
+«namespace db = app::data»; │ Give the namespace a shorter name.
+«using db::Row»; │ Bring only the name Row into this scope.
+«using Rows = std::vector<Row>»; │ Give a concrete type an alias.
+template<class T>\n«using List = std::vector<T>»; │ Define an alias template. List<Row> is Rows.
+! static_assert(std::same_as<Rows,List<Row>>);
+@@ 06 │ Bindings in statements │ auto& [k, v] │ map,string │ scope
+> std::map<std::string, int> stock;
+«auto [it, added]» = stock.emplace("a", 1); │ Unpack the returned iterator and insertion flag by value.
+if («auto p = stock.find("a");»\n    p != stock.end()) ++p->second; │ Declare p for the condition and both branches.
+for («auto& [key, qty]» : stock)\n    ++qty; │ Bind directly to each pair. The key stays const.
+for («const auto& [k, v]» : stock)\n    if (v == 0) break; │ Borrow each entry read-only.
+for («int n = 0;» auto& entry : stock)\n    entry.second = ++n; │ Range-for with one initializer before traversal.

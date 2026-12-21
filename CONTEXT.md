@@ -1,11 +1,22 @@
 # C++23 guide — continuation checkpoint
 
-**V11 is the starting course.** See [README](README.md) for the release files. All paths below are relative to the repository root.
+**V12 is the current syntax reference.** The latest reader direction takes priority: syntax only, for someone who already programs. Lead with exact C++ forms. Use short contrasts, concrete types and minimal glosses. Do not introduce setup tutorials, design guidance or project work. Keep prior editions intact.
 
 ```sh
 git clone https://github.com/a100t/cpp23-guide.git
 cd cpp23-guide
 ```
+
+### V12 authoring · syntax only
+
+Edit `authoring/cpp-v12/01-*.txt` through `06-*.txt`. Each sheet has five code/gloss pairs. `«…»` marks the tokens to recall. A leading `>` supplies shared declarations, `<` closes a definition and `!` supplies an author-only type check. Each C++ file in the ZIP is one coherent translation unit. The compiler checks syntax and types, without linking or running the fragments.
+
+```sh
+python authoring/cpp-v12/build.py --final
+python authoring/cpp-v12/quality.py
+```
+
+Use the v10 font packages, Python dependencies and Typst installation described below. Set `CXX` for GCC and `BROWSER_CHANNEL=chrome` to use an existing Chrome. The site stays self-contained and script-free. Write mode checks the target spelling, tolerates spacing around tokens and accepts selected equivalents. The default `index.html` and versioned HTML must match. The 38-page PDF contains two indices and 36 syntax sheets.
 
 ### V11 authoring · teach writing first
 
@@ -117,6 +128,7 @@ Without `--final`, assembly renders a preview in `authoring/cpp-v6/`. To check j
 | v9 | `cpp23-v9.typ`, `cpp23-v9.pdf`, `cpp23-v9.html`, `cpp23-v9-examples.zip` | 51 pages, 30 standalone programs, 6 project files, 36 completion exercises |
 | v10 | `cpp23-v10.typ`, `cpp23-v10.pdf`, `cpp23-v10.html`, `cpp23-v10-examples.zip` | 64 pages, 36 standalone programs, 42 traces, 108 interactive quizzes |
 | v11 | `cpp23-v11.typ`, `cpp23-v11.pdf`, `cpp23-v11.html`, `cpp23-v11-examples.zip` | 40 pages, 30 lessons, 30 independent assignments, 1 multi-file project |
+| v12 | `cpp23-v12.typ`, `cpp23-v12.pdf`, `cpp23-v12.html`, `cpp23-v12-examples.zip` | 38 pages, 36 sheets, 180 forms and 30 symbol readings |
 
 V4 was verified with GCC 14.2 and matching libstdc++: 135 base programs, 103 successful edits, 31 intentional compiler rejections and 1 intentional linker failure. GCC, sanitizer and CMake examples, `-DNDEBUG` behavior and five overload outcomes were checked. PDF QA found 165 bookmarks, 1,690 internal link regions, 4 external destinations and minimum sizes of 11.56 pt for programs and 12.59 pt for excerpts.
 

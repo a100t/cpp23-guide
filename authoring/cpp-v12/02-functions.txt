@@ -1,0 +1,42 @@
+@@ 07 │ Function declarations │ -> T │ string,string_view │ namespace
+«int» parse(std::string_view text); │ Declare a function returning int.
+void trim(«std::string&» text); │ Declare a writable string parameter.
+void log(const std::string& text,\n         int level «= 1»); │ Specify a default for the trailing parameter.
+auto size(const std::string& s)\n    «-> std::string::size_type»; │ Trailing return type after the parameter list.
+«[[nodiscard]]» bool ready() noexcept; │ Request a diagnostic for a discarded result. The call is nonthrowing.
+@@ 08 │ Nested declarators │ (*fn)(int) │ - │ namespace
+«int transform(int)»; │ Declare transform taking and returning int. Omit the parameter name.
+int («*fn»)(int) = transform; │ Pointer to that function signature.
+int («&ref»)(int) = transform; │ Reference to a function with that signature.
+int «*make»(int); │ Function returning a pointer to int.
+void scan(int «(&data)[8]»); │ Parameter: reference to an array of eight ints.
+! static_assert(std::same_as<decltype(fn),int(*)(int)> && std::same_as<decltype(ref),int(&)(int)> && std::same_as<decltype(make),int*(int)>);
+@@ 09 │ Member pointers │ .*  ->* │ functional │ scope
+> struct Row {\n    int id;\n    int get() const { return id; }\n};\nRow row{7};\nRow* ptr = &row;
+int «Row::*»field = &Row::id; │ Declare a pointer to an int member of Row.
+int («Row::*method»)() const = &Row::get; │ Declare a pointer to a const member function.
+row«.*»field = 9; │ Apply a data-member pointer to an object.
+int a = «(ptr->*method)()»; │ Apply the member-function pointer through a pointer, then call.
+int b = std::«invoke»(method, row); │ Equivalent call via the standard invocation helper.
+@@ 10 │ Lambda captures │ [x, &y] │ memory │ scope
+> int step = 2;\nint total = 0;
+auto square = «[]»(int x) {\n    return x * x;\n}; │ Empty capture list.
+auto add = «[step, &total]» {\n    total += step;\n}; │ Copy step; alias total.
+auto next = [n = 0]«() mutable» {\n    return ++n;\n}; │ Permit writes to the lambda’s own captured integer.
+auto read =\n    [p = std::«make_unique<int>»(7)] {\n        return *p;\n    }; │ Initialize the capture with a unique owner of an int.
+auto sum = «[=]» { return step + total; }; │ Default to capturing used locals by value.
+@@ 11 │ Generic lambdas │ []<class T> │ functional │ scope
+auto twice = [](«auto x») {\n    return x + x;\n}; │ Deduce the parameter type per call.
+auto equal = []«<class T>»(T a, T b) {\n    return a == b;\n}; │ One named template parameter for both arguments.
+auto half = [](int n) «-> double» {\n    return n / 2.0;\n}; │ Spell out the lambda’s return type.
+auto fact = [](«this auto const& self»,\n               int n) -> int {\n    return n < 2 ? 1 : n * self(n - 1);\n}; │ C++23: name the closure itself for recursion.
+«std::function<int(int)>» run = twice; │ Store a copyable callable with the given signature.
+! static_assert(std::same_as<decltype(twice(1)),int> && std::same_as<decltype(equal(1,2)),bool> && std::same_as<decltype(half(1)),double> && std::same_as<decltype(fact(3)),int>);
+@@ 12 │ Move & forward │ T&& │ utility,string │ namespace
+> using Text = std::string;\nvoid use(Text&);\nvoid use(Text&&);
+void take(«Text&&» text); │ Fixed type: rvalue-reference parameter.
+void relay(Text&& text) {\n    take(«std::move(text)»);\n} │ Cast the named parameter back to an rvalue.
+template<class T>\nvoid pass(«T&&» arg); │ Deduced T: forwarding reference.
+template<class T>\nvoid pass(T&& arg) {\n    use(«std::forward<T>(arg)»);\n} │ Preserve the argument’s original value category.
+template<class T>\ndecltype(auto) field(T&& x) {\n    return std::«forward_like<T>»(x.name);\n} │ C++23: project the caller’s constness and value category onto a member.
+! struct Record { Text name; }; static_assert(std::same_as<decltype(field(std::declval<Record&>())),Text&> && std::same_as<decltype(field(std::declval<const Record&&>())),const Text&&>); template void pass<Text&>(Text&); template void pass<Text>(Text&&);

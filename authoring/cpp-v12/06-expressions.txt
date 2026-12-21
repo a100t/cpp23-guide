@@ -1,0 +1,42 @@
+@@ 31 │ Optional expressions │ value_or │ optional,string │ scope
+std::optional<int> n = «std::nullopt»; │ Explicitly select the empty state.
+n.«emplace»(0); │ Construct the contained integer in place. Zero is an engaged value.
+if (n) ++«*n»; │ Test engagement and increment the stored integer.
+int value = n.«value_or»(42); │ Return a value, falling back to 42 on absence.
+auto text = n.«transform»([](int x) {\n    return std::to_string(x);\n}); │ C++23: map the value, producing optional<string>.
+! static_assert(std::same_as<decltype(text),std::optional<std::string>>);
+@@ 32 │ Expected expressions │ expected<T, E> │ expected,string_view │ namespace
+using Result =\n    std::«expected<int, std::string_view>»; │ C++23: integer success, string_view error.
+Result checked(int n) {\n    if (n < 0)\n        return std::«unexpected»("range");\n    return n;\n} │ Construct an error explicitly. A plain int selects success.
+auto a = checked(-1);\nauto why = a.«error»(); │ Read the error payload on the known failure path.
+auto b = checked(3).«and_then»(checked); │ Invoke a function that itself returns an expected.
+auto c = b.«transform»([](int x) {\n    return x * 2;\n}); │ Invoke an ordinary value-returning function and wrap its result.
+! static_assert(std::same_as<decltype(why),std::string_view> && std::same_as<decltype(c),Result>);
+@@ 33 │ Tuple & variant access │ get_if<T> │ tuple,variant,string │ scope
+auto pair = std::«tuple»{7, 2.5}; │ Deduce tuple<int, double> from the arguments.
+double price = std::«get<1>»(pair); │ Select the element at compile-time index one.
+std::«variant<int, std::string>» event{7}; │ A tagged value holding the integer alternative.
+if (auto p = std::«get_if<int>»(&event))\n    ++*p; │ Request a pointer to the int alternative, or null on mismatch.
+auto bytes = std::«visit»(\n    [](const auto& x) {\n        return sizeof x;\n    }, event); │ Invoke a visitor with the active alternative.
+! static_assert(std::same_as<decltype(pair),std::tuple<int,double>>);
+@@ 34 │ Compile-time syntax │ if constexpr │ type_traits │ namespace
+«constexpr» int square(int n) {\n    return n * n;\n} │ Permit constant evaluation. Runtime calls remain valid.
+«consteval» int twice(int n) {\n    return n * 2;\n} │ Immediate function. Ordinary calls require constant evaluation.
+«constinit» int counter = square(3); │ Require static initialization. The integer remains writable.
+template<class T>\nint width(T) {\n    «if constexpr» (std::is_integral_v<T>)\n        return 1;\n    else return 2;\n} │ Discard one branch per specialization.
+constexpr int mode(int n) {\n    «if consteval» { return twice(n); }\n    else { return n; }\n} │ C++23: branch on constant evaluation. No parentheses after consteval.
+! static_assert(mode(3)==6 && square(4)==16); template int width<int>(int); template int width<double>(double);
+@@ 35 │ Cast expressions │ static_cast<T> │ bit,cstdint,utility │ scope
+> enum class Level : unsigned { low, high };\nint n = 7;
+double d = «static_cast<double>»(n); │ Explicit numeric conversion to double.
+unsigned u = std::«to_underlying»(\n    Level::high); │ C++23: convert a scoped enum to its underlying integer type.
+const int* p = &n;\nint* q = «const_cast<int*>»(p); │ Remove pointee constness. The original n is mutable here.
+auto address =\n    «reinterpret_cast<std::uintptr_t>»(&n); │ Convert an address to uintptr_t on targets that provide it.
+auto bits = std::«bit_cast<unsigned>»(n); │ Copy the representation to an equal-sized trivially copyable type.
+! static_assert(std::same_as<decltype(bits),unsigned> && std::same_as<decltype(q),int*>);
+@@ 36 │ Format expressions │ {:…} │ format,print │ scope
+auto pair = std::format("«{}:{}»", 2, 7); │ Default fields in argument order: 2:7.
+auto swap = std::format("«{1}:{0}»", 2, 7); │ Explicit zero-based positions: 7:2.
+auto id = std::format("«{:04}»", 7); │ Zero-pad an integer to width four: 0007.
+auto rate = std::format("«{:.2f}»", 1.5); │ Fixed-point with two fractional digits: 1.50.
+std::println("«{{{}}}»", 7); │ C++23: print {7} and a newline. Double braces produce literal braces.
