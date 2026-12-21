@@ -1,0 +1,84 @@
+1 │ braces │ initializer_list
+2 │ auto& │ reference binding
+3 │ pair │ structured bindings
+4 │ const reference │ sink parameter
+5 │ overload resolution │ conversions
+6 │ prvalue │ copy elision │ NRVO │ deleted function
+7 │ aggregate │ designator
+8 │ enum class │ using enum │ to_underlying
+9 │ explicit │ member initializer
+10 │ inline static │ unnamed namespace │ linkage
+11 │ rule of zero │ special members
+12 │ operator<=> │ default comparison
+13 │ RAII │ unwinding │ destructor
+14 │ nullable borrow │ nullptr │ address of
+15 │ move │ rvalue reference
+16 │ unique_ptr │ make_unique
+17 │ shared_ptr │ weak_ptr │ make_shared │ weak_ptr::lock
+18 │ ref qualifiers │ field access
+19 │ vector │ reserve │ resize │ capacity │ push_back
+20 │ span │ subspan
+21 │ unordered_map │ operator[]
+22 │ map::find │ end iterator
+23 │ try_emplace │ insert_or_assign
+24 │ set │ unordered_set │ contains
+25 │ erase_if │ iterator invalidation
+26 │ find_if │ all_of │ any_of │ predicates
+27 │ stable_sort │ projection │ greater
+28 │ lower_bound │ equal_range
+29 │ accumulate │ fold_left
+30 │ back_inserter │ transform
+31 │ string │ string_view │ substr
+32 │ starts_with │ remove_prefix
+33 │ views::split
+34 │ filter │ ranges::to
+35 │ zip │ enumerate
+36 │ take │ drop │ reverse
+37 │ optional │ nullopt │ has_value
+38 │ value_or │ eager arguments
+39 │ variant │ get_if │ holds_alternative │ get<T> │ monostate
+40 │ visit │ generic visitor
+41 │ operator() │ stateful visitor
+42 │ overload set │ pack expansion
+43 │ expected │ nodiscard │ unexpected
+44 │ from_chars │ errc
+45 │ and_then │ expected::transform
+46 │ error_code │ file_size
+47 │ throw │ catch │ stoi
+48 │ assert │ NDEBUG
+49 │ lambda │ capture list
+50 │ auto parameter │ callable
+51 │ function │ mutable lambda
+52 │ move_only_function │ init-capture
+53 │ virtual │ override │ slicing
+54 │ bind_back │ bind_front
+55 │ template<class T> │ deduction
+56 │ array bound │ CTAD
+57 │ requires │ if constexpr
+58 │ concept │ integral
+59 │ forward │ forwarding reference
+60 │ constexpr │ consteval │ constinit │ static_assert
+61 │ getline │ ws
+62 │ ifstream │ istream
+63 │ format │ println
+64 │ format_to_n
+65 │ chrono │ duration_cast
+66 │ in_range │ cmp_less
+67 │ jthread │ join
+68 │ mutex │ lock_guard
+69 │ condition_variable │ unique_lock
+70 │ async │ future
+71 │ atomic │ fetch_add
+72 │ stop_token │ request_stop
+73 │ tuple │ tie │ apply
+74 │ array │ array::at
+75 │ any │ any_cast
+76 │ queue │ deque │ emplace
+77 │ priority_queue
+78 │ hash │ compound keys
+79 │ ranges::unique
+80 │ iota │ chunk
+81 │ invoke │ member pointer
+82 │ multi-visit │ visit<R>
+83 │ transform_error │ or_else
+84 │ filesystem::path │ replace_extension

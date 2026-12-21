@@ -1,12 +1,14 @@
 # C++23 · Modern idioms
 
-**[Read v18](cpp23-v18.pdf)** · [Download the offline guide](https://github.com/a100t/cpp23-guide/raw/refs/heads/main/cpp23-v18.html) · [C++ programs and exercises](cpp23-v18-examples.zip) · [Typst](cpp23-v18.typ)
+**[Read v19](cpp23-v19.pdf)** · [Download the offline guide](https://github.com/a100t/cpp23-guide/raw/refs/heads/main/cpp23-v19.html) · [C++ programs and exercises](cpp23-v19-examples.zip) · [Typst](cpp23-v19.typ)
 
 84 working examples, organized by what you need to write. Start with the map on p. 1, the full topic index on pp. 2–3 or the decision tables on pp. 88–96. Each example shows the code, the result, two annotated lines and the rule that determines when to use it.
 
+Look up a name in [A–Z](cpp23-v19.pdf#page=132), or start with the [syntax decoder](cpp23-v19.pdf#page=126) if you only recognize the punctuation. For example, compare `Job&&` with `T&&`, or follow `using F::operator()...;` to a visitor built from lambdas. Each entry links to the working program.
+
 Open the downloaded HTML in a browser. **All code** puts all examples on one page for browser search. **Choose** compares alternatives. Each topic includes a complete source download and a short **Write the expression** exercise.
 
-**Write** gives you 14 standalone functions to complete. For example, [exercise 7](cpp23-v18.pdf#page=104) asks you to handle three command types with a visitor. Replace the `#error` line in `practice/07/work.cpp`, compile that one file and run it. Four passing checks produce no output. Compare with `answer.cpp` and the deliberately flawed `miss.cpp`.
+**Write** gives you 14 standalone functions to complete. For example, [exercise 7](cpp23-v19.pdf#page=104) asks you to handle three command types with a visitor. Replace the `#error` line in `practice/07/work.cpp`, compile that one file and run it. Four passing checks produce no output. Compare with `answer.cpp` and the deliberately flawed `miss.cpp`.
 
 | PDF pages | Topics |
 | --- | --- |
@@ -21,11 +23,14 @@ Open the downloaded HTML in a browser. **All code** puts all examples on one pag
 | 88–96 | 90 decisions: signatures, lifetimes, storage, ranges, declarations, callables, output and headers |
 | 97–111 | Writing index and 14 problems, each with four concrete checks |
 | 112–125 | Solutions, near misses and the input that reveals each mistake |
+| 126–131 | Syntax decoder: 36 expressions taken from the programs |
+| 132–137 | A–Z: 192 terms across all 84 examples |
 
 ## Editions
 
 | Edition | PDF | Standalone source | Status |
 | --- | --- | --- | --- |
+| 19 | [PDF](cpp23-v19.pdf) | [Typst](cpp23-v19.typ) | Syntax decoder and A–Z lookup · [Offline](cpp23-v19.html) · [ZIP](cpp23-v19-examples.zip) |
 | 18 | [PDF](cpp23-v18.pdf) | [Typst](cpp23-v18.typ) | 84 idioms + 14 writing problems · [Offline](cpp23-v18.html) · [ZIP](cpp23-v18-examples.zip) |
 | 17 | [PDF](cpp23-v17.pdf) | [Typst](cpp23-v17.typ) | 84 idioms, 90 decisions · [Offline](cpp23-v17.html) · [ZIP](cpp23-v17-examples.zip) |
 | 16 | [PDF](cpp23-v16.pdf) | [Typst](cpp23-v16.typ) | 72 idioms, 90 decisions · [Offline](cpp23-v16.html) · [ZIP](cpp23-v16-examples.zip) |
@@ -48,7 +53,7 @@ Open the downloaded HTML in a browser. **All code** puts all examples on one pag
 To render a snapshot with Typst 0.15.1, Ubuntu Sans and Ubuntu Mono:
 
 ```sh
-typst compile cpp23-v18.typ preview.pdf
+typst compile cpp23-v19.typ preview.pdf
 ```
 
 The [authoring notes](CONTEXT.md) describe the editorial brief, source inputs, compiler checks and PDF audit.

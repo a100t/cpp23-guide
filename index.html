@@ -229,13 +229,27 @@ details{padding:4px 0}summary{padding:9px 0;font-size:14px;color:var(--tone);fon
 @media(max-width:960px){.exercise .panes{grid-template-columns:100%}.exercise .listing{font-size:clamp(11px,3.38vw,15px)}}
 @media(max-width:560px){.mast{gap:1px}.mast nav{gap:0}.mast nav a{font-size:12px;padding-inline:5px}.exercise .brief{font-size:16px}.exercise :is(td,th):not(:first-child){width:70px}.exercise .listing{padding:12px 9px}}
 @media(max-width:405px){.mast svg{display:none}.mast nav a{padding-inline:4px}.mast nav label{padding-inline:2px}}
+body{--rule:var(--line)}
+#lookup,#symbols{display:none;padding-block:25px;scroll-margin-top:80px;outline:none}
+#lookup:target,#lookup:has(:target),#symbols:target,#symbols:has(:target){display:block}
+.lookup-index,.code-key{display:block;color:var(--tone);background:var(--bg);border-radius:9px;padding:11px 14px;font-size:14px;font-weight:730}
+.lookup-pair{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0}.lookup-pair>a:hover{outline:1px solid var(--tone)}
+.entry-list,.decoder{scroll-margin-top:82px;grid-column:1 / -1}
+.entry-list .all-terms{columns:4 205px;column-gap:14px;padding:8px 15px}
+.all-terms a{color:var(--ink);font-size:14px;font-weight:650;display:flex;align-items:center;justify-content:space-between;gap:4px;break-inside:avoid;border-bottom:1px solid var(--line);padding:10px 4px}
+.all-terms a:hover,.decoder a:hover{background:var(--bg)}.all-terms small{flex:none;font-size:11px}
+.decoder .examples{display:grid;grid-template-columns:1fr 1fr;gap:15px;padding:14px}
+.decoder .examples a{display:block;min-width:0}.decoder pre{font:540 14px/1.55 var(--face);white-space:pre-wrap;overflow-wrap:anywhere;padding:11px 12px}.decoder p{font-size:15px;margin:8px 3px}.decoder b{font-size:13px;color:var(--tone)}
+.mast .brand span{display:none}.mast nav a{padding-inline:10px}.quick-index{display:flex;gap:9px;flex-wrap:wrap;margin:4px 0 15px}
+@media(max-width:900px){.mast nav a{padding-inline:6px}}
+@media(max-width:630px){.decoder .examples{grid-template-columns:100%}.mast{flex-wrap:wrap;height:auto;justify-content:center;gap:2px;padding:6px 0}.mast nav{width:100%;justify-content:space-between}.mast .brand span{display:inline}.mast nav a{font-size:12px;padding:6px 4px}.mast nav label{padding:5px}.entry-list .all-terms{padding:6px 12px}.lookup-index,.code-key{font-size:13px;padding:9px}.topic,.exercise,#lookup,#write,#topics,#choose,#all,#symbols,.grid section{scroll-margin-top:100px}}
 </style></head><body>
 <header><div class="mast wrap">
 <a class="brand" href="#topics"><svg viewBox="0 0 42 42" aria-hidden="true"><path d="M21 0 41 11V31L21 42 1 31V11Z" fill="#095d53"/><path stroke="white" stroke-width="3" d="M7 21H19M13 15V27M23 21H35M29 15V27"/></svg>C++23 <span>Field guide</span></a>
-<nav><a href="#topics">Topics</a><a href="#choose">Choose</a><a href="#write">Write</a><a href="#all">All code</a><label title="Dark mode"><input type="checkbox" aria-label="Dark mode" id="night">◐</label></nav>
+<nav><a href="#topics">Topics</a><a href="#lookup">A–Z</a><a href="#choose">Choose</a><a href="#write">Write</a><a href="#all">All code</a><label title="Dark mode"><input type="checkbox" aria-label="Dark mode" id="night">◐</label></nav>
 </div></header>
 <main class="wrap">
-<div id="topics" class="index" tabindex="-1"><small>Edition 18 · 84 examples</small><h1>Modern C++23</h1>
+<div id="topics" class="index" tabindex="-1"><small>Edition 19 · 84 examples</small><h1>Modern C++23</h1><div class="quick-index unit0"><a class="lookup-index" href="#lookup">192 terms →</a><a class="code-key" href="#symbols">Decode syntax →</a></div>
 <div class="shortcuts"><a href="#t02">auto&amp;</a><a href="#t04">Parameters</a><a href="#t15">Move</a><a href="#t78">Hashing</a><a href="#t27">Sort</a><a href="#t34">Ranges</a><a href="#t37">optional</a><a href="#t39">variant</a><a href="#t40">visit</a><a href="#t43">expected</a><a href="#t51">Callbacks</a><a href="#t58">Concepts</a><a href="#t67">Threads</a><a href="#t73">tuple</a><a href="#t76">queue</a><a href="#t82">Multi-visit</a></div><div class="grid"><section class="unit0"><h2>01 · Values &amp; calls</h2><a class="jump" href="#t01"><span>Construct a sequence</span><code>{} vs ()</code></a><a class="jump" href="#t02"><span>Bind a value or an alias</span><code>auto&amp;</code></a><a class="jump" href="#t03"><span>Return two results</span><code>pair · bindings</code></a><a class="jump" href="#t04"><span>Pass and keep a value</span><code>T · T&amp; · const T&amp;</code></a><a class="jump" href="#t05"><span>Resolve an overload</span><code>conversions</code></a><a class="jump" href="#t06"><span>Return an object directly</span><code>prvalue · NRVO</code></a></section>
 <section class="unit1"><h2>02 · Classes as values</h2><a class="jump" href="#t07"><span>Initialize a record</span><code>designators</code></a><a class="jump" href="#t08"><span>Name a finite set</span><code>enum class</code></a><a class="jump" href="#t09"><span>Construct a valid object</span><code>explicit · const</code></a><a class="jump" href="#t10"><span>Decode static and scope</span><code>static · namespace</code></a><a class="jump" href="#t11"><span>Let members own resources</span><code>rule of zero</code></a><a class="jump" href="#t12"><span>Compare value types</span><code>operator&lt;=&gt;</code></a></section>
 <section class="unit2"><h2>03 · Lifetime &amp; ownership</h2><a class="jump" href="#t13"><span>Scope-bound cleanup</span><code>RAII · unwinding</code></a><a class="jump" href="#t14"><span>Return a nullable borrow</span><code>T* · nullptr</code></a><a class="jump" href="#t15"><span>Find the actual move</span><code>std::move</code></a><a class="jump" href="#t16"><span>Transfer an exclusive job</span><code>unique_ptr</code></a><a class="jump" href="#t17"><span>Keep callbacks non-owning</span><code>shared_ptr · weak_ptr</code></a><a class="jump" href="#t18"><span>Borrow a field or take it</span><code>const &amp; · &amp;&amp;</code></a></section>
@@ -687,6 +701,10 @@ details{padding:4px 0}summary{padding:9px 0;font-size:14px;color:var(--tone);fon
     <table><thead><tr><th>Call</th><th>Expected</th><th>Near miss</th></tr></thead><tbody><tr><td>groups({})</td><td>0</td><td class="agrees">0</td></tr><tr><td>groups({1,2})</td><td>1</td><td class="differs">0</td></tr><tr><td>groups({1,2,3})</td><td>1</td><td class="agrees">1</td></tr><tr><td>groups({1,2,3,4,5})</td><td>2</td><td class="differs">3</td></tr></tbody></table><p>Slide produces overlapping complete windows. Chunk partitions the input, preserving its tail. Both report one group on an exact input of three; a shorter or longer sequence distinguishes them.</p><div class="files"><a class="download" download="14-answer.cpp" href="data:text/plain;base64,I2luY2x1ZGUgPGZvcm1hdD4KI2luY2x1ZGUgPGlvc3RyZWFtPgojaW5jbHVkZSA8cmFuZ2VzPgojaW5jbHVkZSA8c3RyaW5nX3ZpZXc+CiNpbmNsdWRlIDx2ZWN0b3I+CgoKdXNpbmcgSXRlbXMgPSBzdGQ6OnZlY3RvcjxpbnQ+OwppbnQgZ3JvdXBzKGNvbnN0IEl0ZW1zJiBpdGVtcykgewogICAgYXV0byBiYXRjaGVzID0gaXRlbXMgfAogICAgICAgIHN0ZDo6dmlld3M6OmNodW5rKDMpOwogICAgcmV0dXJuIHN0YXRpY19jYXN0PGludD4oCiAgICAgICAgc3RkOjpyYW5nZXM6OmRpc3RhbmNlKGJhdGNoZXMpKTsKfQoKaW50IG1haW4oKSB7CiAgICBpbnQgZmFpbHVyZXN7fTsKICAgIGF1dG8gY2hlY2sgPSBbJl0oaW50IGlkLCBjb25zdCBhdXRvJiB2YWx1ZSwgc3RkOjpzdHJpbmdfdmlldyB3YW50ZWQpIHsKICAgICAgICBhdXRvIGdvdCA9IHN0ZDo6Zm9ybWF0KCJ7fSIsIHZhbHVlKTsKICAgICAgICBpZiAoZ290ICE9IHdhbnRlZCkgewogICAgICAgICAgICArK2ZhaWx1cmVzOwogICAgICAgICAgICBzdGQ6OmNvdXQgPDwgImNhc2UgIiA8PCBpZCA8PCAiOiBleHBlY3RlZCAiIDw8IHdhbnRlZAogICAgICAgICAgICAgICAgICAgICAgPDwgIiwgZ290ICIgPDwgZ290IDw8ICdcbic7CiAgICAgICAgfQogICAgfTsKICAgIGNoZWNrKDEsIGdyb3Vwcyh7fSksICIwIik7CiAgICBjaGVjaygyLCBncm91cHMoezEsMn0pLCAiMSIpOwogICAgY2hlY2soMywgZ3JvdXBzKHsxLDIsM30pLCAiMSIpOwogICAgY2hlY2soNCwgZ3JvdXBzKHsxLDIsMyw0LDV9KSwgIjIiKTsKICAgIHJldHVybiBmYWlsdXJlczsKfQo=">Solution ↓</a><a class="download" download="14-miss.cpp" href="data:text/plain;base64,I2luY2x1ZGUgPGZvcm1hdD4KI2luY2x1ZGUgPGlvc3RyZWFtPgojaW5jbHVkZSA8cmFuZ2VzPgojaW5jbHVkZSA8c3RyaW5nX3ZpZXc+CiNpbmNsdWRlIDx2ZWN0b3I+CgoKdXNpbmcgSXRlbXMgPSBzdGQ6OnZlY3RvcjxpbnQ+OwppbnQgZ3JvdXBzKGNvbnN0IEl0ZW1zJiBpdGVtcykgewogICAgYXV0byBiYXRjaGVzID0gaXRlbXMgfAogICAgICAgIHN0ZDo6dmlld3M6OnNsaWRlKDMpOwogICAgcmV0dXJuIHN0YXRpY19jYXN0PGludD4oCiAgICAgICAgc3RkOjpyYW5nZXM6OmRpc3RhbmNlKGJhdGNoZXMpKTsKfQoKaW50IG1haW4oKSB7CiAgICBpbnQgZmFpbHVyZXN7fTsKICAgIGF1dG8gY2hlY2sgPSBbJl0oaW50IGlkLCBjb25zdCBhdXRvJiB2YWx1ZSwgc3RkOjpzdHJpbmdfdmlldyB3YW50ZWQpIHsKICAgICAgICBhdXRvIGdvdCA9IHN0ZDo6Zm9ybWF0KCJ7fSIsIHZhbHVlKTsKICAgICAgICBpZiAoZ290ICE9IHdhbnRlZCkgewogICAgICAgICAgICArK2ZhaWx1cmVzOwogICAgICAgICAgICBzdGQ6OmNvdXQgPDwgImNhc2UgIiA8PCBpZCA8PCAiOiBleHBlY3RlZCAiIDw8IHdhbnRlZAogICAgICAgICAgICAgICAgICAgICAgPDwgIiwgZ290ICIgPDwgZ290IDw8ICdcbic7CiAgICAgICAgfQogICAgfTsKICAgIGNoZWNrKDEsIGdyb3Vwcyh7fSksICIwIik7CiAgICBjaGVjaygyLCBncm91cHMoezEsMn0pLCAiMSIpOwogICAgY2hlY2soMywgZ3JvdXBzKHsxLDIsM30pLCAiMSIpOwogICAgY2hlY2soNCwgZ3JvdXBzKHsxLDIsMyw0LDV9KSwgIjIiKTsKICAgIHJldHVybiBmYWlsdXJlczsKfQo=">Near miss ↓</a></div>
     </details></div></div>
     <nav class="neighbors"><a href="#write">All exercises</a><a href="#write">Finish →</a></nav></article>
+<div id="lookup" tabindex="-1"><small>192 terms · all 84 topics</small><h1>A–Z lookup</h1>
+    <div class="shortcuts"><a href="#words0">A–C</a><a href="#words1">D–F</a><a href="#words2">G–L</a><a href="#words3">M–P</a><a href="#words4">Q–S</a><a href="#words5">T–Z</a><a href="#symbols">Decode symbols ↗</a></div><div class="grid"><section class="entry-list unit0" id="words0"><h2>A–C</h2><div class="all-terms"><a href="#t29"><span>accumulate</span><small>29</small></a><a href="#t14"><span>address of</span><small>14</small></a><a href="#t07"><span>aggregate</span><small>07</small></a><a href="#t26"><span>all_of</span><small>26</small></a><a href="#t45"><span>and_then</span><small>45</small></a><a href="#t75"><span>any</span><small>75</small></a><a href="#t75"><span>any_cast</span><small>75</small></a><a href="#t26"><span>any_of</span><small>26</small></a><a href="#t73"><span>apply</span><small>73</small></a><a href="#t74"><span>array</span><small>74</small></a><a href="#t56"><span>array bound</span><small>56</small></a><a href="#t74"><span>array::at</span><small>74</small></a><a href="#t48"><span>assert</span><small>48</small></a><a href="#t70"><span>async</span><small>70</small></a><a href="#t71"><span>atomic</span><small>71</small></a><a href="#t50"><span>auto parameter</span><small>50</small></a><a href="#t02"><span>auto&amp;</span><small>02</small></a><a href="#t30"><span>back_inserter</span><small>30</small></a><a href="#t54"><span>bind_back</span><small>54</small></a><a href="#t54"><span>bind_front</span><small>54</small></a><a href="#t01"><span>braces</span><small>01</small></a><a href="#t50"><span>callable</span><small>50</small></a><a href="#t19"><span>capacity</span><small>19</small></a><a href="#t49"><span>capture list</span><small>49</small></a><a href="#t47"><span>catch</span><small>47</small></a><a href="#t65"><span>chrono</span><small>65</small></a><a href="#t80"><span>chunk</span><small>80</small></a><a href="#t66"><span>cmp_less</span><small>66</small></a><a href="#t78"><span>compound keys</span><small>78</small></a><a href="#t58"><span>concept</span><small>58</small></a><a href="#t69"><span>condition_variable</span><small>69</small></a><a href="#t04"><span>const reference</span><small>04</small></a><a href="#t60"><span>consteval</span><small>60</small></a><a href="#t60"><span>constexpr</span><small>60</small></a><a href="#t60"><span>constinit</span><small>60</small></a><a href="#t24"><span>contains</span><small>24</small></a><a href="#t05"><span>conversions</span><small>05</small></a><a href="#t06"><span>copy elision</span><small>06</small></a><a href="#t56"><span>CTAD</span><small>56</small></a></div></section><section class="entry-list unit1" id="words1"><h2>D–F</h2><div class="all-terms"><a href="#t55"><span>deduction</span><small>55</small></a><a href="#t12"><span>default comparison</span><small>12</small></a><a href="#t06"><span>deleted function</span><small>06</small></a><a href="#t76"><span>deque</span><small>76</small></a><a href="#t07"><span>designator</span><small>07</small></a><a href="#t13"><span>destructor</span><small>13</small></a><a href="#t36"><span>drop</span><small>36</small></a><a href="#t65"><span>duration_cast</span><small>65</small></a><a href="#t38"><span>eager arguments</span><small>38</small></a><a href="#t76"><span>emplace</span><small>76</small></a><a href="#t22"><span>end iterator</span><small>22</small></a><a href="#t08"><span>enum class</span><small>08</small></a><a href="#t35"><span>enumerate</span><small>35</small></a><a href="#t28"><span>equal_range</span><small>28</small></a><a href="#t25"><span>erase_if</span><small>25</small></a><a href="#t44"><span>errc</span><small>44</small></a><a href="#t46"><span>error_code</span><small>46</small></a><a href="#t43"><span>expected</span><small>43</small></a><a href="#t45"><span>expected::transform</span><small>45</small></a><a href="#t09"><span>explicit</span><small>09</small></a><a href="#t71"><span>fetch_add</span><small>71</small></a><a href="#t18"><span>field access</span><small>18</small></a><a href="#t46"><span>file_size</span><small>46</small></a><a href="#t84"><span>filesystem::path</span><small>84</small></a><a href="#t34"><span>filter</span><small>34</small></a><a href="#t26"><span>find_if</span><small>26</small></a><a href="#t29"><span>fold_left</span><small>29</small></a><a href="#t63"><span>format</span><small>63</small></a><a href="#t64"><span>format_to_n</span><small>64</small></a><a href="#t59"><span>forward</span><small>59</small></a><a href="#t59"><span>forwarding reference</span><small>59</small></a><a href="#t44"><span>from_chars</span><small>44</small></a><a href="#t51"><span>function</span><small>51</small></a><a href="#t70"><span>future</span><small>70</small></a></div></section><section class="entry-list unit2" id="words2"><h2>G–L</h2><div class="all-terms"><a href="#t40"><span>generic visitor</span><small>40</small></a><a href="#t39"><span>get&lt;T&gt;</span><small>39</small></a><a href="#t39"><span>get_if</span><small>39</small></a><a href="#t61"><span>getline</span><small>61</small></a><a href="#t27"><span>greater</span><small>27</small></a><a href="#t37"><span>has_value</span><small>37</small></a><a href="#t78"><span>hash</span><small>78</small></a><a href="#t39"><span>holds_alternative</span><small>39</small></a><a href="#t57"><span>if constexpr</span><small>57</small></a><a href="#t62"><span>ifstream</span><small>62</small></a><a href="#t66"><span>in_range</span><small>66</small></a><a href="#t52"><span>init-capture</span><small>52</small></a><a href="#t01"><span>initializer_list</span><small>01</small></a><a href="#t10"><span>inline static</span><small>10</small></a><a href="#t23"><span>insert_or_assign</span><small>23</small></a><a href="#t58"><span>integral</span><small>58</small></a><a href="#t81"><span>invoke</span><small>81</small></a><a href="#t80"><span>iota</span><small>80</small></a><a href="#t62"><span>istream</span><small>62</small></a><a href="#t25"><span>iterator invalidation</span><small>25</small></a><a href="#t67"><span>join</span><small>67</small></a><a href="#t67"><span>jthread</span><small>67</small></a><a href="#t49"><span>lambda</span><small>49</small></a><a href="#t10"><span>linkage</span><small>10</small></a><a href="#t68"><span>lock_guard</span><small>68</small></a><a href="#t28"><span>lower_bound</span><small>28</small></a></div></section><section class="entry-list unit3" id="words3"><h2>M–P</h2><div class="all-terms"><a href="#t17"><span>make_shared</span><small>17</small></a><a href="#t16"><span>make_unique</span><small>16</small></a><a href="#t22"><span>map::find</span><small>22</small></a><a href="#t09"><span>member initializer</span><small>09</small></a><a href="#t81"><span>member pointer</span><small>81</small></a><a href="#t39"><span>monostate</span><small>39</small></a><a href="#t15"><span>move</span><small>15</small></a><a href="#t52"><span>move_only_function</span><small>52</small></a><a href="#t82"><span>multi-visit</span><small>82</small></a><a href="#t51"><span>mutable lambda</span><small>51</small></a><a href="#t68"><span>mutex</span><small>68</small></a><a href="#t48"><span>NDEBUG</span><small>48</small></a><a href="#t43"><span>nodiscard</span><small>43</small></a><a href="#t06"><span>NRVO</span><small>06</small></a><a href="#t14"><span>nullable borrow</span><small>14</small></a><a href="#t37"><span>nullopt</span><small>37</small></a><a href="#t14"><span>nullptr</span><small>14</small></a><a href="#t41"><span>operator()</span><small>41</small></a><a href="#t12"><span>operator&lt;=&gt;</span><small>12</small></a><a href="#t21"><span>operator[]</span><small>21</small></a><a href="#t37"><span>optional</span><small>37</small></a><a href="#t83"><span>or_else</span><small>83</small></a><a href="#t05"><span>overload resolution</span><small>05</small></a><a href="#t42"><span>overload set</span><small>42</small></a><a href="#t53"><span>override</span><small>53</small></a><a href="#t42"><span>pack expansion</span><small>42</small></a><a href="#t03"><span>pair</span><small>03</small></a><a href="#t26"><span>predicates</span><small>26</small></a><a href="#t63"><span>println</span><small>63</small></a><a href="#t77"><span>priority_queue</span><small>77</small></a><a href="#t27"><span>projection</span><small>27</small></a><a href="#t06"><span>prvalue</span><small>06</small></a><a href="#t19"><span>push_back</span><small>19</small></a></div></section><section class="entry-list unit0" id="words4"><h2>Q–S</h2><div class="all-terms"><a href="#t76"><span>queue</span><small>76</small></a><a href="#t13"><span>RAII</span><small>13</small></a><a href="#t34"><span>ranges::to</span><small>34</small></a><a href="#t79"><span>ranges::unique</span><small>79</small></a><a href="#t18"><span>ref qualifiers</span><small>18</small></a><a href="#t02"><span>reference binding</span><small>02</small></a><a href="#t32"><span>remove_prefix</span><small>32</small></a><a href="#t84"><span>replace_extension</span><small>84</small></a><a href="#t72"><span>request_stop</span><small>72</small></a><a href="#t57"><span>requires</span><small>57</small></a><a href="#t19"><span>reserve</span><small>19</small></a><a href="#t19"><span>resize</span><small>19</small></a><a href="#t36"><span>reverse</span><small>36</small></a><a href="#t11"><span>rule of zero</span><small>11</small></a><a href="#t15"><span>rvalue reference</span><small>15</small></a><a href="#t24"><span>set</span><small>24</small></a><a href="#t17"><span>shared_ptr</span><small>17</small></a><a href="#t04"><span>sink parameter</span><small>04</small></a><a href="#t53"><span>slicing</span><small>53</small></a><a href="#t20"><span>span</span><small>20</small></a><a href="#t11"><span>special members</span><small>11</small></a><a href="#t27"><span>stable_sort</span><small>27</small></a><a href="#t32"><span>starts_with</span><small>32</small></a><a href="#t41"><span>stateful visitor</span><small>41</small></a><a href="#t60"><span>static_assert</span><small>60</small></a><a href="#t47"><span>stoi</span><small>47</small></a><a href="#t72"><span>stop_token</span><small>72</small></a><a href="#t31"><span>string</span><small>31</small></a><a href="#t31"><span>string_view</span><small>31</small></a><a href="#t03"><span>structured bindings</span><small>03</small></a><a href="#t20"><span>subspan</span><small>20</small></a><a href="#t31"><span>substr</span><small>31</small></a></div></section><section class="entry-list unit1" id="words5"><h2>T–Z</h2><div class="all-terms"><a href="#t36"><span>take</span><small>36</small></a><a href="#t55"><span>template&lt;class T&gt;</span><small>55</small></a><a href="#t47"><span>throw</span><small>47</small></a><a href="#t73"><span>tie</span><small>73</small></a><a href="#t08"><span>to_underlying</span><small>08</small></a><a href="#t30"><span>transform</span><small>30</small></a><a href="#t83"><span>transform_error</span><small>83</small></a><a href="#t23"><span>try_emplace</span><small>23</small></a><a href="#t73"><span>tuple</span><small>73</small></a><a href="#t43"><span>unexpected</span><small>43</small></a><a href="#t69"><span>unique_lock</span><small>69</small></a><a href="#t16"><span>unique_ptr</span><small>16</small></a><a href="#t10"><span>unnamed namespace</span><small>10</small></a><a href="#t21"><span>unordered_map</span><small>21</small></a><a href="#t24"><span>unordered_set</span><small>24</small></a><a href="#t13"><span>unwinding</span><small>13</small></a><a href="#t08"><span>using enum</span><small>08</small></a><a href="#t38"><span>value_or</span><small>38</small></a><a href="#t39"><span>variant</span><small>39</small></a><a href="#t19"><span>vector</span><small>19</small></a><a href="#t33"><span>views::split</span><small>33</small></a><a href="#t53"><span>virtual</span><small>53</small></a><a href="#t40"><span>visit</span><small>40</small></a><a href="#t82"><span>visit&lt;R&gt;</span><small>82</small></a><a href="#t17"><span>weak_ptr</span><small>17</small></a><a href="#t17"><span>weak_ptr::lock</span><small>17</small></a><a href="#t61"><span>ws</span><small>61</small></a><a href="#t35"><span>zip</span><small>35</small></a></div></section></div></div>
+    <div id="symbols" tabindex="-1"><small>36 expressions</small><h1>Read the punctuation</h1>
+    <div class="shortcuts"><a href="#sign0">&amp; · &amp;&amp; · *</a><a href="#sign1">: · = · ~</a><a href="#sign2">[] · {} · ()</a><a href="#sign3">[] · .* · ()</a><a href="#sign4">&lt; &gt; · ... · -&gt;</a><a href="#sign5">; · | · ::</a><a href="#lookup">A–Z lookup ↗</a></div><div class="grid"><section class="decoder unit0" id="sign0"><h2>References &amp; addresses</h2><div class="examples"><a href="#t02"><pre class="listing"><span class="k">auto</span><span class="o">&amp;</span><span class="w"> </span><span class="n">first</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">prices</span><span class="p">.</span><span class="n">front</span><span class="p">();</span></pre><p><code>&amp;</code> makes <code>first</code> an alias for the stored element. Assigning to it changes the first price.</p><b>Bind a value or an alias ↗</b></a><a href="#t14"><pre class="listing"><span class="k">return</span><span class="w"> </span><span class="o">&amp;*</span><span class="n">pos</span><span class="p">;</span></pre><p>Dereference a valid iterator, then take the element’s address. The result is a borrowed pointer.</p><b>Return a nullable borrow ↗</b></a><a href="#t14"><pre class="listing"><span class="o">--</span><span class="n">p</span><span class="o">-&gt;</span><span class="n">stock</span><span class="p">;</span></pre><p>Select stock through p, then decrement that integer. Equivalent to <code>--(*p).stock</code>.</p><b>Return a nullable borrow ↗</b></a><a href="#t37"><pre class="listing"><span class="o">*</span><span class="n">flag</span></pre><p>Read the bool inside an engaged optional. Its <code>operator*</code> returns a reference to the stored value.</p><b>Absence is a separate state ↗</b></a><a href="#t15"><pre class="listing"><span class="kt">void</span><span class="w"> </span><span class="n">inspect</span><span class="p">(</span><span class="n">Job</span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">p</span><span class="p">)</span></pre><p>Job is a fixed type. This parameter binds an rvalue; the name p is an lvalue expression.</p><b>Find the actual move ↗</b></a><a href="#t59"><pre class="listing"><span class="kt">void</span><span class="w"> </span><span class="n">relay</span><span class="p">(</span><span class="n">T</span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">arg</span><span class="p">)</span></pre><p>Here T is deduced. Pass an int lvalue and T becomes <code>int&amp;</code>. Reference collapsing makes the parameter <code>int&amp;</code> too.</p><b>Preserve the caller’s argument ↗</b></a></div></section><section class="decoder unit1" id="sign1"><h2>Class declarations</h2><div class="examples"><a href="#t09"><pre class="listing"><span class="o">:</span><span class="w"> </span><span class="n">cents_</span><span class="p">(</span><span class="n">cents</span><span class="p">)</span></pre><p>Initialize the member before the constructor body. The name in parentheses is the parameter.</p><b>Construct a valid object ↗</b></a><a href="#t53"><pre class="listing"><span class="k">struct</span><span class="w"> </span><span class="nc">Rush</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">Base</span></pre><p>In a struct, omitting the access specifier here means public inheritance.</p><b>Dispatch through a base ↗</b></a><a href="#t08"><pre class="listing"><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Code</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kt">unsigned</span></pre><p>Set the underlying integer type. This colon does not introduce a base class.</p><b>Name a finite set ↗</b></a><a href="#t13"><pre class="listing"><span class="o">~</span><span class="n">Reader</span><span class="p">()</span></pre><p>Name the destructor. It has no return type, not even void.</p><b>Scope-bound cleanup ↗</b></a><a href="#t06"><pre class="listing"><span class="n">Ticket</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Ticket</span><span class="o">&amp;</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">delete</span><span class="p">;</span></pre><p>Keep the overload in resolution, but forbid using it. This is not a delete expression.</p><b>Return an object directly ↗</b></a><a href="#t12"><pre class="listing"><span class="o">=</span><span class="w"> </span><span class="k">default</span><span class="p">;</span></pre><p>Request the compiler-generated implementation. Here <code>operator&lt;=&gt;</code> compares major versions first, then minor versions on a tie.</p><b>Compare value types ↗</b></a></div></section><section class="decoder unit2" id="sign2"><h2>Brackets &amp; bindings</h2><div class="examples"><a href="#t01"><pre class="listing"><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">bins</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">);</span></pre><p>Parentheses pass a count and a value. With braces the two integers would be separate elements.</p><b>Construct a sequence ↗</b></a><a href="#t07"><pre class="listing"><span class="p">.</span><span class="n">host</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"api"</span></pre><p>A designated member initializer inside braces. Follow declaration order.</p><b>Initialize a record ↗</b></a><a href="#t03"><pre class="listing"><span class="k">auto</span><span class="w"> </span><span class="p">[</span><span class="n">dir</span><span class="p">,</span><span class="w"> </span><span class="n">file</span><span class="p">]</span></pre><p>Destructure a returned pair. Both names belong to a single hidden result object.</p><b>Return two results ↗</b></a><a href="#t23"><pre class="listing"><span class="k">auto</span><span class="w"> </span><span class="p">[</span><span class="n">entry</span><span class="p">,</span><span class="w"> </span><span class="n">added</span><span class="p">]</span></pre><p>The first name is the iterator. The second says whether insertion happened, not whether the iterator is valid.</p><b>Insert or replace ↗</b></a><a href="#t43"><pre class="listing"><span class="p">[[</span><span class="na">nodiscard</span><span class="p">]]</span></pre><p>A declaration attribute. Compilers are encouraged to warn if a caller discards this result.</p><b>Return a typed error ↗</b></a><a href="#t21"><pre class="listing"><span class="o">++</span><span class="n">hits</span><span class="p">[</span><span class="n">event</span><span class="p">];</span></pre><p>Subscript before increment. For a missing key this map inserts a zero count, then increments it to one.</p><b>Count by key ↗</b></a></div></section><section class="decoder unit3" id="sign3"><h2>Lambdas &amp; invocation</h2><div class="examples"><a href="#t49"><pre class="listing"><span class="p">[</span><span class="n">rate</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">total</span><span class="p">]</span></pre><p>Capture one value now and borrow the other. Parameter declarations come after this list.</p><b>Capture a value or a variable ↗</b></a><a href="#t51"><pre class="listing"><span class="p">[</span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">start</span><span class="p">](</span><span class="kt">int</span><span class="w"> </span><span class="n">add</span><span class="p">)</span><span class="w"> </span><span class="k">mutable</span></pre><p>Initialize a field in the closure. <code>mutable</code> permits changing that stored copy.</p><b>Store a copyable callback ↗</b></a><a href="#t67"><pre class="listing"><span class="p">[</span><span class="o">&amp;</span><span class="n">result</span><span class="p">]</span></pre><p>Borrow one named local. Its lifetime still has to cover every worker access.</p><b>Wait before using a result ↗</b></a><a href="#t52"><pre class="listing"><span class="p">[</span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">make_unique</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="p">(</span><span class="n">n</span><span class="p">)]</span></pre><p>Initialize an owning capture. The closure can be moved, but it cannot be copied.</p><b>Store a move-only callback ↗</b></a><a href="#t41"><pre class="listing"><span class="kt">void</span><span class="w"> </span><span class="k">operator</span><span class="p">()(</span><span class="n">Add</span><span class="w"> </span><span class="n">a</span><span class="p">)</span></pre><p>This member handles function-call syntax on an object. Here the argument selects the Add overload.</p><b>Dispatch different operations ↗</b></a><a href="#t81"><pre class="listing"><span class="n">pen</span><span class="p">.</span><span class="o">*</span><span class="n">field</span></pre><p>Apply a member pointer to an object. For a pointer to the object the operator is <code>-&gt;*</code>.</p><b>Invoke a member uniformly ↗</b></a></div></section><section class="decoder unit0" id="sign4"><h2>Template patterns</h2><div class="examples"><a href="#t55"><pre class="listing"><span class="k">template</span><span class="o">&lt;</span><span class="k">class</span><span class="w"> </span><span class="nc">T</span><span class="o">&gt;</span></pre><p>T is a type parameter. In this position <code>typename T</code> means the same thing.</p><b>Deduce one element type ↗</b></a><a href="#t56"><pre class="listing"><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">N</span></pre><p>In the template parameter list N is an integer value. It can be deduced from an array bound.</p><b>Deduce the array length ↗</b></a><a href="#t57"><pre class="listing"><span class="p">{</span><span class="w"> </span><span class="n">x</span><span class="p">.</span><span class="n">size</span><span class="p">()</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">integral</span><span class="p">;</span></pre><p>A compound requirement. The call must be valid and <code>decltype((x.size()))</code> must satisfy <code>std::integral</code>. No call runs here.</p><b>Detect an available operation ↗</b></a><a href="#t42"><pre class="listing"><span class="k">template</span><span class="o">&lt;</span><span class="k">class</span><span class="p">...</span><span class="w"> </span><span class="n">F</span><span class="o">&gt;</span></pre><p>Introduce a pack of types. Its length is the number of supplied callable types.</p><b>Combine lambdas into a visitor ↗</b></a><a href="#t42"><pre class="listing"><span class="k">struct</span><span class="w"> </span><span class="nc">Overload</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">F</span><span class="p">...</span></pre><p>Expand the pack into base classes. There is one base per callable type.</p><b>Combine lambdas into a visitor ↗</b></a><a href="#t42"><pre class="listing"><span class="k">using</span><span class="w"> </span><span class="n">F</span><span class="o">::</span><span class="k">operator</span><span class="p">()...;</span></pre><p>Expand a using-declaration for each base. The inherited call operators now form one overload set.</p><b>Combine lambdas into a visitor ↗</b></a></div></section><section class="decoder unit1" id="sign5"><h2>Control &amp; expressions</h2><div class="examples"><a href="#t22"><pre class="listing"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">auto</span><span class="w"> </span><span class="n">it</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">stock</span><span class="p">.</span><span class="n">find</span><span class="p">(</span><span class="s">"milk"</span><span class="p">);</span></pre><p>This semicolon separates an initializer from a condition. The name survives into the else branch.</p><b>Query without insertion ↗</b></a><a href="#t35"><pre class="listing"><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">auto</span><span class="w"> </span><span class="p">[</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="p">]</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">v</span><span class="o">::</span><span class="n">zip</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">))</span></pre><p>The colon separates the binding from the range. Here the pair-like values contain references.</p><b>Pair ranges and attach indices ↗</b></a><a href="#t34"><pre class="listing"><span class="o">|</span><span class="w"> </span><span class="n">v</span><span class="o">::</span><span class="n">transform</span><span class="p">(</span><span class="o">&amp;</span><span class="n">Job</span><span class="o">::</span><span class="n">id</span><span class="p">)</span></pre><p>Pipe the preceding range into a view adaptor. The member pointer selects a field.</p><b>Collect a pipeline ↗</b></a><a href="#t60"><pre class="listing"><span class="k">if</span><span class="w"> </span><span class="k">consteval</span></pre><p>Take the first branch during constant evaluation. There is no parenthesized condition. Both branches here require braces.</p><b>Require constant evaluation ↗</b></a><a href="#t57"><pre class="listing"><span class="k">if</span><span class="w"> </span><span class="k">constexpr</span><span class="w"> </span><span class="p">(</span><span class="n">HasSize</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="p">)</span></pre><p>Test a compile-time condition. Only the selected branch is instantiated for this specialization.</p><b>Detect an available operation ↗</b></a><a href="#t82"><pre class="listing"><span class="n">std</span><span class="o">::</span><span class="n">visit</span><span class="o">&lt;</span><span class="kt">double</span><span class="o">&gt;</span></pre><p>Supply the visitor’s result type explicitly. The active alternatives still determine the arguments.</p><b>Visit two variants ↗</b></a></div></section></div></div>
 <div id="all" tabindex="-1"><small>Full text · use Find in your browser</small></div>
 <article class="topic unit0" id="t01" tabindex="-1">
     <div class="over"><a href="#topics">01 · Values &amp; calls</a><span>01 / 84</span></div>
@@ -705,13 +723,14 @@ details{padding:4px 0}summary{padding:9px 0;font-size:14px;color:var(--tone);fon
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">println</span><span class="p">(</span><span class="s">"{} {} {}"</span><span class="p">,</span><span class="w"> </span><span class="n">bins</span><span class="p">.</span><span class="n">size</span><span class="p">(),</span>
 <span class="w">                 </span><span class="n">bins</span><span class="p">.</span><span class="n">front</span><span class="p">(),</span><span class="w"> </span><span class="n">bins</span><span class="p">.</span><span class="n">back</span><span class="p">());</span>
 <span class="p">}</span></code></pre></details></div>
-    <div class="right"><small>Read the code</small><div class="note"><pre><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">bins</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">);</span></pre><p>Parentheses select the count-and-value constructor: three elements, each 7. Braces would prefer the viable initializer-list constructor and store just 3 and 7.</p></div><div class="note"><pre><span class="n">bins</span><span class="p">.</span><span class="n">front</span><span class="p">(),</span><span class="w"> </span><span class="n">bins</span><span class="p">.</span><span class="n">back</span><span class="p">()</span></pre><p>Read the first and last elements. Both require a nonempty vector. The last element alone would hide the change of constructor.</p></div><div class="rule">Use braces for element lists and to reject narrowing. Use parentheses when the arguments describe how to construct the object. <code>T x();</code> declares a function; <code>T x{};</code> creates an object.</div></div></div>
+    <div class="right"><small>Read the code</small><div class="note"><pre><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">bins</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">);</span></pre><p>Parentheses select the count-and-value constructor: three elements, each 7. Braces prefer the viable <code>std::initializer_list</code> constructor and store just 3 and 7.</p></div><div class="note"><pre><span class="n">bins</span><span class="p">.</span><span class="n">front</span><span class="p">(),</span><span class="w"> </span><span class="n">bins</span><span class="p">.</span><span class="n">back</span><span class="p">()</span></pre><p>Read the first and last elements. Both require a nonempty vector. The last element alone would hide the change of constructor.</p></div><div class="rule">Use braces for element lists and to reject narrowing. Use parentheses when the arguments describe how to construct the object. <code>T x();</code> declares a function; <code>T x{};</code> creates an object.</div></div></div>
     <details class="practice"><summary>Write the expression</summary>
       <p>Construct three integers, each equal to seven.</p><form autocomplete="off"><button type="submit" disabled hidden></button>
       <pre class="listing challenge"><code><span class="n">bins</span><input aria-label="Missing syntax for Construct a sequence" required autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="…" pattern="\s*(?:\(\s*3\s*,\s*7\s*\))\s*" style="--n:7"><span class="p">;</span></code></pre>
       <div class="check"><details><summary>Reveal spelling</summary><code>(3, 7)</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words0">A–Z lookup ↗</a><a class="code-key" href="#sign2">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write01">Write · Split at the last slash <span>→</span></a>
     <a class="related" href="#t19">Grow a vector <span>↗</span></a>
     <nav class="neighbors"><a href="#topics">← Prev</a><a href="#topics">Topics</a><a href="#t02">Next →</a></nav></article>
@@ -741,6 +760,7 @@ details{padding:4px 0}summary{padding:9px 0;font-size:14px;color:var(--tone);fon
       <div class="check"><details><summary>Reveal spelling</summary><code>auto&amp;</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words0">A–Z lookup ↗</a><a class="code-key" href="#sign0">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write01">Write · Split at the last slash <span>→</span></a>
     <a class="related" href="#t20">Accept contiguous input <span>↗</span></a>
     <nav class="neighbors"><a href="#t01">← Prev</a><a href="#topics">Topics</a><a href="#t03">Next →</a></nav></article>
@@ -794,6 +814,7 @@ details{padding:4px 0}summary{padding:9px 0;font-size:14px;color:var(--tone);fon
       <div class="check"><details><summary>Reveal spelling</summary><code>[dir, file]</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words3">A–Z lookup ↗</a><a class="code-key" href="#sign2">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write01">Write · Split at the last slash <span>→</span></a>
     <a class="related" href="#t31">Own text or borrow it <span>↗</span></a>
     <nav class="neighbors"><a href="#t02">← Prev</a><a href="#topics">Topics</a><a href="#t04">Next →</a></nav></article>
@@ -840,13 +861,14 @@ details{padding:4px 0}summary{padding:9px 0;font-size:14px;color:var(--tone);fon
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">println</span><span class="p">(</span><span class="s">"{} {} {}"</span><span class="p">,</span><span class="w"> </span><span class="n">named</span><span class="p">(</span><span class="n">editor</span><span class="p">),</span>
 <span class="w">                 </span><span class="n">editor</span><span class="p">.</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">draft</span><span class="p">);</span>
 <span class="p">}</span></code></pre></details></div>
-    <div class="right"><small>Read the code</small><div class="note"><pre><span class="kt">bool</span><span class="w"> </span><span class="n">named</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">User</span><span class="o">&amp;</span><span class="w"> </span><span class="n">user</span><span class="p">)</span></pre><p>Inspect an existing user without copying its string. The const qualification restricts this access path. <code>User&amp;</code> in rename permits writing through it.</p></div><div class="note"><pre><span class="n">user</span><span class="p">.</span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">move</span><span class="p">(</span><span class="n">name</span><span class="p">);</span></pre><p>The parameter owns a string by the time the body starts. An lvalue draft initializes it by copying. The member then takes its contents by move assignment.</p></div><div class="rule">Take small independent values by value. Taking a string by value is useful when you always keep it. For a read-only sequence of characters, a <code>string_view</code> usually expresses less than a reference to a specific string type.</div></div></div>
+    <div class="right"><small>Read the code</small><div class="note"><pre><span class="kt">bool</span><span class="w"> </span><span class="n">named</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">User</span><span class="o">&amp;</span><span class="w"> </span><span class="n">user</span><span class="p">)</span></pre><p>Inspect an existing user without copying its string. The const qualification restricts this access path. <code>User&amp;</code> in rename permits writing through it.</p></div><div class="note"><pre><span class="n">user</span><span class="p">.</span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">move</span><span class="p">(</span><span class="n">name</span><span class="p">);</span></pre><p>Here <code>name</code> is a sink parameter: the function keeps its value. Passing the lvalue <code>draft</code> copies it into the parameter. Move assignment then transfers the contents to the member.</p></div><div class="rule">Take small independent values by value. Taking a string by value is useful when you always keep it. For a read-only sequence of characters, a <code>string_view</code> usually expresses less than a reference to a specific string type.</div></div></div>
     <details class="practice"><summary>Write the expression</summary>
       <p>Offer the by-value parameter for move assignment.</p><form autocomplete="off"><button type="submit" disabled hidden></button>
       <pre class="listing challenge"><code><span class="n">user</span><span class="p">.</span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><input aria-label="Missing syntax for Pass and keep a value" required autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="…" pattern="\s*(?:std\s*::\s*move\s*\(\s*name\s*\))\s*" style="--n:16"><span class="p">;</span></code></pre>
       <div class="check"><details><summary>Reveal spelling</summary><code>std::move(name)</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words0">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write01">Write · Split at the last slash <span>→</span></a>
     <a class="related" href="#t15">Find the actual move <span>↗</span></a>
     <nav class="neighbors"><a href="#t03">← Prev</a><a href="#topics">Topics</a><a href="#t05">Next →</a></nav></article>
@@ -882,6 +904,7 @@ details{padding:4px 0}summary{padding:9px 0;font-size:14px;color:var(--tone);fon
       <div class="check"><details><summary>Reveal spelling</summary><code>&quot;offline&quot;</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words3">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write01">Write · Split at the last slash <span>→</span></a>
     <a class="related" href="#t09">Construct a valid object <span>↗</span></a>
     <nav class="neighbors"><a href="#t04">← Prev</a><a href="#topics">Topics</a><a href="#t06">Next →</a></nav></article>
@@ -925,6 +948,7 @@ details{padding:4px 0}summary{padding:9px 0;font-size:14px;color:var(--tone);fon
       <div class="check"><details><summary>Reveal spelling</summary><code>Ticket{42}</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words3">A–Z lookup ↗</a><a class="code-key" href="#sign1">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write01">Write · Split at the last slash <span>→</span></a>
     <a class="related" href="#t73">Pack or borrow fields <span>↗</span></a>
     <nav class="neighbors"><a href="#t05">← Prev</a><a href="#topics">Topics</a><a href="#t07">Next →</a></nav></article>
@@ -962,6 +986,7 @@ details{padding:4px 0}summary{padding:9px 0;font-size:14px;color:var(--tone);fon
       <div class="check"><details><summary>Reveal spelling</summary><code>.secure = false</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words0">A–Z lookup ↗</a><a class="code-key" href="#sign2">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write02">Write · Define identity precisely <span>→</span></a>
     <a class="related" href="#t09">Construct a valid object <span>↗</span></a>
     <nav class="neighbors"><a href="#t06">← Prev</a><a href="#topics">Topics</a><a href="#t08">Next →</a></nav></article>
@@ -1014,6 +1039,7 @@ details{padding:4px 0}summary{padding:9px 0;font-size:14px;color:var(--tone);fon
       <div class="check"><details><summary>Reveal spelling</summary><code>to_underlying</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words1">A–Z lookup ↗</a><a class="code-key" href="#sign1">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write02">Write · Define identity precisely <span>→</span></a>
     <a class="related" href="#t39">Store one of several types <span>↗</span></a>
     <nav class="neighbors"><a href="#t07">← Prev</a><a href="#topics">Topics</a><a href="#t09">Next →</a></nav></article>
@@ -1071,6 +1097,7 @@ details{padding:4px 0}summary{padding:9px 0;font-size:14px;color:var(--tone);fon
       <div class="check"><details><summary>Reveal spelling</summary><code>&gt;</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words1">A–Z lookup ↗</a><a class="code-key" href="#sign1">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write02">Write · Define identity precisely <span>→</span></a>
     <a class="related" href="#t43">Return a typed error <span>↗</span></a>
     <nav class="neighbors"><a href="#t08">← Prev</a><a href="#topics">Topics</a><a href="#t10">Next →</a></nav></article>
@@ -1118,6 +1145,7 @@ details{padding:4px 0}summary{padding:9px 0;font-size:14px;color:var(--tone);fon
       <div class="check"><details><summary>Reveal spelling</summary><code>inline static</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words2">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write02">Write · Define identity precisely <span>→</span></a>
     <a class="related" href="#t60">Require constant evaluation <span>↗</span></a>
     <nav class="neighbors"><a href="#t09">← Prev</a><a href="#topics">Topics</a><a href="#t11">Next →</a></nav></article>
@@ -1153,6 +1181,7 @@ details{padding:4px 0}summary{padding:9px 0;font-size:14px;color:var(--tone);fon
       <div class="check"><details><summary>Reveal spelling</summary><code>unique_ptr&lt;int&gt;</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words4">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write02">Write · Define identity precisely <span>→</span></a>
     <a class="related" href="#t16">Transfer an exclusive job <span>↗</span></a>
     <nav class="neighbors"><a href="#t10">← Prev</a><a href="#topics">Topics</a><a href="#t12">Next →</a></nav></article>
@@ -1192,6 +1221,7 @@ details{padding:4px 0}summary{padding:9px 0;font-size:14px;color:var(--tone);fon
       <div class="check"><details><summary>Reveal spelling</summary><code>&lt;=&gt;</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words3">A–Z lookup ↗</a><a class="code-key" href="#sign1">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write02">Write · Define identity precisely <span>→</span></a>
     <a class="related" href="#t27">Order records by a field <span>↗</span></a>
     <nav class="neighbors"><a href="#t11">← Prev</a><a href="#topics">Topics</a><a href="#t13">Next →</a></nav></article>
@@ -1243,6 +1273,7 @@ caught</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>~Reader</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words4">A–Z lookup ↗</a><a class="code-key" href="#sign1">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write03">Write · Take a value exactly once <span>→</span></a>
     <a class="related" href="#t47">Catch at a useful boundary <span>↗</span></a>
     <nav class="neighbors"><a href="#t12">← Prev</a><a href="#topics">Topics</a><a href="#t14">Next →</a></nav></article>
@@ -1296,6 +1327,7 @@ caught</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>parts.end()</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words3">A–Z lookup ↗</a><a class="code-key" href="#sign0">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write03">Write · Take a value exactly once <span>→</span></a>
     <a class="related" href="#t37">Absence is a separate state <span>↗</span></a>
     <nav class="neighbors"><a href="#t13">← Prev</a><a href="#topics">Topics</a><a href="#t15">Next →</a></nav></article>
@@ -1345,6 +1377,7 @@ empty true</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>std::move(job)</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words3">A–Z lookup ↗</a><a class="code-key" href="#sign0">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write03">Write · Take a value exactly once <span>→</span></a>
     <a class="related" href="#t04">Pass and keep a value <span>↗</span></a>
     <nav class="neighbors"><a href="#t14">← Prev</a><a href="#topics">Topics</a><a href="#t16">Next →</a></nav></article>
@@ -1382,6 +1415,7 @@ empty true</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>push_back</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words5">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write03">Write · Take a value exactly once <span>→</span></a>
     <a class="related" href="#t52">Store a move-only callback <span>↗</span></a>
     <nav class="neighbors"><a href="#t15">← Prev</a><a href="#topics">Topics</a><a href="#t17">Next →</a></nav></article>
@@ -1421,13 +1455,14 @@ closed</pre></div>
 <span class="w">    </span><span class="n">p</span><span class="p">.</span><span class="n">reset</span><span class="p">();</span>
 <span class="w">    </span><span class="n">click</span><span class="p">();</span>
 <span class="p">}</span></code></pre></details></div>
-    <div class="right"><small>Read the code</small><div class="note"><pre><span class="k">auto</span><span class="w"> </span><span class="n">click</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="n">w</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">weak_ptr</span><span class="p">{</span><span class="n">p</span><span class="p">}]</span></pre><p>Capture a weak observer by value. Capturing p itself would keep the panel alive. A panel owning such a callback could keep itself alive indefinitely.</p></div><div class="note"><pre><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">auto</span><span class="w"> </span><span class="n">live</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">w</span><span class="p">.</span><span class="n">lock</span><span class="p">())</span></pre><p>Acquire a strong handle and test it in one operation. The first call protects the panel until the branch ends. After reset the second acquisition fails.</p></div><div class="rule">Use shared ownership only when several owners independently need to extend the lifetime. Copying a shared pointer shares the object, not a snapshot. The control block’s synchronization does not synchronize reads or writes of the object itself.</div></div></div>
+    <div class="right"><small>Read the code</small><div class="note"><pre><span class="k">auto</span><span class="w"> </span><span class="n">click</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="n">w</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">weak_ptr</span><span class="p">{</span><span class="n">p</span><span class="p">}]</span></pre><p>Capture a weak observer by value. Capturing p itself would keep the panel alive. A panel owning such a callback could keep itself alive indefinitely.</p></div><div class="note"><pre><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">auto</span><span class="w"> </span><span class="n">live</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">w</span><span class="p">.</span><span class="n">lock</span><span class="p">())</span></pre><p><code>weak_ptr::lock</code> returns a <code>shared_ptr</code>. The first call keeps the panel alive through the branch. After reset the panel is gone, so the next lock returns an empty handle.</p></div><div class="rule">Use shared ownership only when several owners independently need to extend the lifetime. Copying a shared pointer shares the object, not a snapshot. The control block’s synchronization does not synchronize reads or writes of the object itself.</div></div></div>
     <details class="practice"><summary>Write the expression</summary>
       <p>Initialize w with a deduced non-owning observer.</p><form autocomplete="off"><button type="submit" disabled hidden></button>
       <pre class="listing challenge"><code><span class="p">[</span><span class="n">w</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><input aria-label="Missing syntax for Keep callbacks non-owning" required autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="…" pattern="\s*(?:std\s*::\s*weak_ptr\s*\{\s*p\s*\})\s*" style="--n:17"><span class="p">]</span></code></pre>
       <div class="check"><details><summary>Reveal spelling</summary><code>std::weak_ptr{p}</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words4">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write03">Write · Take a value exactly once <span>→</span></a>
     <a class="related" href="#t49">Capture a value or a variable <span>↗</span></a>
     <nav class="neighbors"><a href="#t16">← Prev</a><a href="#topics">Topics</a><a href="#t18">Next →</a></nav></article>
@@ -1479,6 +1514,7 @@ closed</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>&amp;&amp;</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words4">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write03">Write · Take a value exactly once <span>→</span></a>
     <a class="related" href="#t31">Own text or borrow it <span>↗</span></a>
     <nav class="neighbors"><a href="#t17">← Prev</a><a href="#topics">Topics</a><a href="#t19">Next →</a></nav></article>
@@ -1519,6 +1555,7 @@ closed</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>reserve</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words5">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write04">Write · Query a cache without writes <span>→</span></a>
     <a class="related" href="#t20">Accept contiguous input <span>↗</span></a>
     <nav class="neighbors"><a href="#t18">← Prev</a><a href="#topics">Topics</a><a href="#t20">Next →</a></nav></article>
@@ -1558,6 +1595,7 @@ closed</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>subspan(1, 2)</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words4">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write04">Write · Query a cache without writes <span>→</span></a>
     <a class="related" href="#t74">Keep a fixed lookup table <span>↗</span></a>
     <nav class="neighbors"><a href="#t19">← Prev</a><a href="#topics">Topics</a><a href="#t21">Next →</a></nav></article>
@@ -1599,6 +1637,7 @@ closed</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>[event]</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words5">A–Z lookup ↗</a><a class="code-key" href="#sign2">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write04">Write · Query a cache without writes <span>→</span></a>
     <a class="related" href="#t22">Query without insertion <span>↗</span></a>
     <nav class="neighbors"><a href="#t20">← Prev</a><a href="#topics">Topics</a><a href="#t22">Next →</a></nav></article>
@@ -1639,6 +1678,7 @@ keys 1</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>find</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words3">A–Z lookup ↗</a><a class="code-key" href="#sign5">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write04">Write · Query a cache without writes <span>→</span></a>
     <a class="related" href="#t23">Insert or replace <span>↗</span></a>
     <nav class="neighbors"><a href="#t21">← Prev</a><a href="#topics">Topics</a><a href="#t23">Next →</a></nav></article>
@@ -1674,6 +1714,7 @@ keys 1</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>try_emplace</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words5">A–Z lookup ↗</a><a class="code-key" href="#sign2">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write04">Write · Query a cache without writes <span>→</span></a>
     <a class="related" href="#t21">Count by key <span>↗</span></a>
     <nav class="neighbors"><a href="#t22">← Prev</a><a href="#topics">Topics</a><a href="#t24">Next →</a></nav></article>
@@ -1720,6 +1761,7 @@ keys 1</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>lower_bound</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words4">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write04">Write · Query a cache without writes <span>→</span></a>
     <a class="related" href="#t78">Hash a compound key <span>↗</span></a>
     <nav class="neighbors"><a href="#t23">← Prev</a><a href="#topics">Topics</a><a href="#t25">Next →</a></nav></article>
@@ -1765,6 +1807,7 @@ keys 1</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>v.erase(it)</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words1">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write05">Write · Locate an exact match <span>→</span></a>
     <a class="related" href="#t79">Sort, compact, then erase <span>↗</span></a>
     <nav class="neighbors"><a href="#t24">← Prev</a><a href="#topics">Topics</a><a href="#t26">Next →</a></nav></article>
@@ -1817,6 +1860,7 @@ all ready: false</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>&amp;Job::ready</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words1">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write05">Write · Locate an exact match <span>→</span></a>
     <a class="related" href="#t28">Search a sorted range <span>↗</span></a>
     <nav class="neighbors"><a href="#t25">← Prev</a><a href="#topics">Topics</a><a href="#t27">Next →</a></nav></article>
@@ -1854,6 +1898,7 @@ all ready: false</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>greater{}</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words4">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write05">Write · Locate an exact match <span>→</span></a>
     <a class="related" href="#t12">Compare value types <span>↗</span></a>
     <nav class="neighbors"><a href="#t26">← Prev</a><a href="#topics">Topics</a><a href="#t28">Next →</a></nav></article>
@@ -1900,6 +1945,7 @@ all ready: false</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>equal_range</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words2">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write05">Write · Locate an exact match <span>→</span></a>
     <a class="related" href="#t24">Choose a set <span>↗</span></a>
     <nav class="neighbors"><a href="#t27">← Prev</a><a href="#topics">Topics</a><a href="#t29">Next →</a></nav></article>
@@ -1939,6 +1985,7 @@ all ready: false</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>std::plus{}</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words0">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write05">Write · Locate an exact match <span>→</span></a>
     <a class="related" href="#t66">Validate an integer conversion <span>↗</span></a>
     <nav class="neighbors"><a href="#t28">← Prev</a><a href="#topics">Topics</a><a href="#t30">Next →</a></nav></article>
@@ -1986,6 +2033,7 @@ all ready: false</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>back_inserter</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words0">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write05">Write · Locate an exact match <span>→</span></a>
     <a class="related" href="#t34">Collect a pipeline <span>↗</span></a>
     <nav class="neighbors"><a href="#t29">← Prev</a><a href="#topics">Topics</a><a href="#t31">Next →</a></nav></article>
@@ -2019,6 +2067,7 @@ all ready: false</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>substr(0, 3)</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words4">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write06">Write · Trim one suffix <span>→</span></a>
     <a class="related" href="#t32">Consume a known prefix <span>↗</span></a>
     <nav class="neighbors"><a href="#t30">← Prev</a><a href="#topics">Topics</a><a href="#t32">Next →</a></nav></article>
@@ -2058,6 +2107,7 @@ all ready: false</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>starts_with</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words4">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write06">Write · Trim one suffix <span>→</span></a>
     <a class="related" href="#t44">Parse a complete token <span>↗</span></a>
     <nav class="neighbors"><a href="#t31">← Prev</a><a href="#topics">Topics</a><a href="#t33">Next →</a></nav></article>
@@ -2093,6 +2143,7 @@ all ready: false</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>split</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words5">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write06">Write · Trim one suffix <span>→</span></a>
     <a class="related" href="#t31">Own text or borrow it <span>↗</span></a>
     <nav class="neighbors"><a href="#t32">← Prev</a><a href="#topics">Topics</a><a href="#t34">Next →</a></nav></article>
@@ -2142,6 +2193,7 @@ all ready: false</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>to&lt;std::vector&gt;</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words1">A–Z lookup ↗</a><a class="code-key" href="#sign5">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write06">Write · Trim one suffix <span>→</span></a>
     <a class="related" href="#t30">Write through an iterator <span>↗</span></a>
     <nav class="neighbors"><a href="#t33">← Prev</a><a href="#topics">Topics</a><a href="#t35">Next →</a></nav></article>
@@ -2189,6 +2241,7 @@ all ready: false</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>zip</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words5">A–Z lookup ↗</a><a class="code-key" href="#sign5">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write06">Write · Trim one suffix <span>→</span></a>
     <a class="related" href="#t06">Return an object directly <span>↗</span></a>
     <nav class="neighbors"><a href="#t34">← Prev</a><a href="#topics">Topics</a><a href="#t36">Next →</a></nav></article>
@@ -2232,6 +2285,7 @@ all ready: false</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>drop</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words5">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write06">Write · Trim one suffix <span>→</span></a>
     <a class="related" href="#t80">Batch without copying <span>↗</span></a>
     <nav class="neighbors"><a href="#t35">← Prev</a><a href="#topics">Topics</a><a href="#t37">Next →</a></nav></article>
@@ -2266,13 +2320,14 @@ unset</pre></div>
 <span class="w">    </span><span class="n">show</span><span class="p">(</span><span class="nb">true</span><span class="p">);</span>
 <span class="w">    </span><span class="n">show</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">nullopt</span><span class="p">);</span>
 <span class="p">}</span></code></pre></details></div>
-    <div class="right"><small>Read the code</small><div class="note"><pre><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">flag</span><span class="p">)</span></pre><p>The condition tests whether a bool exists. Passing false constructs an engaged optional containing a false value. Only nullopt takes the else branch.</p></div><div class="note"><pre><span class="o">*</span><span class="n">flag</span></pre><p>Dereference after checking. <code>flag.value()</code> checks for absence itself and throws <code>std::bad_optional_access</code> on a miss. In C++23, dereferencing an empty optional violates a precondition.</p></div><div class="rule">Use <code>std::optional&lt;T&gt;</code> for a value that may be absent. Return <code>std::nullopt</code> to signal absence, <code>return value;</code> for a result. If the caller needs to distinguish failure causes, use <code>std::expected&lt;T, E&gt;</code>.</div></div></div>
+    <div class="right"><small>Read the code</small><div class="note"><pre><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">flag</span><span class="p">)</span></pre><p>This condition means <code>flag.has_value()</code>. Passing false constructs an engaged optional containing false. Only the call with <code>std::nullopt</code> takes the else branch.</p></div><div class="note"><pre><span class="o">*</span><span class="n">flag</span></pre><p>Dereference after checking. <code>flag.value()</code> checks for absence itself and throws <code>std::bad_optional_access</code> on a miss. In C++23, dereferencing an empty optional violates a precondition.</p></div><div class="rule">Use <code>std::optional&lt;T&gt;</code> for a value that may be absent. Return <code>std::nullopt</code> to signal absence, <code>return value;</code> for a result. If the caller needs to distinguish failure causes, use <code>std::expected&lt;T, E&gt;</code>.</div></div></div>
     <details class="practice"><summary>Write the expression</summary>
       <p>Pass an absent optional rather than a stored false.</p><form autocomplete="off"><button type="submit" disabled hidden></button>
       <pre class="listing challenge"><code><span class="n">show</span><span class="p">(</span><input aria-label="Missing syntax for Absence is a separate state" required autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="…" pattern="\s*(?:std\s*::\s*nullopt)\s*" style="--n:13"><span class="p">);</span></code></pre>
       <div class="check"><details><summary>Reveal spelling</summary><code>std::nullopt</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words3">A–Z lookup ↗</a><a class="code-key" href="#sign0">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write07">Write · Apply a typed command <span>→</span></a>
     <a class="related" href="#t38">Delay an expensive fallback <span>↗</span></a>
     <nav class="neighbors"><a href="#t36">← Prev</a><a href="#topics">Topics</a><a href="#t38">Next →</a></nav></article>
@@ -2310,6 +2365,7 @@ unset</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>value_or</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words5">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write07">Write · Apply a typed command <span>→</span></a>
     <a class="related" href="#t45">Chain fallible operations <span>↗</span></a>
     <nav class="neighbors"><a href="#t37">← Prev</a><a href="#topics">Topics</a><a href="#t39">Next →</a></nav></article>
@@ -2364,6 +2420,7 @@ unset</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>get_if&lt;Loading&gt;</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words5">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write07">Write · Apply a typed command <span>→</span></a>
     <a class="related" href="#t40">Visit the active value <span>↗</span></a>
     <nav class="neighbors"><a href="#t38">← Prev</a><a href="#topics">Topics</a><a href="#t40">Next →</a></nav></article>
@@ -2414,6 +2471,7 @@ unset</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>visit</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words5">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write07">Write · Apply a typed command <span>→</span></a>
     <a class="related" href="#t41">Dispatch different operations <span>↗</span></a>
     <nav class="neighbors"><a href="#t39">← Prev</a><a href="#topics">Topics</a><a href="#t41">Next →</a></nav></article>
@@ -2471,6 +2529,7 @@ unset</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>apply</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words3">A–Z lookup ↗</a><a class="code-key" href="#sign3">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write07">Write · Apply a typed command <span>→</span></a>
     <a class="related" href="#t42">Combine lambdas into a visitor <span>↗</span></a>
     <nav class="neighbors"><a href="#t40">← Prev</a><a href="#topics">Topics</a><a href="#t42">Next →</a></nav></article>
@@ -2539,6 +2598,7 @@ stop</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>F::operator()...;</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words3">A–Z lookup ↗</a><a class="code-key" href="#sign4">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write07">Write · Apply a typed command <span>→</span></a>
     <a class="related" href="#t82">Visit two variants <span>↗</span></a>
     <nav class="neighbors"><a href="#t41">← Prev</a><a href="#topics">Topics</a><a href="#t43">Next →</a></nav></article>
@@ -2585,6 +2645,7 @@ stop</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>unexpected</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words1">A–Z lookup ↗</a><a class="code-key" href="#sign2">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write08">Write · Translate a timeout <span>→</span></a>
     <a class="related" href="#t44">Parse a complete token <span>↗</span></a>
     <nav class="neighbors"><a href="#t42">← Prev</a><a href="#topics">Topics</a><a href="#t44">Next →</a></nav></article>
@@ -2642,6 +2703,7 @@ stop</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>|| p != end</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words1">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write08">Write · Translate a timeout <span>→</span></a>
     <a class="related" href="#t45">Chain fallible operations <span>↗</span></a>
     <nav class="neighbors"><a href="#t43">← Prev</a><a href="#topics">Topics</a><a href="#t45">Next →</a></nav></article>
@@ -2702,13 +2764,14 @@ odd 3</pre></div>
 <span class="w">                          </span><span class="n">result</span><span class="p">.</span><span class="n">error</span><span class="p">());</span>
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span></code></pre></details></div>
-    <div class="right"><small>Read the code</small><div class="note"><pre><span class="k">return</span><span class="w"> </span><span class="n">half</span><span class="p">(</span><span class="n">n</span><span class="p">).</span><span class="n">and_then</span><span class="p">(</span><span class="n">half</span><span class="p">)</span></pre><p>The callback already returns an expected. Chain only on success, preserving the error type. For 10 the first half produces 5 and the second returns that 5 as an error.</p></div><div class="note"><pre><span class="p">.</span><span class="n">transform</span><span class="p">([](</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span></pre><p>Run an ordinary conversion only on the remaining successes. The resulting success type becomes string. The error still travels as an int.</p></div><div class="rule">For 3 the first stage fails, so neither callback runs. <code>transform_error</code> translates only the error payload. <code>or_else</code> can recover by returning another expected with the same success type. Neither callback runs on a successful input.</div></div></div>
+    <div class="right"><small>Read the code</small><div class="note"><pre><span class="k">return</span><span class="w"> </span><span class="n">half</span><span class="p">(</span><span class="n">n</span><span class="p">).</span><span class="n">and_then</span><span class="p">(</span><span class="n">half</span><span class="p">)</span></pre><p>The callback already returns an expected. Chain only on success, preserving the error type. For 10 the first half produces 5 and the second returns that 5 as an error.</p></div><div class="note"><pre><span class="p">.</span><span class="n">transform</span><span class="p">([](</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span></pre><p>Run an ordinary conversion only on the remaining successes. The resulting success type becomes string. The error still travels as an int.</p></div><div class="rule">For 3 the first call to <code>half</code> fails, so both <code>and_then</code> and <code>transform</code> skip their callbacks. To act on failure, use <code>transform_error</code> to translate the error or <code>or_else</code> to return another expected with the same success type.</div></div></div>
     <details class="practice"><summary>Write the expression</summary>
       <p>Chain a second operation that already returns an expected.</p><form autocomplete="off"><button type="submit" disabled hidden></button>
       <pre class="listing challenge"><code><span class="n">half</span><span class="p">(</span><span class="n">n</span><span class="p">).</span><input aria-label="Missing syntax for Chain fallible operations" required autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="…" pattern="\s*(?:and_then)\s*" style="--n:9"><span class="p">(</span><span class="n">half</span><span class="p">)</span></code></pre>
       <div class="check"><details><summary>Reveal spelling</summary><code>and_then</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words0">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write08">Write · Translate a timeout <span>→</span></a>
     <a class="related" href="#t83">Translate and recover errors <span>↗</span></a>
     <nav class="neighbors"><a href="#t44">← Prev</a><a href="#topics">Topics</a><a href="#t46">Next →</a></nav></article>
@@ -2757,6 +2820,7 @@ no size</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>file_size</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words1">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write08">Write · Translate a timeout <span>→</span></a>
     <a class="related" href="#t84">Replace a path suffix <span>↗</span></a>
     <nav class="neighbors"><a href="#t45">← Prev</a><a href="#topics">Topics</a><a href="#t47">Next →</a></nav></article>
@@ -2804,6 +2868,7 @@ no size</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>const std::invalid_argument&amp;</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words5">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write08">Write · Translate a timeout <span>→</span></a>
     <a class="related" href="#t13">Scope-bound cleanup <span>↗</span></a>
     <nav class="neighbors"><a href="#t46">← Prev</a><a href="#topics">Topics</a><a href="#t48">Next →</a></nav></article>
@@ -2854,6 +2919,7 @@ no size</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>assert</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words0">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write08">Write · Translate a timeout <span>→</span></a>
     <a class="related" href="#t43">Return a typed error <span>↗</span></a>
     <nav class="neighbors"><a href="#t47">← Prev</a><a href="#topics">Topics</a><a href="#t49">Next →</a></nav></article>
@@ -2891,6 +2957,7 @@ no size</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>rate, &amp;total</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words2">A–Z lookup ↗</a><a class="code-key" href="#sign3">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write09">Write · Freeze a shipping rate <span>→</span></a>
     <a class="related" href="#t17">Keep callbacks non-owning <span>↗</span></a>
     <nav class="neighbors"><a href="#t48">← Prev</a><a href="#topics">Topics</a><a href="#t50">Next →</a></nav></article>
@@ -2938,6 +3005,7 @@ no size</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>auto</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words0">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write09">Write · Freeze a shipping rate <span>→</span></a>
     <a class="related" href="#t51">Store a copyable callback <span>↗</span></a>
     <nav class="neighbors"><a href="#t49">← Prev</a><a href="#topics">Topics</a><a href="#t51">Next →</a></nav></article>
@@ -2985,6 +3053,7 @@ no size</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>mutable</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words1">A–Z lookup ↗</a><a class="code-key" href="#sign3">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write09">Write · Freeze a shipping rate <span>→</span></a>
     <a class="related" href="#t52">Store a move-only callback <span>↗</span></a>
     <nav class="neighbors"><a href="#t50">← Prev</a><a href="#topics">Topics</a><a href="#t52">Next →</a></nav></article>
@@ -3030,6 +3099,7 @@ no size</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>move_only_function</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words3">A–Z lookup ↗</a><a class="code-key" href="#sign3">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write09">Write · Freeze a shipping rate <span>→</span></a>
     <a class="related" href="#t16">Transfer an exclusive job <span>↗</span></a>
     <nav class="neighbors"><a href="#t51">← Prev</a><a href="#topics">Topics</a><a href="#t53">Next →</a></nav></article>
@@ -3075,6 +3145,7 @@ no size</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>const Base&amp;</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words5">A–Z lookup ↗</a><a class="code-key" href="#sign1">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write09">Write · Freeze a shipping rate <span>→</span></a>
     <a class="related" href="#t42">Combine lambdas into a visitor <span>↗</span></a>
     <nav class="neighbors"><a href="#t52">← Prev</a><a href="#topics">Topics</a><a href="#t54">Next →</a></nav></article>
@@ -3116,6 +3187,7 @@ no size</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>bind_back</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words0">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write09">Write · Freeze a shipping rate <span>→</span></a>
     <a class="related" href="#t81">Invoke a member uniformly <span>↗</span></a>
     <nav class="neighbors"><a href="#t53">← Prev</a><a href="#topics">Topics</a><a href="#t55">Next →</a></nav></article>
@@ -3167,6 +3239,7 @@ no size</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>&amp;</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words5">A–Z lookup ↗</a><a class="code-key" href="#sign4">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write10">Write · Preserve a generic return <span>→</span></a>
     <a class="related" href="#t19">Grow a vector <span>↗</span></a>
     <nav class="neighbors"><a href="#t54">← Prev</a><a href="#topics">Topics</a><a href="#t56">Next →</a></nav></article>
@@ -3197,13 +3270,14 @@ no size</pre></div>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">array</span><span class="w"> </span><span class="n">codes</span><span class="p">{</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">};</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">println</span><span class="p">(</span><span class="s">"{}"</span><span class="p">,</span><span class="w"> </span><span class="n">last</span><span class="p">(</span><span class="n">codes</span><span class="p">));</span>
 <span class="p">}</span></code></pre></details></div>
-    <div class="right"><small>Read the code</small><div class="note"><pre><span class="k">template</span><span class="o">&lt;</span><span class="k">class</span><span class="w"> </span><span class="nc">T</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">N</span><span class="o">&gt;</span></pre><p>T is a type; N is a compile-time value. Each array length produces a different type. The reference keeps that type available for deduction.</p></div><div class="note"><pre><span class="n">std</span><span class="o">::</span><span class="n">array</span><span class="w"> </span><span class="n">codes</span><span class="p">{</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">};</span></pre><p>Class template argument deduction selects <code>std::array&lt;int, 3&gt;</code>. Calling last deduces T and N from the array. <code>static_assert</code> rejects zero length at instantiation.</p></div><div class="rule">Use a fixed array for an owned, fixed-size sequence. If a function only needs a contiguous read-only interval, accept <code>std::span&lt;const T&gt;</code> instead. It also works with vectors, and its dynamic size need not be a template argument.</div></div></div>
+    <div class="right"><small>Read the code</small><div class="note"><pre><span class="k">template</span><span class="o">&lt;</span><span class="k">class</span><span class="w"> </span><span class="nc">T</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">N</span><span class="o">&gt;</span></pre><p>T is a type; N is a compile-time value. Each array length produces a different type. The reference keeps that type available for deduction.</p></div><div class="note"><pre><span class="n">std</span><span class="o">::</span><span class="n">array</span><span class="w"> </span><span class="n">codes</span><span class="p">{</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">};</span></pre><p>Class template argument deduction (CTAD) selects <code>std::array&lt;int, 3&gt;</code>. Calling last deduces T and N from the array. <code>static_assert</code> rejects zero length at instantiation.</p></div><div class="rule">Use a fixed array for an owned, fixed-size sequence. If a function only needs a contiguous read-only interval, accept <code>std::span&lt;const T&gt;</code> instead. It also works with vectors, and its dynamic size need not be a template argument.</div></div></div>
     <details class="practice"><summary>Write the expression</summary>
       <p>Declare a value parameter for the array size.</p><form autocomplete="off"><button type="submit" disabled hidden></button>
       <pre class="listing challenge"><code><span class="k">template</span><span class="o">&lt;</span><span class="k">class</span><span class="w"> </span><span class="nc">T</span><span class="p">,</span><span class="w"> </span><input aria-label="Missing syntax for Deduce the array length" required autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="…" pattern="\s*(?:std\s*::\s*size_t\s+N)\s*" style="--n:14"><span class="o">&gt;</span></code></pre>
       <div class="check"><details><summary>Reveal spelling</summary><code>std::size_t N</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words0">A–Z lookup ↗</a><a class="code-key" href="#sign4">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write10">Write · Preserve a generic return <span>→</span></a>
     <a class="related" href="#t74">Keep a fixed lookup table <span>↗</span></a>
     <nav class="neighbors"><a href="#t55">← Prev</a><a href="#topics">Topics</a><a href="#t57">Next →</a></nav></article>
@@ -3253,6 +3327,7 @@ no size</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>constexpr</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words4">A–Z lookup ↗</a><a class="code-key" href="#sign4">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write10">Write · Preserve a generic return <span>→</span></a>
     <a class="related" href="#t58">Select a constrained overload <span>↗</span></a>
     <nav class="neighbors"><a href="#t56">← Prev</a><a href="#topics">Topics</a><a href="#t58">Next →</a></nav></article>
@@ -3294,6 +3369,7 @@ no size</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>signed_integral</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words0">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write10">Write · Preserve a generic return <span>→</span></a>
     <a class="related" href="#t57">Detect an available operation <span>↗</span></a>
     <nav class="neighbors"><a href="#t57">← Prev</a><a href="#topics">Topics</a><a href="#t59">Next →</a></nav></article>
@@ -3336,6 +3412,7 @@ R</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>std::forward&lt;T&gt;(arg)</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words1">A–Z lookup ↗</a><a class="code-key" href="#sign0">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write10">Write · Preserve a generic return <span>→</span></a>
     <a class="related" href="#t15">Find the actual move <span>↗</span></a>
     <nav class="neighbors"><a href="#t58">← Prev</a><a href="#topics">Topics</a><a href="#t60">Next →</a></nav></article>
@@ -3385,6 +3462,7 @@ R</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>if consteval</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words0">A–Z lookup ↗</a><a class="code-key" href="#sign5">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write10">Write · Preserve a generic return <span>→</span></a>
     <a class="related" href="#t10">Decode static and scope <span>↗</span></a>
     <nav class="neighbors"><a href="#t59">← Prev</a><a href="#topics">Topics</a><a href="#t61">Next →</a></nav></article>
@@ -3428,6 +3506,7 @@ R</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>std::getline</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words2">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write11">Write · Bill whole minutes <span>→</span></a>
     <a class="related" href="#t62">Read records from a file <span>↗</span></a>
     <nav class="neighbors"><a href="#t60">← Prev</a><a href="#topics">Topics</a><a href="#t62">Next →</a></nav></article>
@@ -3484,6 +3563,7 @@ Cal 9
       <div class="check"><details><summary>Reveal spelling</summary><code>ifstream</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words2">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write11">Write · Bill whole minutes <span>→</span></a>
     <a class="related" href="#t46">Check a filesystem error <span>↗</span></a>
     <nav class="neighbors"><a href="#t61">← Prev</a><a href="#topics">Topics</a><a href="#t63">Next →</a></nav></article>
@@ -3517,6 +3597,7 @@ Cal 9
       <div class="check"><details><summary>Reveal spelling</summary><code>04</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words1">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write11">Write · Bill whole minutes <span>→</span></a>
     <a class="related" href="#t64">Write to a limited buffer <span>↗</span></a>
     <nav class="neighbors"><a href="#t62">← Prev</a><a href="#topics">Topics</a><a href="#t64">Next →</a></nav></article>
@@ -3554,6 +3635,7 @@ Cal 9
       <div class="check"><details><summary>Reveal spelling</summary><code>r.size</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words1">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write11">Write · Bill whole minutes <span>→</span></a>
     <a class="related" href="#t63">Format an owned string or print <span>↗</span></a>
     <nav class="neighbors"><a href="#t63">← Prev</a><a href="#topics">Topics</a><a href="#t65">Next →</a></nav></article>
@@ -3601,6 +3683,7 @@ Cal 9
       <div class="check"><details><summary>Reveal spelling</summary><code>duration_cast&lt;S&gt;</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words0">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write11">Write · Bill whole minutes <span>→</span></a>
     <a class="related" href="#t67">Wait before using a result <span>↗</span></a>
     <nav class="neighbors"><a href="#t64">← Prev</a><a href="#topics">Topics</a><a href="#t66">Next →</a></nav></article>
@@ -3649,6 +3732,7 @@ false</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>in_range&lt;Size&gt;</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words2">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write11">Write · Bill whole minutes <span>→</span></a>
     <a class="related" href="#t19">Grow a vector <span>↗</span></a>
     <nav class="neighbors"><a href="#t65">← Prev</a><a href="#topics">Topics</a><a href="#t67">Next →</a></nav></article>
@@ -3684,6 +3768,7 @@ false</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>jthread</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words2">A–Z lookup ↗</a><a class="code-key" href="#sign3">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write12">Write · Claim a limited resource <span>→</span></a>
     <a class="related" href="#t68">Serialize an update <span>↗</span></a>
     <nav class="neighbors"><a href="#t66">← Prev</a><a href="#topics">Topics</a><a href="#t68">Next →</a></nav></article>
@@ -3735,6 +3820,7 @@ false</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>lock_guard</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words3">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write12">Write · Claim a limited resource <span>→</span></a>
     <a class="related" href="#t69">Wait for a condition <span>↗</span></a>
     <nav class="neighbors"><a href="#t67">← Prev</a><a href="#topics">Topics</a><a href="#t69">Next →</a></nav></article>
@@ -3790,6 +3876,7 @@ false</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>unique_lock</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words0">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write12">Write · Claim a limited resource <span>→</span></a>
     <a class="related" href="#t72">Cancel a blocked worker <span>↗</span></a>
     <nav class="neighbors"><a href="#t68">← Prev</a><a href="#topics">Topics</a><a href="#t70">Next →</a></nav></article>
@@ -3840,6 +3927,7 @@ false</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>launch::async</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words0">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write12">Write · Claim a limited resource <span>→</span></a>
     <a class="related" href="#t47">Catch at a useful boundary <span>↗</span></a>
     <nav class="neighbors"><a href="#t69">← Prev</a><a href="#topics">Topics</a><a href="#t71">Next →</a></nav></article>
@@ -3887,6 +3975,7 @@ false</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>fetch_add</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words0">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write12">Write · Claim a limited resource <span>→</span></a>
     <a class="related" href="#t68">Serialize an update <span>↗</span></a>
     <nav class="neighbors"><a href="#t70">← Prev</a><a href="#topics">Topics</a><a href="#t72">Next →</a></nav></article>
@@ -3940,6 +4029,7 @@ false</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>request_stop</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words4">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write12">Write · Claim a limited resource <span>→</span></a>
     <a class="related" href="#t69">Wait for a condition <span>↗</span></a>
     <nav class="neighbors"><a href="#t71">← Prev</a><a href="#topics">Topics</a><a href="#t73">Next →</a></nav></article>
@@ -3988,6 +4078,7 @@ false</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>apply</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words5">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write13">Write · Serve the oldest request <span>→</span></a>
     <a class="related" href="#t03">Return two results <span>↗</span></a>
     <nav class="neighbors"><a href="#t72">← Prev</a><a href="#topics">Topics</a><a href="#t74">Next →</a></nav></article>
@@ -4039,6 +4130,7 @@ false</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>std::nullopt</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words0">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write13">Write · Serve the oldest request <span>→</span></a>
     <a class="related" href="#t56">Deduce the array length <span>↗</span></a>
     <nav class="neighbors"><a href="#t73">← Prev</a><a href="#topics">Topics</a><a href="#t75">Next →</a></nav></article>
@@ -4081,6 +4173,7 @@ true</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>any_cast&lt;int&gt;</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words0">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write13">Write · Serve the oldest request <span>→</span></a>
     <a class="related" href="#t53">Dispatch through a base <span>↗</span></a>
     <nav class="neighbors"><a href="#t74">← Prev</a><a href="#topics">Topics</a><a href="#t76">Next →</a></nav></article>
@@ -4127,6 +4220,7 @@ test 0</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>pop</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words4">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write13">Write · Serve the oldest request <span>→</span></a>
     <a class="related" href="#t77">Break a priority tie <span>↗</span></a>
     <nav class="neighbors"><a href="#t75">← Prev</a><a href="#topics">Topics</a><a href="#t77">Next →</a></nav></article>
@@ -4186,6 +4280,7 @@ test 0</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>priority_queue</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words3">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write13">Write · Serve the oldest request <span>→</span></a>
     <a class="related" href="#t27">Order records by a field <span>↗</span></a>
     <nav class="neighbors"><a href="#t76">← Prev</a><a href="#topics">Topics</a><a href="#t78">Next →</a></nav></article>
@@ -4247,6 +4342,7 @@ test 0</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>Hash</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words2">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write13">Write · Serve the oldest request <span>→</span></a>
     <a class="related" href="#t21">Count by key <span>↗</span></a>
     <nav class="neighbors"><a href="#t77">← Prev</a><a href="#topics">Topics</a><a href="#t79">Next →</a></nav></article>
@@ -4287,6 +4383,7 @@ test 0</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>unique</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words4">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write14">Write · Count full and partial batches <span>→</span></a>
     <a class="related" href="#t25">Remove without skipping <span>↗</span></a>
     <nav class="neighbors"><a href="#t78">← Prev</a><a href="#topics">Topics</a><a href="#t80">Next →</a></nav></article>
@@ -4322,6 +4419,7 @@ test 0</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>chunk</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words2">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write14">Write · Count full and partial batches <span>→</span></a>
     <a class="related" href="#t36">Select a prefix or suffix <span>↗</span></a>
     <nav class="neighbors"><a href="#t79">← Prev</a><a href="#topics">Topics</a><a href="#t81">Next →</a></nav></article>
@@ -4367,6 +4465,7 @@ test 0</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>invoke</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words2">A–Z lookup ↗</a><a class="code-key" href="#sign3">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write14">Write · Count full and partial batches <span>→</span></a>
     <a class="related" href="#t50">Accept a callable directly <span>↗</span></a>
     <nav class="neighbors"><a href="#t80">← Prev</a><a href="#topics">Topics</a><a href="#t82">Next →</a></nav></article>
@@ -4435,6 +4534,7 @@ test 0</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>&lt;double&gt;</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words3">A–Z lookup ↗</a><a class="code-key" href="#sign5">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write14">Write · Count full and partial batches <span>→</span></a>
     <a class="related" href="#t75">Retrieve a type at runtime <span>↗</span></a>
     <nav class="neighbors"><a href="#t81">← Prev</a><a href="#topics">Topics</a><a href="#t83">Next →</a></nav></article>
@@ -4492,6 +4592,7 @@ test 0</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>or_else</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words5">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write14">Write · Count full and partial batches <span>→</span></a>
     <a class="related" href="#t45">Chain fallible operations <span>↗</span></a>
     <nav class="neighbors"><a href="#t82">← Prev</a><a href="#topics">Topics</a><a href="#t84">Next →</a></nav></article>
@@ -4532,6 +4633,7 @@ out/logs.tar.idx</pre></div>
       <div class="check"><details><summary>Reveal spelling</summary><code>replace_extension</code></details>
       <span role="status"><b class="yes">✓ Match</b><b class="no">Check spelling</b></span><button type="reset">Reset</button></div></form>
     </details>
+    <div class="lookup-pair"><a class="lookup-index" href="#words1">A–Z lookup ↗</a><a class="code-key" href="#symbols">Decode syntax ↗</a></div>
     <a class="exercise-link" href="#write14">Write · Count full and partial batches <span>→</span></a>
     <a class="related" href="#t46">Check a filesystem error <span>↗</span></a>
     <nav class="neighbors"><a href="#t83">← Prev</a><a href="#topics">Topics</a><a href="#choose">Next →</a></nav></article>

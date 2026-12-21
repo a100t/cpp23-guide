@@ -1,0 +1,42 @@
+@@ References & addresses │ & · && · *
+2 │ auto& first = prices.front(); │ `&` makes `first` an alias for the stored element. Assigning to it changes the first price.
+14 │ return &*pos; │ Dereference a valid iterator, then take the element’s address. The result is a borrowed pointer.
+14 │ --p->stock; │ Select stock through p, then decrement that integer. Equivalent to `--(*p).stock`.
+37 │ *flag │ Read the bool inside an engaged optional. Its `operator*` returns a reference to the stored value.
+15 │ void inspect(Job&& p) │ Job is a fixed type. This parameter binds an rvalue; the name p is an lvalue expression.
+59 │ void relay(T&& arg) │ Here T is deduced. Pass an int lvalue and T becomes `int&`. Reference collapsing makes the parameter `int&` too.
+@@ Class declarations │ : · = · ~
+9 │ : cents_(cents) │ Initialize the member before the constructor body. The name in parentheses is the parameter.
+53 │ struct Rush : Base │ In a struct, omitting the access specifier here means public inheritance.
+8 │ enum class Code : unsigned │ Set the underlying integer type. This colon does not introduce a base class.
+13 │ ~Reader() │ Name the destructor. It has no return type, not even void.
+6 │ Ticket(const Ticket&) = delete; │ Keep the overload in resolution, but forbid using it. This is not a delete expression.
+12 │ = default; │ Request the compiler-generated implementation. Here `operator<=>` compares major versions first, then minor versions on a tie.
+@@ Brackets & bindings │ [] · {} · ()
+1 │ std::vector<int> bins(3, 7); │ Parentheses pass a count and a value. With braces the two integers would be separate elements.
+7 │ .host = "api" │ A designated member initializer inside braces. Follow declaration order.
+3 │ auto [dir, file] │ Destructure a returned pair. Both names belong to a single hidden result object.
+23 │ auto [entry, added] │ The first name is the iterator. The second says whether insertion happened, not whether the iterator is valid.
+43 │ [[nodiscard]] │ A declaration attribute. Compilers are encouraged to warn if a caller discards this result.
+21 │ ++hits[event]; │ Subscript before increment. For a missing key this map inserts a zero count, then increments it to one.
+@@ Lambdas & invocation │ [] · .* · ()
+49 │ [rate, &total] │ Capture one value now and borrow the other. Parameter declarations come after this list.
+51 │ [n = start](int add) mutable │ Initialize a field in the closure. `mutable` permits changing that stored copy.
+67 │ [&result] │ Borrow one named local. Its lifetime still has to cover every worker access.
+52 │ [p = std::make_unique<int>(n)] │ Initialize an owning capture. The closure can be moved, but it cannot be copied.
+41 │ void operator()(Add a) │ This member handles function-call syntax on an object. Here the argument selects the Add overload.
+81 │ pen.*field │ Apply a member pointer to an object. For a pointer to the object the operator is `->*`.
+@@ Template patterns │ < > · ... · ->
+55 │ template<class T> │ T is a type parameter. In this position `typename T` means the same thing.
+56 │ std::size_t N │ In the template parameter list N is an integer value. It can be deduced from an array bound.
+57 │ { x.size() } -> std::integral; │ A compound requirement. The call must be valid and `decltype((x.size()))` must satisfy `std::integral`. No call runs here.
+42 │ template<class... F> │ Introduce a pack of types. Its length is the number of supplied callable types.
+42 │ struct Overload : F... │ Expand the pack into base classes. There is one base per callable type.
+42 │ using F::operator()...; │ Expand a using-declaration for each base. The inherited call operators now form one overload set.
+@@ Control & expressions │ ; · | · ::
+22 │ if (auto it = stock.find("milk"); │ This semicolon separates an initializer from a condition. The name survives into the else branch.
+35 │ for (auto [x, y] : v::zip(a, b)) │ The colon separates the binding from the range. Here the pair-like values contain references.
+34 │ | v::transform(&Job::id) │ Pipe the preceding range into a view adaptor. The member pointer selects a field.
+60 │ if consteval │ Take the first branch during constant evaluation. There is no parenthesized condition. Both branches here require braces.
+57 │ if constexpr (HasSize<T>) │ Test a compile-time condition. Only the selected branch is instantiated for this specialization.
+82 │ std::visit<double> │ Supply the visitor’s result type explicitly. The active alternatives still determine the arguments.

@@ -1,11 +1,22 @@
 # C++23 guide — continuation checkpoint
 
-**V18 is the latest edition.** The reader wants the everyday language and standard library taught together. Lead with concrete idiomatic code, then explain why it works and when to choose it. Give major topics room to develop. Avoid setup tutorials, repeated comparisons with C and an emphasis on specialist tricks. Keep prior editions intact.
+**V19 is the latest edition.** The reader wants the everyday language and standard library taught together. Lead with concrete idiomatic code, then explain why it works and when to choose it. Give major topics room to develop. Avoid setup tutorials, repeated comparisons with C and an emphasis on specialist tricks. Keep prior editions intact.
 
 ```sh
 git clone https://github.com/a100t/cpp23-guide.git
 cd cpp23-guide
 ```
+
+### V19 authoring · syntax and A–Z lookup
+
+The first 125 page numbers follow v18. `authoring/cpp-v19/signs.txt` supplies six groups of six excerpts (pp. 126–131); each expression must occur verbatim in its topic’s source. `terms.txt` maps 192 names and concepts to topics, **not** page numbers. The first name on each line selects the topic’s A–Z return tab (pp. 132–137). The builder adds the lookup links, clarifies several lesson notes and regenerates the standalone Typst, PDF, HTML, ZIP and `index.html`.
+
+```sh
+python authoring/cpp-v19/lookup.py
+python authoring/cpp-v19/audit19.py
+```
+
+Use the v18 dependencies. The audit accepts `--book` (PDF and archive) or `--site` (offline Chrome). MinGW GCC 14.2 verified 84 programs and the v18 exercise set. The audit checked 137 pages, 2,666 internal link regions, the visible decoder and index labels, linked examples, embedded downloads and navigation at 320, 360, 390, 820 and 1280 px with JavaScript disabled. Rebuild the newest edition last to set `index.html`.
 
 ### V18 authoring · independent writing
 
