@@ -1,0 +1,236 @@
+@@ 1a │ Zero or a null pointer? │ nullptr │ 12
+#include <print>
+
+char pick(int) { return 'i'; }
+char pick(const char*) { return 'p'; }
+
+int main() {
+    auto zero = 0;
+    auto empty = nullptr;
+    std::println("{} {} {}", pick(0),
+        pick(zero), pick(empty));
+}
+==
+i i p
+The integer literal `0` can initialize a pointer. Why does the first call select the integer overload anyway? Separate the question “can this convert?” from “which conversion wins?”
+Rank the viable calls
+Both overloads are visible before `main`. The letters stand for the parameter types: `i` means an integer, `p` a pointer. None of the function bodies inspect their argument.
+pick(0) │ The literal is an exact match for `int`. Getting a pointer instead needs a null pointer conversion. An exact match outranks that conversion.
+auto zero = 0; │ The variable has type `int`. Even if its value is zero, this expression naming a variable isn’t an integer literal. It can’t serve as a null pointer constant in `pick(zero)`.
+auto empty = nullptr; │ The deduced type is `std::nullptr_t`. It converts to the pointer parameter but not to `int`. No character storage is involved, and the function never dereferences the null pointer.
+The old macro `NULL` can have an implementation-dependent spelling. Replacing it with `nullptr` states the pointer intent even when deduction or overload resolution intervenes.
+auto zero = 0; │ const char* zero = 0; │ i p p
+The conversion now happens in the declaration. By the time the function sees `zero`, the expression already has pointer type. Only the middle letter changes.
+Two pointer overloads. │ A null pointer constant can match several unrelated pointer types equally well. A typed variable can select one of them when `nullptr` alone would be ambiguous.
+@@ 1r │ A refund earns a discount │ signed / unsigned │ 106 │ A negative amount clears the minimum
+#include <print>
+#include <utility>
+
+bool earns(int cents) {
+    return unsigned(cents) >= 500u;
+}
+
+int main() {
+    int bill{-1};
+    std::println("{}", earns(bill));
+}
+==
+true
+The policy awards points on a purchase of at least 500 cents. Refunds should never qualify. The explicit cast quiets a mixed-sign comparison warning by changing the value being compared.
+Follow the minus sign
+The parameter preserves the sign of the bill. Nothing in its declaration says the amount must be nonnegative. Trace what each conversion does to the specific input −1.
+int bill{-1}; │ The source value is representable. The braces perform no narrowing, so there is no reason for a diagnostic here.
+unsigned(cents) │ This functional cast converts to the congruent value modulo one more than the unsigned maximum. For −1 this is the largest `unsigned`, regardless of its width. The conversion is defined.
+>= 500u │ Both operands are now unsigned. The largest unsigned value easily clears the threshold. The comparison has no way to recover the original sign.
+Removing just the cast leaves an `int` compared with an `unsigned int`. The usual arithmetic conversions would still turn this particular signed operand into an unsigned one.
+unsigned(cents) >= 500u │ std::cmp_greater_equal(cents, 500u) │ false
+The comparison helper in `<utility>` preserves the mathematical order across signed and unsigned types. For a constant under your control, comparing `cents >= 500` would also keep both operands signed.
+Test the rejected side. │ An exact-threshold purchase proves that equality qualifies. It says nothing about refunds. Keep the negative input too.
+-1 │ 500 │ true │ -500 │ true │ false
+@@ 2a │ Choose the read path │ as_const │ 27
+#include <print>
+#include <utility>
+
+struct Cache {
+    int value{4};
+    int writes{};
+    int& get() { ++writes; return value; }
+    int get() const { return value; }
+};
+
+int main() {
+    Cache c;
+    const int a = c.get();
+    int b = std::as_const(c).get();
+    std::println("{} {} {}", a, b,
+                 c.writes);
+}
+==
+4 4 1
+Both reads yield 4. One asks for writable access and increments a counter. Putting `const` on the destination doesn’t tell the compiler to choose a const member function.
+Look left of the dot
+The two `get` overloads differ in how they accept the object. The counter records requests for the writable path, even when the caller never writes through the returned reference.
+int& get() { ++writes; return value; } │ The unqualified object `c` is a mutable lvalue. Both members are viable, but the nonconst one is a better match for this object.
+const int a = c.get(); │ Select the overload first. Then read through the returned reference to initialize an independent integer. Its constness only restricts future writes to `a`.
+std::as_const(c).get() │ `as_const` returns a `const Cache&` to this very cache. Only the const member can be called through that expression. The object isn’t copied or permanently frozen.
+For a container the same trick can select a const iterator or avoid a nonconst access path with side effects. The return type alone cannot distinguish overloads.
+const int a = c.get(); │ int a = std::as_const(c).get(); │ 4 4 0
+Now both receivers are const lvalues. Neither call asks for a writable reference. Making the two destination integers mutable has no effect on the access count.
+Lifetime limit. │ The rvalue overload of `as_const` is deleted. Name the object before taking a const view of it. The view still needs a live object.
+@@ 2r │ A saved name changes │ snapshot │ 31 │ A valid view shows the next record
+#include <print>
+#include <string>
+#include <string_view>
+
+int main() {
+    std::string buffer{"Ada"};
+    std::string_view field{buffer};
+    auto saved = field;
+    buffer[0] = 'I';
+    std::println("{} {}", saved, field);
+}
+==
+Ida Ida
+The first column should preserve the name on arrival. The second should show the current spelling. Every address here stays valid. The log is still wrong.
+Count the character buffers
+Before the assignment there are three names in scope. Only `buffer` owns characters. Draw an arrow from each view to the same run of three characters.
+std::string_view field{buffer}; │ The view borrows three characters. It has no mechanism to remember which values occupied those positions at construction.
+auto saved = field; │ Plain `auto` copies the view. The two descriptors have separate lifetimes but point at the same storage. Copying a descriptor is cheap precisely because it skips the characters.
+buffer[0] = 'I'; │ Writing an existing character through this subscript keeps the view valid. Both reads now see `Ida`. No reallocation or dangling pointer is needed to explain the result.
+A lifetime check can answer whether a read is valid. A history log has a stronger requirement: later changes to the source must not affect the saved value.
+auto saved = field; │ std::string saved{field}; │ Ada Ida
+The owning string copies the three characters before the write. Only the live view follows the mutation. Keep this copy at the boundary where the value becomes history.
+Choose distinct records. │ Reusing a buffer with the same leading character hides the defect. The smallest useful counterexample changes just one byte while keeping the length fixed.
+'I' │ 'A' │ Ada Ada │ 'E' │ Eda Eda │ Ada Eda
+@@ 3a │ Conditional conversions │ explicit(bool) │ 32
+#include <print>
+#include <type_traits>
+
+template<bool Strict>
+struct Port {
+    int n;
+    explicit(Strict) Port(int x) : n(x) {}
+};
+
+int main() {
+    using A = Port<true>;
+    using B = Port<false>;
+    A a{80};
+    B b{80};
+    std::println("{} {}", a.n, b.n);
+    std::println("{} {}",
+        std::is_convertible_v<int, A>,
+        std::is_convertible_v<int, B>);
+}
+==
+80 80\nfalse true
+Both constructors accept an integer. Only one type lets an integer stand in for a port implicitly. The boolean in parentheses changes a rule about calls, not a field stored in the object.
+Substitute before reading
+Expand the class twice. Where `Strict` is true, read the constructor as if it simply said `explicit`. Where false, read it with that keyword removed.
+explicit(Strict) Port(int x) : n(x) {} │ The expression inside `explicit` must yield a constant condition. The caller doesn’t pass this boolean at runtime. The sole constructor argument is `x`.
+A a{80}; │ Direct list initialization can select an explicit constructor. This line works for the stricter specialization, so the identical values printed on the first line say little about implicit conversion.
+std::is_convertible_v<int, A> │ This trait asks whether the conversion can happen implicitly. For `A` the answer is false. For `B` an ordinary parameter of type `B` could receive the integer 80 directly.
+Library wrappers often make the condition depend on whether their underlying element converts implicitly. An explicit conversion then stays explicit through the wrapper.
+using B = Port<false>; │ using B = Port<true>; │ 80 80\nfalse false
+The aliases now name the same specialization. Direct construction still succeeds twice, but both implicit conversions are forbidden.
+Which question? │ Use `is_constructible_v<A, int>` to ask about direct construction. A type can pass that test while failing `is_convertible_v<int, A>`.
+@@ 3r │ Two accounts collapse │ key equivalence │ 40 │ A set loses a distinct account
+#include <print>
+#include <set>
+#include <tuple>
+
+struct Key {
+    int tenant, id;
+    auto parts() const {
+        return std::tuple{id};
+    }
+    bool operator<(const Key& b) const {
+        return parts() < b.parts();
+    }
+};
+
+int main() {
+    std::set<Key> keys{{1, 7}};
+    Key other{2, 7};
+    auto r = keys.insert(other);
+    std::println("{} {}", r.second,
+                 r.first->tenant);
+}
+==
+false 1
+Account 7 in tenant 2 should be distinct from account 7 in tenant 1. Instead the insertion fails and returns a position in tenant 1. The set is enforcing exactly the identity its ordering defines.
+Compare in both directions
+An ordered set uses its comparator to decide equivalence. Neither key comes before the other here. Adding `operator==` alone would leave the result unchanged.
+return std::tuple{id}; │ Both records produce the one-element tuple `(7)`. The tenant never reaches the comparison. This ordering is consistent, just too coarse for the application.
+return parts() < b.parts(); │ For these two records both `a < b` and `b < a` are false. That makes them equivalent as far as the set is concerned.
+r.first->tenant │ On a duplicate the returned iterator points to the existing entry. Its tenant is 1. The false insertion flag distinguishes that path from a new entry.
+An ordering is also a data model. If a key represents a pair, decide whether both fields belong to its identity before choosing how to sort it.
+std::tuple{id} │ std::tuple{tenant, id} │ true 2
+Tuple comparison now checks the tenant first. A difference there suffices for a new entry. Within a tenant, the id still distinguishes accounts.
+Keep a duplicate test. │ A repeated pair should still be rejected. A different tenant with the same id must succeed. Those tests exercise opposite sides of the identity rule.
+2, 7 │ 1, 7 │ false 1 │ 9, 7 │ false 1 │ true 9
+@@ 4a │ Copy a dynamic type │ clone │ 51
+#include <memory>
+#include <print>
+
+struct Shape {
+    virtual ~Shape() = default;
+    virtual std::unique_ptr<Shape>
+        clone() const = 0;
+    virtual int area() const = 0;
+};
+struct Square final : Shape {
+    int side{3};
+    std::unique_ptr<Shape>
+    clone() const override {
+        return std::make_unique<Square>(
+            *this);
+    }
+    int area() const override {
+        return side * side;
+    }
+};
+int main() {
+    Square s;
+    const Shape& view = s;
+    auto copy = view.clone();
+    s.side = 4;
+    std::println("{} {}", view.area(),
+                 copy->area());
+}
+==
+16 9
+The caller knows only the `Shape` interface. Copying through it should preserve the concrete kind of shape and give the caller a separate object. A virtual constructor doesn’t exist. A virtual member can choose which constructor to call.
+Who knows what to copy?
+The object knows its dynamic type through virtual dispatch. The caller knows how to keep and destroy the returned owner. Follow the handoff at `return`.
+auto copy = view.clone(); │ The const reference still refers to a `Square`. The override runs on that object. The declared return type makes `copy` a `unique_ptr<Shape>`.
+std::make_unique<Square>(\n    *this) │ Inside the override, `*this` is a const `Square` lvalue. It supplies the source for the square’s copy constructor. The new square starts with its own side of 3.
+s.side = 4; │ The reference still sees the original, so its area becomes 16. The separately allocated copy still computes 9. The base’s virtual destructor permits deletion through the returned base pointer.
+The override returns the same smart pointer type as the base declaration. Covariant returns for certain raw pointers and references do not extend to `unique_ptr`. The conversion of the owner happens inside the function.
+s.side = 4; │ s.side = 2; │ 4 9
+Only the first area changes. Sharing the original instead would have made both reads follow the new side.
+Depth of copying. │ The clone is as independent as the derived copy constructor makes it. A shared pointer member would still share its pointee unless that constructor chose a deeper copy.
+@@ 4r │ Editing the live settings │ shared_ptr │ 35 │ An uncommitted update leaks through
+#include <memory>
+#include <print>
+
+int main() {
+    auto live = std::make_shared<int>(5);
+    auto draft = live;
+    int proposed{9};
+    *draft = proposed;
+    std::println("{} {}", *live, *draft);
+}
+==
+9 9
+A preview must allow edits without changing the active setting. Both integers print as 9 before any commit. The owners are distinct objects. The integers they reach are not.
+Count allocations, then handles
+Start with one allocation containing the managed integer. Follow the copy of the smart pointer separately from the write through it.
+auto draft = live; │ The new handle joins the same ownership group and stores the same pointer. Copying a `shared_ptr` does not call the managed object’s copy constructor.
+*draft = proposed; │ Dereference first, then assign an integer. This changes the shared object. Reassigning `draft` itself would instead change which object that handle owns.
+*live, *draft │ Both expressions read that object after the write. Neither the count of owners nor the fact that the original handle was left untouched makes this a snapshot.
+Sharing solves a lifetime problem. A preview needs a separate value. If the real configuration contains nested shared objects, decide which of those may legitimately remain shared.
+= live; │ = std::make_shared<int>(*live); │ 5 9
+Initialize another integer from the current value. Now `draft` owns a separate object before any proposal is applied. For such a small setting an ordinary local integer would be simpler.
+Test isolation. │ Proposing the existing value cannot distinguish sharing from copying. Verify the live setting after a different proposal, even if the preview is then discarded.
+{9} │ {5} │ 5 5 │ {0} │ 0 0 │ 5 0

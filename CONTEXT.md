@@ -1,13 +1,23 @@
 # C++23 guide — continuation checkpoint
 
-**V5 is complete.** The paused draft had 151 programs. The finished edition has 159, with a standalone [PDF](cpp23-v5.pdf), [Typst source](cpp23-v5.typ) and optional [page-numbered examples](cpp23-v5-examples.zip). All paths below are relative to the repository root.
+**V6 is complete.** See [README](README.md) for the release files. All paths below are relative to the repository root.
 
 ```sh
 git clone https://github.com/a100t/cpp23-guide.git
 cd cpp23-guide
 ```
 
-For the next edition, start from v5 and keep the five snapshots intact. The remaining platform check for v5 is a full Linux sanitizer run; see below.
+### V6 authoring
+
+V6 integrates two new lessons per chapter. Numeric references in `authoring/cpp-v6/lessons*.txt` and `terms.txt` use v5 numbers. IDs such as `3a` and `3r` mean feature and review. Review records add a symptom and a line containing the input token, control input and common result, then the probe input and its two different results. The authoring tools reuse the v5 compiler harness, cache and diagnostics. Keep existing snapshots intact.
+
+```sh
+python authoring/cpp-v6/assemble.py --final
+python authoring/cpp-v6/quality.py
+python authoring/cpp-v6/buildcheck.py
+```
+
+Without `--final`, assembly renders a preview in `authoring/cpp-v6/`. To check just the code run `python authoring/cpp-v6/guide.py`. V6 passed 414 working variants on Windows GCC 14.2 (183 programs, 151 edits, 32 repairs, 48 review variants), plus 32 prescribed rejections. The 217-page PDF has 229 bookmarks, 549 annotated excerpts and 3,722 internal link regions. `buildcheck.py` requires the printed build inputs to match v5 and exercises them using the v5 driver. Linux sanitizer verification still needs a Linux environment.
 
 ## What the reader wants
 
@@ -28,6 +38,7 @@ For the next edition, start from v5 and keep the five snapshots intact. The rema
 | v3 | `cpp23-v3.typ`, `cpp23-v3.pdf` | 150 pages, 132 programs |
 | v4 | `cpp23-v4.typ`, `cpp23-v4.pdf` | 153 pages, 135 programs, 405 excerpts, 135 edits |
 | v5 | `cpp23-v5.typ`, `cpp23-v5.pdf`, `cpp23-v5-examples.zip` | 186 pages, 159 programs, 477 excerpts, 159 edits, 32 repairs, 12 cases |
+| v6 | `cpp23-v6.typ`, `cpp23-v6.pdf`, `cpp23-v6-examples.zip` | 217 pages, 183 programs, 12 code reviews, 204 A–Z entries |
 
 V4 was verified with GCC 14.2 and matching libstdc++: 135 base programs, 103 successful edits, 31 intentional compiler rejections and 1 intentional linker failure. GCC, sanitizer and CMake examples, `-DNDEBUG` behavior and five overload outcomes were checked. PDF QA found 165 bookmarks, 1,690 internal link regions, 4 external destinations and minimum sizes of 11.56 pt for programs and 12.59 pt for excerpts.
 

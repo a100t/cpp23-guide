@@ -1,0 +1,231 @@
+@@ 5a │ Replace a mapped value │ insert_or_assign │ 61
+#include <map>
+#include <print>
+#include <string>
+
+int main() {
+    std::map<std::string, int> stock;
+    auto update = [&](int n) {
+        auto [it, added] =
+            stock.insert_or_assign(
+                "A", n);
+        std::println("{} {}", added,
+                     it->second);
+    };
+    update(3);
+    update(8);
+}
+==
+true 3\nfalse 8
+Did the second update fail? Both calls succeeded. The boolean tells you whether a new key was inserted. The iterator tells you what the key maps to now.
+Read the pair separately
+The map starts empty. The lambda borrows that map, so both calls operate on the same entry. Each call creates a fresh pair of local names.
+stock.insert_or_assign("A", n) │ On a miss, construct a new entry for `A`. On a hit, assign `n` to the mapped integer. The existing key itself stays in place.
+auto [it, added] │ The structured binding unpacks an iterator and a flag. The first flag is true because a new entry was created. The second is false even though an assignment took place.
+it->second │ Dereferencing the iterator gives access to the stored key–value pair. Its second member is the integer. Reading it immediately after the update distinguishes replacement from a rejected insertion.
+`stock[key] = value` can default-construct a mapped object on a miss and then assign to it. `insert_or_assign` can construct directly from the supplied value, so a default constructor is unnecessary.
+insert_or_assign │ try_emplace │ true 3\nfalse 3
+The existing entry now wins. The flags are identical, but a second observation of the stored number exposes the policy change.
+What is expensive? │ Neither spelling postpones evaluation of a function call passed as an argument. `try_emplace` can avoid constructing the mapped object from those arguments on a hit.
+@@ 5r │ A match at offset zero │ contains │ 66 │ A prefix fails a search but a miss passes
+#include <print>
+#include <string_view>
+
+bool tagged(std::string_view s) {
+    return s.find("id=");
+}
+
+int main() {
+    std::println("{}", tagged("id=4"));
+}
+==
+false
+The test should accept any text containing `id=`. The complete marker is present at the start, yet the function returns false. A position is being interpreted as a truth value.
+What represents a miss?
+Track the type at the return statement. The search produces an unsigned position. The function promises `bool`, so the return converts that number.
+s.find("id=") │ A successful match reports the index of its first character. Here it begins at zero. The result is a perfectly good position.
+return s.find("id="); │ Zero converts to false. Every other position converts to true. So does `string_view::npos`, the sentinel returned when no match exists.
+tagged("id=4") │ Moving the same marker one byte to the right makes the broken function appear correct. Removing the marker entirely also makes it return true.
+If you need the position, store it and compare with `std::string_view::npos` before doing arithmetic. If all you need is membership, ask for that directly.
+s.find("id=") │ s.contains("id=") │ true
+C++23 `contains` returns a boolean. A match at position zero now counts exactly as much as one in the middle.
+Substring or field? │ This policy still accepts `grid=4`. To recognize a particular field, check its boundaries as well. The examples test substring membership only.
+"id=4" │ "?id=4" │ true │ "none" │ true │ false
+@@ 6a │ Fix a callback’s result │ invoke_r │ 75
+#include <functional>
+#include <print>
+
+struct Meter {
+    int n{};
+    int tick() { return ++n; }
+};
+
+int main() {
+    Meter m;
+    auto step = &Meter::tick;
+    std::invoke_r<void>(step, m);
+    auto a = std::invoke_r<bool>(step, m);
+    std::println("{} {}", a, m.n);
+}
+==
+true 2
+Two calls update one meter. Neither exposes the integer result directly. The first discards it and the second converts it to `bool`. The member function itself hasn’t changed.
+Separate the call from its result
+Read `invoke_r<R>` as an invocation with a requested result type. C++23 supplies the adapter. Its argument rules are those of `std::invoke`.
+auto step = &Meter::tick; │ This pointer selects a member function. Calling it requires an object. The later argument `m` supplies the same live meter twice.
+std::invoke_r<void>(step, m); │ Run the equivalent of `m.tick()` and discard the returned 1. Discarding the answer does not skip the increment.
+std::invoke_r<bool>(step, m) │ The second call produces 2. Its implicit conversion to `bool` yields true. Plain `auto` therefore makes `a` a boolean, which the formatter prints as a word.
+The requested result cannot make an otherwise invalid call viable. Apart from discarding for `void`, the invocation result must support the requested implicit conversion.
+invoke_r<bool> │ invoke_r<int> │ 2 2
+The second result now stays an integer. Both calls still happen in the same order. Only the type of the value presented to the formatter changes.
+Know the convention. │ An API that returns zero for success would turn success into false. A lambda spelling out `status == 0` can encode that policy explicitly.
+@@ 6r │ Every callback sees the end │ captures │ 71 │ Deferred callbacks all choose the same slot
+#include <functional>
+#include <print>
+#include <vector>
+
+int main() {
+    int count{3};
+    int i{};
+    std::vector<std::function<int()>> f;
+    for (; i < count; ++i)
+        f.emplace_back(
+            [&i] { return i; });
+    int total{};
+    for (auto& read : f) total += read();
+    std::println("{}", total);
+}
+==
+9
+Each callback should remember its slot. The sum should be `0 + 1 + 2`. All three functions instead return 3. The integer they read is still alive, so this is a logic error without a dangling reference.
+Draw the captures
+Separate the loop that constructs the functions from the loop that invokes them. No callback body runs during the first loop.
+int i{}; │ A single integer lives in the scope of `main`, outside both loops. The first loop increments it until it reaches `count`.
+[&i] { return i; } │ Each closure refers to the same object. Storing the closure inside `std::function` preserves that choice. Copying such a closure would not take a snapshot of `i` either.
+total += read(); │ The second loop starts with `i` already equal to 3. Three reads of that final value add up to 9.
+If `i` were declared in the first loop’s initializer, its lifetime would end at the loop boundary. Invoking the borrowed callbacks afterward would then be undefined. Here keeping it alive isolates the timing error.
+[&i] │ [i] │ 3
+Each construction now copies the current index. The stored values are 0, 1 and 2 even though the original variable finishes at 3.
+Smallest revealing input. │ An empty queue runs no callbacks. A single callback is enough to distinguish the initial index from the final count.
+{3} │ {0} │ 0 │ {1} │ 1 │ 0
+@@ 7a │ Batch a range lazily │ views::chunk │ 89
+#include <print>
+#include <ranges>
+
+int main() {
+    int jobs[]{1, 2, 3, 4, 5};
+    auto groups = jobs
+        | std::views::chunk(2);
+    for (auto batch : groups) {
+        int sum{};
+        for (int n : batch) sum += n;
+        std::print("[{}]", sum);
+    }
+}
+==
+[3][7][5]
+The five jobs form three batches. No padding job appears and no tail is dropped. The two loops visit different kinds of elements: a range on the outside and an integer on the inside.
+Trace the boundaries
+C++23 `chunk` breaks traversal into consecutive, nonoverlapping groups. The argument is a maximum batch size and must be positive.
+std::views::chunk(2) │ The first group covers positions 0 and 1. The second starts at position 2, not position 1. The last group starts at position 4 with a single element remaining.
+for (auto batch : groups) │ For this array, the loop variable describes an interval of the original sequence. It is not a vector containing copies of the two jobs.
+for (int n : batch) sum += n; │ Sum the elements that are actually present. Resetting `sum` in the outer loop gives 3, then 7, then 5. Assuming every group had a second element would break on the tail.
+An input-only source can share traversal state between the outer range and its current chunk. Consume each group before advancing instead of saving it for later.
+chunk(2) │ chunk(3) │ [6][9]
+The boundary moves. The first group now contains 1, 2 and 3. The second contains 4 and 5, so the total across both groups remains 15.
+Overlapping windows. │ `views::slide(2)` would visit adjacent pairs including `(2, 3)` and would produce only full windows. It requires a forward range.
+@@ 7r │ A missing key looks present │ lower_bound │ 64 │ A gap in a sorted table counts as a hit
+#include <algorithm>
+#include <iterator>
+#include <print>
+
+bool has(int k) {
+    int ids[]{2, 5, 9};
+    auto p = std::ranges::lower_bound(
+        ids, k);
+    return p != std::end(ids);
+}
+
+int main() {
+    std::println("{}", has(4));
+}
+==
+true
+The table contains no 4. The search still finds a valid position. The function mistakes an insertion point for evidence that the key exists.
+What did the search promise?
+The ids are sorted in ascending order. The algorithm returns the first position whose element is not less than the target. For integers that means greater than or equal to it.
+int ids[]{2, 5, 9}; │ The 2 is too small. The 5 is already large enough and is the first such element. Inserting 4 just before 5 would preserve the order.
+std::ranges::lower_bound(\n    ids, k) │ The result points to 5. The search has done exactly what was requested. No second search is needed to inspect the candidate.
+return p != std::end(ids); │ This test proves that the position is dereferenceable. A target above 9 would fail it. Every target in the gap between 2 and 5 passes it.
+For an ordinary sorted integer table, `ranges::binary_search` directly answers the membership question. Keeping the position is useful if the caller also needs to retrieve or insert a record.
+p != std::end(ids) │ p != std::end(ids) && *p == k │ false
+Short-circuit evaluation protects the dereference. For 4, the first test passes and the second compares 5 with 4. For a target above the table, the second expression is skipped.
+Custom ordering. │ When the order ignores fields, test equivalence under that order rather than equality of whole records. The lower bound has already established one direction of the comparison.
+has(4) │ has(5) │ true │ has(1) │ true │ false
+@@ 8a │ Translate only the error │ transform_error │ 100
+#include <expected>
+#include <print>
+#include <string_view>
+
+using Result = std::expected<int, int>;
+using Text = std::string_view;
+
+Text explain(int code) {
+    return code == 2 ? "missing" : "io";
+}
+
+int main() {
+    Result a{2};
+    Result b = std::unexpected(2);
+    auto x = a.transform_error(explain);
+    auto y = b.transform_error(explain);
+    std::println("{} {}", *x, y.error());
+}
+==
+2 missing
+The integer 2 appears twice. It is data in one result and an error code in the other. A library boundary needs to change the vocabulary for failures while preserving successful values.
+Read the two type slots
+Each input is `expected<int, int>`. The success and failure types happen to be identical. The active state, not the number or its type, determines which branch runs.
+Result b = std::unexpected(2); │ The wrapper selects the error state explicitly. Without it, constructing this result from the integer 2 would produce a success like `a`.
+a.transform_error(explain) │ This input is successful. C++23 `transform_error` preserves the 2 without invoking `explain`. The new error type still comes from the callback’s return type.
+b.transform_error(explain) │ The failed input invokes the translator with code 2. Its result becomes the new error. Both output objects have type `expected<int, Text>`.
+The known states justify `*x` and `y.error()` here. For unknown inputs branch on engagement before either access. The error views refer to string literals and survive the translator call.
+std::unexpected(2) │ std::unexpected(9) │ 2 io
+Only the failed input changes. Code 9 selects the general I/O message. The successful number 2 is still data, despite also being a known error code.
+Recovery is different. │ `or_else` can turn failure into success by returning a new result. `transform_error` replaces the payload of a failure while preserving its state.
+@@ 8r │ Trailing junk is accepted │ stoi / pos │ 99 │ A numeric prefix passes validation
+#include <cstddef>
+#include <print>
+#include <stdexcept>
+#include <string>
+
+using Bad = std::invalid_argument;
+
+bool valid(const std::string& s) {
+    std::size_t end{};
+    try {
+        int n = std::stoi(s, &end);
+        return n > 0;
+    } catch (const Bad&) {
+        return false;
+    } catch (const std::out_of_range&) {
+        return false;
+    }
+}
+
+int main() {
+    std::println("{}", valid("12s"));
+}
+==
+true
+This setting accepts a positive decimal integer using `stoi` syntax, with no trailing characters. Invalid and oversized inputs already have handlers. A leftover suffix takes neither exception path.
+Locate the first unused byte
+`stoi` accepts a numeric prefix. The second parameter lets a caller recover where that prefix ended. A successful return alone does not certify the entire input.
+std::size_t end{}; │ This variable receives a character position on success. It is an output parameter, not a bound on how much input the function can examine.
+int n = std::stoi(s, &end); │ For `12s` the converted integer is 12 and the unused suffix begins at offset 2. The string has size 3. Neither the syntax of the prefix nor its magnitude is a problem.
+return n > 0; │ The value check passes and discards the other half of the parse result. Catching additional exceptions wouldn’t catch this case.
+`stoi` also accepts leading whitespace and an optional sign. If your grammar forbids them, enforce that separately or use a narrower parser such as `from_chars` with an explicit end check.
+return n > 0; │ return n > 0 && end == s.size(); │ false
+The positive prefix is no longer sufficient. Its endpoint must coincide with the end of the whole string, including any trailing spaces.
+Useful failures. │ A token with no digits exercises the exception handler. A fractional suffix exercises successful conversion followed by rejection. Test both paths.
+"12s" │ "12" │ true │ "7.5" │ true │ false

@@ -1,0 +1,235 @@
+@@ 9a │ Turn positions into a pack │ index_sequence │ 80
+#include <cstddef>
+#include <print>
+#include <tuple>
+#include <utility>
+
+template<class T, std::size_t... I>
+void show(const T& row,
+          std::index_sequence<I...>) {
+    (std::print("{} ", std::get<I>(row)),
+     ...);
+}
+
+int main() {
+    auto row = std::tuple{7, 'x', true};
+    show(row,
+         std::make_index_sequence<3>{});
+}
+==
+7 x true
+Each tuple position can have a different type. A runtime loop index cannot be the template argument of `get`. Instead, generate a separate expression for every position you want to read.
+Expand the comma fold
+Read the second argument as a list of positions encoded in a type. The parameter has no name because the function needs the positions deduced from its type, not data from the object.
+std::make_index_sequence<3>{} │ This constructs an object of type `std::index_sequence<0, 1, 2>`. The bound 3 itself is excluded, just like the end of a half-open interval.
+std::index_sequence<I...> │ Matching the parameter against the argument deduces the pack `I` as 0, 1, 2. Each is a constant of type `std::size_t`.
+std::get<I>(row) │ The larger print expression expands once per index. The first call formats an integer, the next a character, the last a boolean. The built-in comma operator sequences those calls from left to right.
+The fold’s comma joins the expanded calls. The comma between the format string and its argument belongs to the argument list. Only the outer one controls evaluation order.
+std::make_index_sequence<3>{} │ std::index_sequence<2, 0, 2>{} │ true 7 true
+The explicit pack specifies an order and repeats a position. No tuple elements are rearranged. Every listed index still has to be in range at compile time.
+Which tool? │ Use `std::apply` to pass every field to one call. An index pack is useful when you need selected positions or a different call per element.
+@@ 9r │ A constraint admits floats │ requirements │ 114 │ An integral-only overload accepts doubles
+#include <print>
+#include <type_traits>
+
+template<class T>
+concept Integer = requires {
+    typename std::is_integral<T>;
+};
+
+template<class T>
+int mode(T) { return 0; }
+
+template<Integer T>
+int mode(T) { return 1; }
+
+int main() {
+    std::println("{}", mode(2.5));
+}
+==
+1
+Mode 1 is reserved for integral types. A double still selects it. The requirement tests whether a trait type can be named, not whether the trait reports true.
+Translate the requirement
+Substitute `double` for `T`. The distinction is between a well-formed class specialization and the boolean value that specialization exposes.
+typename std::is_integral<T>; │ This is a type requirement. `std::is_integral<double>` is a perfectly good type representing a false answer. Merely naming the type succeeds.
+template<Integer T> │ The constrained overload participates because `Integer<double>` is satisfied. The unconstrained overload is also viable. Both parameter types match equally well.
+int mode(T) { return 1; } │ With otherwise equivalent templates, the more constrained overload wins here. Its body returns 1 without checking the argument again.
+Removing `typename` and writing only `std::is_integral_v<T>;` would test that an expression can be formed. A false expression can still be formed. The requirement must test its value.
+typename std::is_integral<T>; │ requires std::is_integral_v<T>; │ 0
+The inner `requires` introduces a nested requirement. Its constraint must be satisfied. The double now selects the fallback. With just this one condition, the concept could simply equal `std::is_integral_v<T>`.
+Test outside the domain. │ Positive examples alone can make a constraint that accepts everything look correct. Include an unrelated type whose trait is well-formed and false.
+mode(2.5) │ mode(7) │ 1 │ mode(nullptr) │ 1 │ 0
+@@ 10a │ Write into a fixed buffer │ ospanstream │ 154
+#include <array>
+#include <print>
+#include <spanstream>
+#include <string_view>
+
+int main() {
+    std::array<char, 6> buf{};
+    std::ospanstream out{buf};
+    out << "id=" << 42;
+    if (!out) {
+        std::println("full");
+        return 0;
+    }
+    auto used = out.span();
+    std::string_view text{used};
+    std::println("{} {}", text,
+                 used.size());
+}
+==
+id=42 5
+Existing code writes to a stream, but the caller already owns a fixed array. C++23 lets the stream write into that storage and report the part it used. The result is five characters in six slots.
+Capacity versus extent
+Track the buffer size, stream state and written prefix separately. None of these is a request to search for a terminating zero.
+std::ospanstream out{buf}; │ The output stream borrows the writable array. Its backing character area cannot grow to accommodate more digits. The array must remain alive while the stream uses it.
+out << "id=" << 42; │ Stream insertion writes three literal characters and two decimal digits. The normal stream formatting rules still apply. A failed insertion can leave a prefix in the array.
+auto used = out.span(); │ For this sequential output, the span covers the written prefix. Its size excludes unused capacity. The string view borrows that prefix using its length, without a scan or a copy.
+The zero-initialized array happens to have space left. The stream does not promise a trailing zero. A successful write that fills the buffer exactly leaves no room for one.
+std::array<char, 6> │ std::array<char, 4> │ full
+Four slots can’t hold five characters. The stream records failure and the program takes the error branch instead of presenting a partial identifier as complete.
+When to use it. │ This adapts code already written for streams. A dedicated number conversion can use `to_chars` directly and report its endpoint without a stream object.
+@@ 10r │ One bit grants too much │ flag masks │ 127 │ A partial permission passes a full check
+#include <print>
+
+bool allowed(unsigned flags) {
+    constexpr unsigned need = 0b011;
+    auto have = flags & need;
+    return have != 0;
+}
+
+int main() {
+    std::println("{}", allowed(0b001));
+}
+==
+true
+Export requires both the read and share flags. An unrelated third bit is permitted but should not decide access. The current test grants export with read alone.
+Read the mask as a set
+The low bit represents read. The next represents share. Compute the intersection with the required flags before asking which condition the result satisfies.
+constexpr unsigned need = 0b011; │ The prefix `0b` introduces a binary literal. This mask selects the two low bits. The leading zero illustrates a third bit outside the policy.
+auto have = flags & need; │ Bitwise AND keeps only requested bits that are present. For the current input the result is `001`, so the share bit is absent.
+return have != 0; │ This is the test for any overlap. A single required bit suffices. The policy asks for every required bit instead.
+Comparing `flags` itself with `need` would reject callers with additional permissions. Compare the masked result so unrelated bits have already been discarded.
+have != 0 │ have == need │ false
+The intersection must reproduce the entire requirement. A caller with `111` passes because its intersection is `011`, while `001` fails.
+Symmetric inputs. │ Checking only the read-only failure could let a test of just the share bit slip through. Try each single permission as well as the complete pair.
+allowed(0b001) │ allowed(0b111) │ true │ allowed(0b010) │ true │ false
+@@ 11a │ Wait for two results │ latch │ 138
+#include <latch>
+#include <print>
+#include <thread>
+
+int main() {
+    int slots[2]{};
+    std::latch ready{2};
+    auto work = [&](int i, int n) {
+        slots[i] = n * n;
+        ready.count_down();
+    };
+    std::jthread a{work, 0, 3};
+    std::jthread b{work, 1, 4};
+    ready.wait();
+    std::println("{}",
+                 slots[0] + slots[1]);
+}
+==
+25
+One worker computes 9 and the other 16. The main thread can read both results before either thread object is destroyed. A latch marks completion of a particular phase, independent of thread lifetime.
+Which writes are ordered?
+The counter starts at two. Each worker owns one slot for writing and reports one arrival. The order in which those arrivals happen does not determine the printed value.
+slots[i] = n * n; │ The two array elements are separate memory locations. No two workers write the same integer. That fact alone would not make it safe for the main thread to read them immediately.
+ready.count_down(); │ The worker stores its answer before decrementing the latch. Arriving does not require it to wait for the other worker. The final arrival releases the waiters.
+ready.wait(); │ Once this returns, the writes made before both arrivals are visible here. If both arrivals happened first, the wait can return immediately. No polling loop or sleep is required.
+The latch does not join either worker. The `jthread` destructors still do that at scope exit. The slots and latch are declared before the workers so they remain alive through both joins.
+work, 1, 4 │ work, 1, 5 │ 34
+The second result becomes 25. The count is still two because it measures completed contributions, not their magnitudes.
+One phase only. │ A latch can reach zero once. Use a new latch for a new batch or consider `std::barrier` for participants that repeatedly meet between phases.
+@@ 11r │ A timeout fires early │ chrono::ceil │ 136 │ A positive delay becomes zero ticks
+#include <chrono>
+#include <print>
+
+using namespace std::chrono;
+
+int main() {
+    auto delay = 1500us;
+    auto ticks = duration_cast<
+        milliseconds>(delay);
+    std::println("{}", ticks.count());
+}
+==
+1
+A timer accepts whole milliseconds. Its contract says never request less than the caller’s nonnegative delay. One millisecond is too short for 1500 microseconds. No actual clock is needed to test the conversion.
+Which direction is safe?
+An exact duration and a count of whole ticks answer different questions. First express the requested duration in ticks, then decide how to handle the fraction.
+auto delay = 1500us; │ The literal carries a unit. Its value is exactly one and a half milliseconds, not 1500 milliseconds.
+duration_cast<\n    milliseconds>(delay) │ Converting between these integral representations discards the fraction toward zero. For a positive duration the conversion can shorten the request by almost a whole tick.
+ticks.count() │ This extracts the count after conversion. The missing fraction is already gone. Applying a rounding function to the integer 1 here cannot recover it.
+Choose the rounding direction from the contract. For a maximum budget you may need to round down. A minimum delay needs the smallest representable duration at least as large as the input.
+duration_cast │ ceil │ 2
+Chrono’s `ceil` receives the original duration and rounds up to a whole millisecond. Exact multiples remain unchanged. This fixes the requested interval, not the scheduler’s timing precision.
+Probe a tiny delay. │ At one microsecond, truncation turns a positive delay into an immediate request. A zero-duration test alone would never reveal that distinction.
+1500us │ 2000us │ 2 │ 1us │ 0 │ 1
+@@ 12a │ Keep just the best three │ partial_sort_copy │ 156
+#include <algorithm>
+#include <array>
+#include <functional>
+#include <print>
+
+int main() {
+    int scores[]{4, 9, 1, 9, 7};
+    std::array<int, 3> top{};
+    auto r =
+        std::ranges::partial_sort_copy(
+            scores, top, std::greater{});
+    for (auto p = top.begin(); p != r.out;
+         ++p)
+        std::print("{} ", *p);
+    std::println("| {}", scores[0]);
+}
+==
+9 9 7 | 4
+The caller wants the three largest scores in descending order while keeping arrival order in the source. A fixed output range sets the limit. Equal values occupy separate places.
+Read both ranges
+The algorithm consumes the input and writes a sorted selection into existing output elements. It never needs to reorder the source array.
+std::array<int, 3> top{}; │ Three writable elements are available. The result can contain at most three values. A vector with reserved capacity but zero size would provide no writable elements to this overload.
+scores, top, std::greater{} │ The comparator defines which elements come first. Here a larger score wins. Both 9s qualify and the next largest score is 7.
+p != r.out │ The result includes the position one past the last output written. Stop there rather than assuming every destination slot was filled. The final 4 comes from the unchanged source.
+For a small output bound K, a typical implementation maintains a heap of K candidates, then orders the survivors. It scans the input once and uses roughly N log K comparisons for K greater than one.
+std::array<int, 3> │ std::array<int, 6> │ 9 9 7 4 1 | 4
+The destination now has room for more scores than exist. The sixth slot is not part of the answer. The returned endpoint prevents a misleading extra zero.
+Which selection? │ `nth_element` can isolate one rank in a mutable range without sorting the prefix. Here the caller needs a sorted prefix and a separate destination.
+@@ 12r │ A read copies every row │ range copies │ 151 │ A read-only pass copies all records
+#include <print>
+#include <vector>
+
+struct Row {
+    inline static int copies{};
+    int cost{7};
+    Row() = default;
+    Row(const Row& r) : cost(r.cost) {
+        ++copies;
+    }
+};
+
+int main() {
+    std::vector<Row> rows(3);
+    Row::copies = 0;
+    int sum{};
+    for (auto r : rows) sum += r.cost;
+    std::println("{} {}", sum,
+                 Row::copies);
+}
+==
+21 3
+The total is correct. The performance contract is not: summing a read-only column should copy no records. A counter in the copy constructor makes the extra work observable without timing the program.
+Isolate the measured operation
+Each row costs 7. The container is fully constructed before measurement. The two output columns report the answer and the number of calls to the row copy constructor during traversal.
+Row(const Row& r) : cost(r.cost) │ A copy takes the source cost and increments a shared counter in its body. This is a measuring instrument for a single-threaded example. It says nothing about bytes moved by unrelated operations.
+Row::copies = 0; │ Reset after setup. If the container were built differently, earlier copies would not contaminate the count for the loop.
+for (auto r : rows) │ Dereferencing this vector’s iterator yields `Row&`. Plain `auto` declares a separate `Row`, initialized from that lvalue on each iteration. The sum uses it once and discards it.
+Optimizers can remove unobservable work. Here the final print observes the counter, so the implementation must preserve the result. This test counts semantic copies, not elapsed time or machine instructions.
+auto r : rows │ const auto& r : rows │ 21 0
+The reference binds directly to each stored object. The loop reads the same values and constructs no row copies. It does not retain the reference beyond the iteration.
+Test both columns. │ A test checking only the sum passes in both versions. A copy budget is a separate requirement. Even one element is sufficient to expose the difference.
+rows(3) │ rows(0) │ 0 0 │ rows(1) │ 7 1 │ 7 0

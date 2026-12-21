@@ -1,0 +1,204 @@
+3 Object identity
+4 Parameters
+5 Iterator pairs
+6 Structured bindings
+7 Designators
+8 initializer_list
+9 auto and const
+10 Pointer constness
+11 nodiscard
+12 Overload ranking
+13 using enum
+14 Name lookup
+15 Range-for
+16 decltype
+17 Value initialization
+18 Conditional lvalue
+1a nullptr
+1r Signed comparisons
+19 Value categories
+20 move
+21 Copy elision
+22 decltype(auto)
+23 Lifetime extension
+24 string_view
+25 span
+26 Array bounds
+27 Ref qualifiers
+28 Temporary ranges
+29 exchange
+30 Subobjects
+31 Borrowed fields
+2a as_const
+2r Snapshots
+32 explicit
+33 Constructor order
+34 mutable
+35 Rule of zero
+36 Special members
+37 Deleted functions
+38 operator bool
+39 Operator overloads
+40 Spaceship operator
+41 ADL and swap
+42 Nested types
+43 Multi-index access
+44 Scope guards
+3a explicit(bool)
+3r Key equivalence
+45 RAII
+46 unique_ptr
+47 Custom deleters
+48 weak_ptr
+49 Aliasing owners
+50 Virtual dispatch
+51 Slicing
+52 Overload hiding
+53 Default arguments
+54 dynamic_cast
+55 Pimpl
+56 Virtual calls in ctor
+57 shared_from_this
+4a Virtual clone
+4r shared_ptr
+58 reserve and resize
+59 erase_if
+60 map lookup
+61 try_emplace
+62 unordered_set
+63 Node handles
+64 equal_range
+65 vector<bool>
+66 remove_prefix
+67 format and println
+68 getline
+69 UTF-8
+70 priority_queue
+5a insert_or_assign
+5r contains
+71 Lambda captures
+72 Capturing this
+73 Recursive lambdas
+74 Function pointers
+75 invoke
+76 reference_wrapper
+77 move_only_function
+78 variant
+79 visit
+80 apply and tie
+81 bind_back
+82 bind
+83 State in visitors
+6a invoke_r
+6r Deferred callbacks
+84 Sentinels
+85 stable_sort
+86 back_inserter
+87 fold_left
+88 Erase–remove
+89 filter and transform
+90 zip and enumerate
+91 join_with
+92 borrowed_range
+93 Input ranges
+94 Lazy evaluation
+95 split
+96 set_difference
+7a chunk
+7r lower_bound
+97 optional
+98 expected
+99 from_chars
+100 and_then
+101 or_else
+102 Rethrowing
+103 Strong guarantee
+104 assert and NDEBUG
+105 error_code
+106 cmp_less
+107 Integer overflow
+108 expected<void, E>
+109 Token validation
+8a transform_error
+8r stoi
+110 type_identity_t
+111 CTAD
+112 Type traits
+113 if constexpr
+114 requires
+115 Concept ordering
+116 typename
+117 forward
+118 Fold expressions
+119 remove_cvref_t
+120 forward_like
+121 Non-type arguments
+122 predicate
+9a index_sequence
+9r Nested requirements
+123 extern and inline
+124 static
+125 Macros
+126 if consteval
+127 Bit masks
+128 byteswap
+129 CRTP
+130 SFINAE
+131 const_cast
+132 out_ptr
+133 generator
+134 source_location
+135 Binary frames
+10a ospanstream
+10r Flag checks
+136 duration_cast
+137 steady_clock
+138 jthread
+139 lock_guard
+140 scoped_lock
+141 Condition variables
+142 stop_token
+143 async and future
+144 fetch_add
+145 Release / acquire
+146 compare_exchange
+147 call_once
+148 Queue shutdown
+11a latch
+11r chrono::ceil
+149 Sink parameters
+150 max_element
+151 Implicit copies
+152 move_if_noexcept
+153 Transparent lookup
+154 resize_and_overwrite
+155 Memory resources
+156 nth_element
+157 splice
+158 Tuple ordering
+159 Factory functions
+160 as_rvalue
+161 Index sorting
+12a partial_sort_copy
+12r Copy budget
+20 Rvalue casts
+21 NRVO
+25 Static extent
+40 Three-way order
+42 Static members
+43 operator[]
+45 Unwinding
+57 Callback lifetime
+65 Proxy references
+69 char8_t
+90 ranges::to
+92 dangling
+104 Invariants
+114 Compound checks
+120 Deducing this
+126 constinit
+128 bit_cast
+130 enable_if
+133 Coroutines
+144 Atomic counters
+155 pmr

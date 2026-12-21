@@ -15,6 +15,7 @@ __pycache__/
 /authoring/*/compile/
 /authoring/*/p[0-9]*.png
 /authoring/cpp-v4/draft.*
+/authoring/cpp-v6/draft.*
 /authoring/cpp-v4/gcc/
 /authoring/cpp-v4/*.deb
 /authoring/cpp-v4/*.whl
