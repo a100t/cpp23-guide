@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>C++23 · Practice · v@@VERSION@@</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f7f5;color:#102035;font:16px/1.45 system-ui,sans-serif}
+main{max-width:750px;margin:auto;padding:clamp(12px,3vw,24px)}header,nav,.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #c4d2db;padding-bottom:14px}strong{font-size:23px;letter-spacing:-.8px}b,a{color:#006957}
+h1{font-size:clamp(23px,5vw,30px);line-height:1.14;letter-spacing:-.6px;margin:6px 0 16px}small,#count{color:#455e71;font-size:14px;font-weight:600}
+nav{margin:16px 0}select,button,input{font:inherit;min-height:43px;background:white;color:inherit;border:1px solid #b6c8d4;border-radius:8px;padding:7px 11px;max-width:100%}
+select,button{cursor:pointer}button{font-weight:600}button:disabled{opacity:.52;cursor:default}button:not(:disabled):hover{border-color:#007665}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #337abb}
+#find{flex:1;min-width:145px}#jump{width:100%}.bar{justify-content:space-between;margin:12px 0}#variant{flex:1;min-width:135px}#go{background:#006957;color:white;border-color:#006957;flex:1}
+pre{margin:0;overflow:auto;padding:16px 12px;border-radius:10px;color:#f4f7fc;background:#102035;font:clamp(11px,3.42vw,16px)/1.45 Consolas,monospace;tab-size:4}
+.cp,.k,.kt,.kr,.kd,.kc{color:#c6b6ff}.nf,.nb,.nbp{color:#75efd2}.s,.s2,.sc,.cpf,.se{color:#ffd697}.o,.mi,.mf,.mh,.mb{color:#ffab89}.nc,.n{color:#cdeaff}.c,.c1,.cm{color:#afc3d0}
+#choices{display:grid;gap:6px}#choices button{text-align:left;font:15px/1.3 Consolas,monospace}#choices .yes{background:#d1f6ea;border-color:#00755c}#choices .no{background:#ffe6d6;border-color:#aa4811}
+#answer{padding:14px 16px;border-radius:10px;background:#dff4ed}#actual{background:none;color:#103b33;padding:6px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px}#reason{margin:4px 0}
+#foot{font-size:14px;padding-top:10px;border-top:1px solid #c4d2db}#page{font-variant-numeric:tabular-nums}#state{font-size:14px;color:#455e71}button[aria-pressed=true]{color:#006957;background:#dff4ed}
+</style>
+<main>
+<header><strong>C++<b>23</b> · Practice</strong><small id="count"></small></header>
+<nav aria-label="Choose an example">
+<select id="mode" aria-label="Collection"><option value="quiz">Predictions</option><option value="all">All programs</option><option value="review">Code reviews</option><option value="fix">Diagnostics</option><option value="saved">Try again</option></select>
+<input id="find" type="search" aria-label="Search all programs" placeholder="Code, topic or page">
+<select id="jump" aria-label="Choose a program"></select></nav>
+<p id="empty" hidden>No matches. Clear the search or choose another collection.</p>
+<article>
+<div class="bar"><small id="page"></small><a id="book" href="cpp23-v@@VERSION@@.pdf">Open lesson ↗</a></div>
+<h1 id="title"></h1>
+<div class="bar"><select id="variant" aria-label="Program version"></select><button id="copy">Copy code</button></div>
+<pre tabindex="0" aria-label="C++ source"><code id="code"></code></pre>
+<p id="question"></p><div id="choices"></div>
+<div class="bar"><button id="go">Reveal answer</button><button id="save" aria-pressed="false">Try again</button></div>
+<section id="answer" hidden aria-live="polite"><b id="verdict"></b><pre id="actual"></pre><p id="reason"></p></section>
+<div class="bar"><button id="prev">← Previous</button><span id="state" role="status"></span><button id="next">Next →</button></div>
+</article>
+<p id="foot">Edition @@VERSION@@ · Results come from tested programs. ↵ separates output lines. Keep the PDF beside this file to open explanations. Missed questions go to <b>Try again</b>.</p>
+</main>
+<script type="application/json" id="data">@@CARDS@@</script>
+<script>
+const el = id => document.getElementById(id), all = JSON.parse(el('data').textContent);
+const mode=el('mode'), find=el('find'), jump=el('jump'), variant=el('variant');
+const key='cpp23-v@@VERSION@@-retries';
+let saved=new Set(), rows=[], card, quiz, current;
+try { saved=new Set(JSON.parse(localStorage.getItem(key)||'[]')); } catch {}
+const labels={main:'Original',edit:'One edit',rejected:'Broken edit',repair:'Repair'};
+function marked() {
+  const active=saved.has(card.p);
+  el('save').setAttribute('aria-pressed', String(active));
+  el('save').textContent=active?'Saved ✓':'Try again';
+  el('state').textContent=saved.size+' saved';
+}
+function save(on) {
+  if (on) saved.add(card.p); else saved.delete(card.p);
+  marked();
+  try {localStorage.setItem(key, JSON.stringify([...saved]));} catch {el('state').textContent='Session only';}
+}
+function choose(){
+  card=rows[jump.selectedIndex];
+  el('count').textContent=(jump.selectedIndex+1)+' / '+rows.length;
+  el('page').textContent='PDF · '+card.p;
+  el('book').href='cpp23-v@@VERSION@@.pdf#page='+card.p;
+  variant.replaceChildren(...card.variants.map(([name],i)=>new Option(labels[name]||name.replaceAll('-',' '),i)));
+  display();
+}
+function display() {
+  current=card.variants[variant.selectedIndex];
+  quiz=variant.selectedIndex===0 && card.quiz;
+  el('title').textContent=quiz?quiz.title:card.name;
+  el('code').innerHTML=current[1];
+  el('copy').textContent='Copy code';
+  el('question').textContent=quiz?quiz.question:'Predict the output, type checks or diagnostic before revealing the result.';
+  el('choices').replaceChildren();
+  if (quiz) quiz.choices.forEach((s,i)=>{
+    const button=document.createElement('button');
+    button.textContent='ABC'[i]+'  ·  '+s;
+    button.onclick=()=>reveal('ABC'[i]);
+    el('choices').append(button);
+  });
+  el('answer').hidden=true; el('go').textContent='Reveal answer'; marked();
+}
+function reveal(letter) {
+  const correct=quiz && quiz.letter===letter;
+  if (letter) save(!correct);
+  el('verdict').textContent=quiz?(letter?(correct?'Correct · ':'Try again · '):'')+'Answer '+quiz.letter:'Result';
+  el('actual').textContent=current[2]; el('reason').textContent=quiz?quiz.reason:'';
+  [...el('choices').children].forEach((b,i)=>{
+    b.className='ABC'[i]===quiz.letter?'yes':('ABC'[i]===letter?'no':'');
+  });
+  el('answer').hidden=false; el('go').textContent='Hide answer';
+}
+function filter(){
+  const q=find.value.trim().toLowerCase();
+  rows=all.filter(r=>{
+    if (q) return String(r.p)===q || [r.name,r.term,...r.aliases,r.quiz?.title,...r.variants.map(v=>v[1].replace(/<[^>]+>/g,'').replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&amp;','&'))].join(' ').toLowerCase().includes(q);
+    return mode.value==='quiz'?r.quiz:mode.value==='review'?r.review:mode.value==='fix'?r.variants.some(v=>v[0]==='repair'):mode.value==='saved'?saved.has(r.p):true;
+  });
+  if (rows.some(r=>String(r.p)===q)) rows=rows.filter(r=>String(r.p)===q);
+  jump.replaceChildren(...rows.map(r=>new Option(`${r.p} · ${r.quiz?.title||r.name}`,r.p)));
+  el('empty').hidden=Boolean(rows.length); document.querySelector('article').hidden=!rows.length;
+  if (rows.length) choose(); else el('count').textContent='0 matches';
+}
+mode.onchange=()=>{find.value='';filter()}; find.oninput=filter; jump.onchange=choose; variant.onchange=display;
+el('go').onclick=()=>el('answer').hidden?reveal():display();
+el('save').onclick=()=>{save(!saved.has(card.p)); if(mode.value==='saved')filter()};
+el('copy').onclick=async()=>{
+  try {await navigator.clipboard.writeText(el('code').textContent);el('copy').textContent='Copied ✓'}
+  catch {window.getSelection().selectAllChildren(el('code'));el('copy').textContent='Selected · copy'}
+};
+function move(step){
+  jump.selectedIndex=(jump.selectedIndex+step+rows.length)%rows.length; choose(); window.scrollTo(0,0);
+}
+el('next').onclick=()=>move(1); el('prev').onclick=()=>move(-1); filter();
+</script></html>

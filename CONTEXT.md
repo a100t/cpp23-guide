@@ -1,11 +1,26 @@
 # C++23 guide — continuation checkpoint
 
-**V6 is complete.** See [README](README.md) for the release files. All paths below are relative to the repository root.
+**V7 is complete.** See [README](README.md) for the release files. All paths below are relative to the repository root.
 
 ```sh
 git clone https://github.com/a100t/cpp23-guide.git
 cd cpp23-guide
 ```
+
+### V7 authoring
+
+V7 takes the v6 snapshot, adds the practice menu on p. 218 and 24 predictions on pp. 219–242. Each `drills.txt` row supplies two distractors. The correct choice comes from the tested program, and the PDF reuses its full code via Typst metadata. The offline HTML embeds the syntax-highlighted programs and expected results. Download the file before opening it; GitHub displays HTML as source.
+
+```sh
+python -m pip install pygments playwright
+python -m playwright install chromium
+python authoring/cpp-v7/practice.py
+python authoring/cpp-v6/quality.py 7
+python authoring/cpp-v6/buildcheck.py 7
+python authoring/cpp-v7/test_practice.py
+```
+
+Set `BROWSER_CHANNEL=chrome` to use an installed Chrome instead of downloading Chromium. The offline browser test compares all variants with the ZIP and exercises search, saved questions, answer checks and mobile widths.
 
 ### V6 authoring
 
