@@ -1,11 +1,22 @@
 # C++23 guide — continuation checkpoint
 
-**V12 is the current syntax reference.** The latest reader direction takes priority: syntax only, for someone who already programs. Lead with exact C++ forms. Use short contrasts, concrete types and minimal glosses. Do not introduce setup tutorials, design guidance or project work. Keep prior editions intact.
+**V13 is the modern idioms edition.** The reader knows programming and wants to write modern idiomatic C++ fluently. Lead with working syntax, then explain the choice and its effect briefly. Avoid setup tutorials and project design. Keep prior editions intact.
 
 ```sh
 git clone https://github.com/a100t/cpp23-guide.git
 cd cpp23-guide
 ```
+
+### V13 authoring · tested contrasts
+
+The first 38 pages preserve the v12 topic and symbol destinations. Each topic gains a short worked idiom and a tested one-edit comparison. The six linked decision tables on pp. 39–44 cover 48 common choices. The source inputs in `authoring/cpp-v13/0*.txt` use `---` to separate declarations from the function body, and `==` before the expected output, rule, edit and second explanation. The ZIP supplies the full translation units. `choose.txt` contains the decision tables. No external reference PDF is needed for the build.
+
+```sh
+python authoring/cpp-v13/publish.py --final
+python authoring/cpp-v13/quality.py
+```
+
+Use the v12 dependencies plus GCC 14.2 with matching libstdc++. The compiler cache and checks are shared with v5. All 72 runnable variants passed on Windows MinGW GCC 14.2. The site is self-contained HTML/CSS; tests use Chrome offline with JavaScript disabled.
 
 ### V12 authoring · syntax only
 

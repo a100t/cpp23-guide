@@ -1,0 +1,171 @@
+@@ 1 │ Change the stored value │ vector
+std::vector<int> prices{5, 8};
+auto& first = prices.front();
+first += 2;
+std::println("{} {}", first, prices[0]);
+==
+7 7
+`front()` returns `int&`. The declaration decides whether the new name keeps that reference. Inspect the original after the write: printing just `first` cannot distinguish the two versions.
+auto& first │ auto first │ 7 5
+Plain `auto` creates a separate integer here. A copied view or proxy can still refer to other storage.
+@@ 2 │ Advance a read cursor │ -
+int samples[]{4, 9};
+const int* cursor = samples;
+int before = *cursor;
+++cursor;
+std::println("{} {}", before, *cursor);
+==
+4 9
+Read from the name outward: `cursor` is a pointer to const int. The pointer can advance; a write through it is forbidden. `int* const` would fix the address instead.
+++cursor; │ ++before; │ 5 4
+Increment the saved integer instead. The cursor stays at the first element. Neither version changes the array.
+@@ 3 │ Preserve an accessor’s result │ -
+struct Item { int price; };
+
+decltype(auto) price(Item& item) {
+    return (item.price);
+}
+---
+Item pen{4};
+decltype(auto) current = price(pen);
+++current;
+std::println("{} {}", current, pen.price);
+==
+5 5
+The parentheses make `decltype` inspect an lvalue expression, giving `int&`. The caller preserves the result too. For an API that always returns a writable alias, spelling `int&` directly is clearer.
+return (item.price); │ return item.price; │ 5 4
+The unparenthesized member name uses its declared type, `int`. The call returns a value even though the parameter is a reference.
+@@ 4 │ Request a count or a list │ vector
+std::vector<int> bins(3, 7);
+std::println("{} {} {}", bins.size(),
+             bins.front(), bins.back());
+==
+3 7 7
+With parentheses this selects the count-and-value constructor. With braces a viable initializer-list constructor is considered first. Choose punctuation from the constructor you intend to call.
+bins(3, 7) │ bins{3, 7} │ 2 3 7
+Both integers now become elements. The single-argument case differs too: `(3)` creates three zeros; `{3}` creates one three.
+@@ 5 │ Find a type-specific swap │ utility
+namespace app {
+struct Id { int value; };
+void swap(Id& a, Id& b) noexcept {
+    std::println("app");
+    std::swap(a.value, b.value);
+}
+}
+---
+app::Id a{1}, b{2};
+using std::swap;
+swap(a, b);
+std::println("{} {}", a.value, b.value);
+==
+app\n2 1
+In generic code, `using std::swap` provides a fallback. The unqualified call also searches the namespace of `Id` by argument-dependent lookup. Here its non-template overload wins.
+swap(a, b); │ std::swap(a, b); │ 2 1
+Qualification suppresses that lookup. The values still exchange, but the custom overload never runs. `std::ranges::swap` is another customization-aware spelling.
+@@ 6 │ Update one entry per key │ map,string,initializer_list
+std::map<std::string, int> counts;
+for (auto word : {"red", "red"}) {
+    auto [it, fresh] =
+        counts.try_emplace(word, 1);
+    if (!fresh) ++it->second;
+}
+std::println("{}", counts.at("red"));
+==
+2
+The boolean reports insertion. The iterator points at the entry in either case. Start a new count at one and increment only an existing count. For this simple integer counter, `++counts[word]` suffices.
+if (!fresh) │ if (fresh) │ 2
+The final answer hides the mistake: the first occurrence counts twice and the second contributes nothing. Test a key that occurs only once as well.
+@@ 7 │ Read, mutate or retain │ string,utility
+struct Profile {
+    std::string name;
+
+    void rename(std::string next) {
+        name = std::move(next);
+    }
+};
+---
+Profile user{"Ada"};
+std::string draft{"Kai"};
+user.rename(draft);
+draft[0] = 'M';
+std::println("{} {}", user.name, draft);
+==
+Kai Mai
+Take by value when you need an independent string and will move it into storage. An lvalue argument initializes the parameter by copying. A temporary can initialize it directly. For inspection alone, consider `std::string_view`.
+user.rename(draft); │ user.rename("Bo"); │ Bo Mai
+The literal constructs the parameter. The draft is never passed. A moved-from string is valid but its contents are unspecified; the program never reads `next` after the move.
+@@ 8 │ Store a plain callback │ -
+using Transform = int (*)(int);
+
+int apply(int n, Transform op) {
+    return op(n);
+}
+---
+Transform twice = [](int x) {
+    return x * 2;
+};
+std::println("{}", apply(7, twice));
+==
+14
+Read the alias from the inside out: pointer to a function taking int and returning int. A captureless lambda can convert to this pointer. A lambda that stores a runtime factor needs somewhere to keep its state.
+x * 2 │ x + 2 │ 9
+The signature stays fixed. The function address selects behavior; the caller supplies the data.
+@@ 9 │ Select a search field │ algorithm,array
+struct Job { int id, priority; };
+---
+std::array jobs{Job{4, 9}, Job{9, 2}};
+auto key = &Job::id;
+auto hit =
+    std::ranges::find(jobs, 9, key);
+if (hit != jobs.end())
+    std::println("{}", hit->id);
+==
+9
+A member pointer names a field without selecting an object. The algorithm applies that projection to each job and compares the resulting integer with 9. The returned iterator still points to a complete job.
+&Job::id │ &Job::priority │ 4
+The first job now matches. The print still reads its id. The field used to search need not be the field returned.
+@@ 10 │ Freeze one input, share another │ -
+int rate = 2;
+int total{};
+auto bill = [rate, &total](int hours) {
+    total += rate * hours;
+};
+bill(3);
+rate = 5;
+bill(2);
+std::println("{}", total);
+==
+10
+Split the lambda into stored state and call arguments. The closure copies 2 when built, borrows the accumulator and receives new hours each time. The sum is 6 plus 4.
+[rate, &total] │ [&rate, &total] │ 16
+The second call now reads the new rate and adds 10. Neither borrowed integer may die before the last call.
+@@ 11 │ Pass an operation directly │ algorithm,array
+std::array values{3, 7, 2};
+auto enough = [limit = 3](auto value) {
+    return value >= limit;
+};
+auto hits = std::ranges::count_if(
+    values, enough);
+std::println("{}", hits);
+==
+2
+An `auto` parameter makes the call operator generic. Pass the closure itself when the algorithm accepts a callable. `enough(3)` would pass a boolean. No `std::function` wrapper is needed here.
+value >= limit │ value > limit │ 1
+Only 7 survives the strict test. A boundary value in the input makes the predicate’s policy visible.
+@@ 12 │ Forward the caller’s category │ utility
+void send(int&) { std::println("L"); }
+void send(int&&) { std::println("R"); }
+
+template<class T>
+void relay(T&& arg) {
+    send(std::forward<T>(arg));
+}
+---
+int value = 7;
+relay(value);
+relay(7);
+==
+L\nR
+`T` is deduced as `int&` for the variable and `int` for the literal. Inside the function the name `arg` is an lvalue in both calls. Forwarding restores the caller’s distinction.
+std::forward<T>(arg) │ arg │ L\nL
+Both calls now select the lvalue overload. Use `std::move` to offer an object for consumption unconditionally, `std::forward` to preserve how it arrived.

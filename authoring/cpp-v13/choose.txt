@@ -1,0 +1,54 @@
+@@ Pass a parameter │ Pick the contract before the type.
+1 │ Work on a local value │ T value │ A copy from an ordinary lvalue. An rvalue may move. A copied pointer or view can still alias its target.
+7 │ Inspect a larger object │ const T& value │ No copy for an existing T. The reference alone does not keep the caller’s storage alive.
+1 │ Modify the caller’s object │ T& value │ A required writable alias. No reseating the reference inside the function.
+2 │ Optional borrow │ const T* value │ Accept nullptr. Use T* instead if the pointee may be changed.
+29 │ Read a character sequence │ std::string_view text │ Pass the view by value. Use its size; a slice need not end at a zero byte.
+25 │ Edit consecutive elements │ std::span<T> items │ Borrow the range. Use span<const T> for a read-only element path.
+7 │ Keep an owned string │ std::string name │ Move it into the destination. A const parameter would normally force copying instead.
+12 │ Relay an argument │ T&& x  →  std::forward<T>(x) │ Requires a deduced forwarding reference. A fixed Widget&& accepts rvalues only.
+@@ Return an answer │ Decide what must survive the call.
+7 │ Construct a fresh result │ return T{args...}; │ Same-type prvalue: construct the result directly. No copy or move required since C++17.
+15 │ Return a named local │ return result; │ NRVO is permitted, not guaranteed. An eligible local may move if elision does not happen. Avoid forcing a move with a cast.
+16 │ Borrow a live field │ const T& get() const &; │ The receiver must outlive the borrow. Provide or delete the const-rvalue overload to handle temporaries deliberately.
+3 │ Preserve the expression’s type │ decltype(auto) │ Parentheses around a member access can change a value return into a reference. Never return a reference to a local.
+31 │ One value or none │ std::optional<T> │ Test engagement before dereferencing. A stored false or zero is still a success.
+32 │ Explain a failure │ std::expected<T, E> │ Return the value or std::unexpected(error). Use expected<void, E> if success carries no data.
+33 │ Several named outcomes │ std::variant<A, B> │ Each alternative can carry different fields. Use get_if for a probe, visit for dispatch.
+6 │ Return two results together │ auto [it, added] = insert(); │ Destructure a pair or aggregate. With auto the hidden object is a value; with auto& it aliases an existing object.
+@@ Choose storage │ Start with the lifetime and the operations.
+25 │ Variable-length sequence │ std::vector<T> │ Contiguous except for the bool specialization. Amortized constant-time append. Growth can invalidate every borrow.
+19 │ Fixed-length sequence │ std::array<T, N> │ The bound travels in the type. Copying the array copies all its elements.
+26 │ Sorted unique keys │ std::map<K, V> │ Logarithmic lookup. Iteration follows key order. Insertion keeps existing element handles valid.
+26 │ Hash lookup │ std::unordered_map<K, V> │ Average constant-time lookup, worst-case linear. Rehash invalidates iterators but preserves references to stored elements.
+29 │ Owned text │ std::string │ Own the characters you must retain. Do not rely on an old string_view after a buffer-changing operation.
+30 │ Exclusive dynamic ownership │ std::unique_ptr<T> │ Prefer a direct object when possible. Otherwise make_unique constructs one owner; move transfers it.
+30 │ Shared lifetime │ std::shared_ptr<T> │ Copies share lifetime, not synchronized access to T. Pass a borrow if the callee does not share ownership.
+30 │ Observe shared lifetime │ std::weak_ptr<T> │ Lock once and keep the resulting strong handle for the complete use. Weak edges can break ownership cycles.
+@@ Query or change a map │ A failed read should not normally add a key.
+26 │ Test membership │ table.contains(key) │ Boolean only. If the value is needed, use find once instead.
+26 │ Inspect a value if present │ auto it = table.find(key); │ Compare with table.end() before reading it->second. No insertion.
+26 │ Require a present key │ table.at(key) │ Returns a reference. A missing key throws std::out_of_range.
+6 │ Start a counter at zero │ ++table[key]; │ A missing integer is value-initialized and then incremented. The subscript can mutate the table.
+6 │ Keep the first value │ table.try_emplace(key, args...); │ Construct the stored value only on a miss. Expressions producing the arguments still run on a hit.
+26 │ Keep the last value │ table.insert_or_assign(key, value); │ Assign on a hit. A false insertion flag can accompany a successful replacement.
+26 │ Remove and advance │ it = table.erase(it); │ Use the returned successor. The erased iterator must not be incremented again.
+6 │ Visit without copying keys │ for (const auto& [k, v] : table) │ The stored pair has a const key. Use auto& to update mapped values in place.
+@@ Choose a range operation │ Compare by what the expression returns.
+9 │ First matching position │ std::ranges::find(rows, id, &Row::id) │ An iterator for a borrowed input. Check against end. A temporary owning range can yield the dangling marker.
+11 │ Count every match │ std::ranges::count_if(rows, pred) │ Visits the whole range. Use any_of if the question ends at the first match.
+27 │ Erase matching elements │ std::erase_if(rows, pred) │ Changes the container. In contrast, a filter view leaves it intact.
+28 │ Select without copying │ rows | std::views::filter(pred) │ Lazy traversal. A view over a named vector needs that vector to survive.
+28 │ Keep or skip a prefix │ views::take(n) / views::drop(n) │ Take keeps up to n elements. Drop skips the first n; it does not select the last n.
+28 │ Collect a snapshot │ range | std::ranges::to<std::vector>() │ C++23. Materialize elements now. A vector of views still borrows their backing data.
+27 │ Preserve equal-key order │ std::ranges::stable_sort(rows, cmp) │ Ordinary sort need not preserve it. Use a strict comparator, never <=.
+25 │ Represent a subrange │ data.subspan(offset, count) │ For a span, both bounds are preconditions. Offset plus count must fit the original extent.
+@@ Spot the lifetime boundary │ These similar expressions have different guarantees.
+4 │ Count versus elements │ std::vector<int> v(3); │ Three zero integers. With braces, v{3} contains the single integer 3.
+25 │ Capacity versus size │ v.reserve(n); │ Capacity is at least n after success. No new elements exist. Use resize to change the size.
+29 │ Owning versus borrowed substring │ std::string_view{s}.substr(0, n) │ Borrows s. In contrast, s.substr(0, n) returns a new string when s is a string.
+10 │ Deferred captures │ [x] versus [&x] │ A reference capture needs the original object. A copy of a raw pointer keeps only the address, not the pointee.
+12 │ A named rvalue reference │ void consume(Widget&& x); │ The name x is an lvalue expression. A cast enables a move; it does not itself transfer anything.
+30 │ After moving an owner │ auto q = std::move(p); │ A moved-from unique_ptr is empty. A moved-from string is valid but need not be empty.
+25 │ Temporary source │ std::span<const int> view │ A const-element span can accept a temporary vector and then dangle. A mutable span<int> rejects that direct construction.
+32 │ Error versus trailing text │ ec == std::errc{} && p == end │ The first condition checks conversion. The second checks complete consumption. Neither implies the other.

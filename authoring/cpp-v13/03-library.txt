@@ -1,0 +1,175 @@
+@@ 25 │ Mutate a contiguous slice │ span,vector
+void clear(std::span<int> part) {
+    for (int& n : part) n = 0;
+}
+---
+std::vector samples{3, 4, 5, 6};
+std::span all{samples};
+clear(all.subspan(1, 2));
+for (int n : samples)
+    std::print("{} ", n);
+==
+3 0 0 6
+The vector owns four integers. The span copies an address and extent, and the loop writes into the original elements. `subspan` takes an offset and a count. Validate both before slicing external input.
+all.subspan(1, 2) │ all.last(2) │ 3 4 0 0
+The suffix starts at position two. A const span can still expose mutable integers; request `std::span<const int>` to forbid element writes.
+@@ 26 │ Distinguish a miss from zero │ map,string
+std::map<std::string, int> stock{
+    {"tea", 0}};
+if (auto it = stock.find("milk");
+    it != stock.end())
+    std::println("{}", it->second);
+else
+    std::println("missing");
+std::println("keys {}", stock.size());
+==
+missing\nkeys 1
+`find` returns a position without inserting a key. Compare it with end before dereferencing. The iterator from the initializer stays in scope through both branches, so the successful path needs no second lookup.
+"milk" │ "tea" │ 0\nkeys 1
+The key exists and its count is zero. A subscript on a missing key would insert a default value, erasing the distinction this query needs.
+@@ 27 │ Remove a category of values │ vector
+std::vector readings{-1, -2, 0, 4};
+auto bad = [](int n) { return n < 0; };
+auto removed =
+    std::erase_if(readings, bad);
+std::println("removed {}", removed);
+for (int n : readings)
+    std::print("{} ", n);
+==
+removed 2\n0 4
+Write a predicate for one element. `std::erase_if` removes all matches and returns how many disappeared. On a vector the survivors retain their relative order. Reacquire positions at or after the first removal.
+n < 0 │ n <= 0 │ removed 3\n4
+Zero now qualifies. In older code, `remove_if` alone only compacts the range. The final container `erase` is what reduces the size.
+@@ 28 │ Materialize a lazy pipeline │ ranges,vector
+namespace v = std::views;
+---
+std::vector costs{3, 0, 4};
+auto positive = [](int n) { return n>0; };
+auto paid = costs | v::filter(positive);
+auto saved = paid |
+    std::ranges::to<std::vector>();
+costs[0] = 8;
+for (int n : saved)
+    std::print("{} ", n);
+==
+3 4
+Read the pipe left to right. Filtering describes which elements to visit. C++23 `ranges::to` traverses them and constructs a separate vector. The assignment happens after that copy.
+int n : saved │ int n : paid │ 8 4
+The view reads the changed element. It still satisfies the predicate and no storage moved. A view over an lvalue is not a snapshot.
+@@ 29 │ Take a name before a colon │ string,string_view
+std::string row{"pen:7"};
+std::string_view line{row};
+auto name = line.substr(0, 3);
+row[0] = 'P';
+std::println("{}", name);
+==
+Pen
+Identify the receiver of `substr` before deciding what `auto` owns. A string view returns another view. Replacing one existing character keeps this slice valid and changes what it observes.
+line.substr │ row.substr │ pen
+Calling the owning string’s overload constructs a new string. Returning a view of that temporary would dangle, even though the original row might still be alive.
+@@ 30 │ Transfer one owner │ memory,utility,vector
+using Job = std::unique_ptr<int>;
+---
+std::vector<Job> queue;
+auto draft = std::make_unique<int>(7);
+queue.push_back(std::move(draft));
+std::println("{} {}", !draft,
+             *queue.front());
+==
+true 7
+The vector stores the owning handle. Moving a unique pointer transfers its stored pointer and leaves the source null. The integer itself never moves. When the vector dies, its elements clean up their resources.
+std::move(draft) │ std::make_unique<int>(*draft) │ false 7
+The second version allocates another integer initialized from the first. Both owners stay live. Equal values say nothing about shared identity.
+@@ 31 │ Delay the fallback │ optional
+int calls{};
+auto load = [&] {
+    ++calls;
+    return 9;
+};
+std::optional<int> cached{0};
+int value = cached.value_or(load());
+std::println("{} {}", value, calls);
+==
+0 1
+A stored zero is still a value. The fallback result is discarded, yet the function ran: ordinary call arguments are evaluated before control enters `value_or`. Use it for a cheap, side-effect-free default.
+cached.value_or(load()) │ cached ? *cached : load() │ 0 0
+The conditional evaluates just the selected branch. For a fallback that returns another optional, C++23 `or_else` is the lazy alternative.
+@@ 32 │ Parse a whole token │ charconv,expected,string_view,system_error
+using Text = std::string_view;
+std::expected<int, Text> parse(Text s) {
+    if (s.empty())
+        return std::unexpected("empty");
+    int n{};
+    auto end = s.data() + s.size();
+    auto [p, ec] = std::from_chars(
+        s.data(), end, n);
+    if (ec != std::errc{} || p != end)
+        return std::unexpected("invalid");
+    return n;
+}
+---
+auto result = parse("42ms");
+if (result) std::println("{}", *result);
+else std::println("{}", result.error());
+==
+invalid
+Two facts decide success. The error code confirms that a representable number was converted. The pointer confirms that no characters remain. A suffix can fail the second check even when the first succeeds.
+"42ms" │ "0" │ 0
+Zero selects the success branch. The boolean test checks the result’s state, not the numeric payload. The error views borrow literals with static storage duration.
+@@ 33 │ Dispatch a typed event │ variant
+struct Add { int amount; };
+struct Reset {};
+using Event = std::variant<Add, Reset>;
+struct Apply {
+    int& total;
+    void operator()(Add a) const {
+        total += a.amount;
+    }
+    void operator()(Reset) const {
+        total = 0;
+    }
+};
+---
+int total{4};
+Event event = Add{3};
+std::visit(Apply{total}, event);
+std::println("{}", total);
+==
+7
+The variant chooses an alternative at runtime. Overload resolution selects its matching call operator. The temporary visitor stores a reference, so the write reaches the caller’s integer even though the operator is const.
+event = Add{3} │ event = Reset{} │ 0
+The other overload needs no payload. Adding an unrelated third alternative would require a viable call for that type too, even if this execution never selected it.
+@@ 34 │ Demand a constant result │ -
+constexpr int mode(int value) {
+    if consteval { return value * 2; }
+    else { return value; }
+}
+static_assert(mode(5) == 10);
+---
+constexpr int width = mode(5);
+int height = mode(5);
+std::println("{} {}", width, height);
+==
+10 5
+The assertion and the constexpr initializer require constant evaluation. The ordinary local initializer does not. Even if an optimizer folds both calls, it must preserve this difference in behavior.
+int height │ constexpr int height │ 10 10
+Now both initializers require constant expressions. Use `if consteval` to separate implementations when necessary; normally the two paths should agree on the result.
+@@ 35 │ Compare signed and unsigned │ utility
+int balance = -2;
+unsigned limit = 5;
+bool ok = std::cmp_less(balance, limit);
+std::println("{}", ok);
+==
+true
+An int and an unsigned int do not share the same negative range. `cmp_less` compares their mathematical values. It is useful when signed input meets an unsigned count or container size.
+std::cmp_less(balance, limit) │ unsigned(balance) < limit │ false
+The explicit conversion produces a large unsigned value. A cast can silence a warning while changing the answer. Check representability with `std::in_range` before narrowing.
+@@ 36 │ Format a value for later │ format,string
+auto label = std::format(
+    "id={:04} cost={:.2f}", 7, 3.5);
+std::println("[{}]", label);
+==
+[id=0007 cost=3.50]
+Use `format` for a string result and `println` for direct output. Width four is a minimum, not a limit. The floating-point precision counts digits after the decimal point in fixed notation.
+{:04} │ {:#x} │ [id=0x7 cost=3.50]
+The type stays int. The presentation changes to lowercase hexadecimal with a prefix. Replacement fields are checked against the argument types for this literal format string.

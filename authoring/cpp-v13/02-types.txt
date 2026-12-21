@@ -1,0 +1,199 @@
+@@ 13 │ Set just the fields you know │ string_view
+struct Request {
+    std::string_view host;
+    int port{443};
+    bool secure{true};
+};
+---
+Request r{.host = "api", .secure = false};
+std::println("{} {} {}", r.host,
+             r.port, r.secure);
+==
+api 443 false
+The omitted port uses its member initializer. Designators follow declaration order in C++ and cannot mix with positional entries. Use them when neighboring fields of the same type would be easy to transpose.
+.secure = false │ .port = 80 │ api 80 true
+The secure flag now defaults independently. If two settings must change together, braces alone don’t enforce that rule.
+@@ 14 │ Choose a fallback at the member │ -
+struct Retry {
+    int attempts{3};
+    Retry() = default;
+    explicit Retry(int n) : attempts(n) {}
+};
+---
+Retry regular;
+Retry urgent{1};
+std::println("{} {}", regular.attempts,
+             urgent.attempts);
+==
+3 1
+A member initializer supplies the default only when the selected constructor doesn’t initialize that member itself. `explicit` permits direct construction but blocks silently passing an int as a Retry.
+attempts{3} │ attempts{5} │ 5 1
+Only the default path changes. Initializers run in member declaration order, regardless of their order after the colon.
+@@ 15 │ Let members decide copying │ memory,type_traits
+struct Task {
+    std::unique_ptr<int> id;
+};
+---
+std::println("{} {}",
+    std::is_copy_constructible_v<Task>,
+    std::is_move_constructible_v<Task>);
+==
+false true
+The rule of zero: when members express ownership, start with no custom copy, move or destruction code. The unique pointer prevents copying. The compiler can still generate a move constructor.
+std::unique_ptr<int> id; │ std::unique_ptr<int> id; ~Task() {} │ false false
+A user-declared destructor suppresses implicit move generation. No copy can accept the rvalue either. Even a destructor declared `= default` would suppress the implicit move.
+@@ 16 │ Borrow from a name, own a temporary │ string,utility
+using Text = std::string;
+struct Label {
+    Text name;
+    const Text& get() const & {
+        return name;
+    }
+    Text get() && {
+        return std::move(name);
+    }
+};
+---
+Label tag{"ink"};
+const auto& saved = tag.get();
+tag.name = "pen";
+std::println("{}", saved);
+==
+pen
+The named receiver selects the borrowing overload. A temporary such as `Label{"ink"}.get()` selects the owning overload and returns an independent string. The receiver chooses the function before the destination is initialized.
+const auto& saved │ auto saved │ ink
+The same overload runs. This time the caller copies its result, so the later assignment is invisible to saved.
+@@ 17 │ Follow dispatch through a base │ -
+struct Base {
+    virtual int rate() const { return 1; }
+    virtual ~Base() = default;
+};
+struct Rush : Base {
+    int rate() const override {
+        return 3;
+    }
+};
+int price(const Base& plan) {
+    return 4 * plan.rate();
+}
+---
+std::println("{}", price(Rush{}));
+==
+12
+The reference names the base subobject of a live Rush. Virtual dispatch selects the derived rate. `override` verifies the declaration; it does not turn dispatch on at the call site.
+const Base& plan │ Base plan │ 4
+Passing by value constructs a separate Base object. Its dynamic type is Base, so the derived part has already been sliced away before the call.
+@@ 18 │ Make field order visible │ compare
+struct Version {
+    int major, minor;
+    auto operator<=>(const Version&) const
+        = default;
+};
+---
+Version first{1, 12};
+Version next{2, 0};
+std::println("{} {}", first < next,
+             first == next);
+==
+true false
+The defaulted three-way comparison compares members in declaration order. It stops at the first difference. Relational expressions can use that operator; equality is implicitly declared separately for this class.
+next{2, 0} │ next{1, 2} │ false false
+The majors tie, so 12 is compared with 2. A text comparison of the two version strings would put them in the opposite order.
+@@ 19 │ Carry a size in the type │ array,cstddef
+template<class T, std::size_t N>
+auto last(const std::array<T, N>& a) {
+    static_assert(N > 0);
+    return a[N - 1];
+}
+---
+std::array codes{4, 7, 9};
+std::println("{}", last(codes));
+==
+9
+The class deduction guide finds `std::array<int, 3>`. Matching that type against the function parameter supplies both T and N. The bound is a constant, so an empty array can be rejected at compilation.
+codes{4, 7, 9} │ codes{4, 7} │ 7
+The shorter array selects another specialization. The function returns the value, so it retains no borrow of the array.
+@@ 20 │ Recognize a pointer type │ type_traits
+template<class T>
+constexpr bool pointer = false;
+
+template<class T>
+constexpr bool pointer<T*> = true;
+---
+using P = int* const;
+std::println("{} {}", pointer<P>,
+    pointer<std::remove_cv_t<P>>);
+==
+false true
+The partial specialization recognizes a pointer whose own type is unqualified. In P the pointer itself is const. Removing top-level qualifiers changes the match. For production use `std::is_pointer_v` instead of rebuilding the trait.
+int* const │ const int* │ true true
+Now the pointee is const. The pattern matches with `T = const int`. Removing top-level qualifiers has no effect on the pointed-to type.
+@@ 21 │ Decode a dependent member call │ -
+struct Source {
+    using value_type = int;
+    template<class T>
+    T read() const { return T{1}; }
+};
+template<class S>
+auto load(const S& source) {
+    using V = typename S::value_type;
+    return source.template read<V>();
+}
+---
+std::println("{}", load(Source{}));
+==
+1
+Substitute Source for S. The nested type is int and the call is `source.read<int>()`. While parsing the template, `template` disambiguates the angle brackets. `typename` explicitly marks the type, optional in this alias context.
+value_type = int │ value_type = bool │ true
+The specialization now returns a boolean. The formatter prints a word rather than an integer. No runtime type lookup is involved.
+@@ 22 │ Order constrained overloads │ concepts
+template<class T>
+int rank(T) { return 0; }
+
+template<std::integral T>
+int rank(T) { return 1; }
+
+template<std::signed_integral T>
+int rank(T) { return 2; }
+---
+std::println("{} {} {}", rank(7),
+             rank(7u), rank(7.0));
+==
+2 1 0
+The standard signed-integral concept refines the integral concept. For these otherwise equivalent candidates the stricter satisfied constraint wins. The floating argument leaves only the fallback.
+rank(7u) │ rank(true) │ 2 1 0
+`bool` satisfies `std::integral` but not `std::signed_integral`. If a numeric operation must exclude flags, say so explicitly in its constraint.
+@@ 23 │ Detect an optional operation │ array,concepts
+template<class T>
+concept HasSize = requires(const T& x) {
+    { x.size() } -> std::integral;
+};
+template<class T>
+auto count(const T& x) {
+    if constexpr (HasSize<T>)
+        return x.size();
+    else return 1;
+}
+---
+std::array values{3, 4, 5};
+std::println("{} {}", count(values),
+             count(42));
+==
+3 1
+The requirement checks an expression without calling it. For int it fails, so `if constexpr` discards the size branch. Each specialization deduces its own return type from the remaining branch.
+count(42) │ count(values) │ 3 3
+Now both calls use the same specialization. To accept built-in arrays too, test `std::size(x)` and use that same expression in the body.
+@@ 24 │ Fold one check per argument │ -
+template<class... Ts>
+bool all_positive(Ts... values) {
+    return ((values > 0) && ...);
+}
+---
+std::println("{} {}",
+    all_positive(4, 2.5, 0),
+    all_positive());
+==
+false true
+Expand the comparison, then join the results with built-in logical AND. The first false stops evaluation of later comparisons. An empty AND fold is true: there is no failing element.
+&& ... │ || ... │ true false
+Logical OR asks whether any element passes. Its empty identity is false. The arguments themselves were already evaluated before the function began.
