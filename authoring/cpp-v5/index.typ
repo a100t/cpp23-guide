@@ -49,7 +49,7 @@
     [Tap a symptom to jump to the failed edit. Read the diagnostic, then apply the repair to that version.]
     space
     for row in fixes.slice(i*16,(i+1)*16) {
-      jump-row(label("edit-"+str(row.page)),row.fix,row.term,row.page,tone(chapter(row.page)),issue:true)
+      [#jump-row(label("edit-"+str(row.page)),row.fix,row.term,row.page,tone(chapter(row.page)),issue:true)#label("fix-"+row.fix)]
     }
     space
     tabs(("Types & objects","Library & templates"),174,174+i,cols:2)
@@ -57,11 +57,13 @@
   pagebreak()
   banner("In context","12 case studies","Read the whole program")
   v(10pt)
-  [Trace the printed result before scrolling down. Each case combines earlier examples; the two links at the end take you back to them.]
+  [Predict the output. Each case links back to the two lessons it draws on.]
   space
-  for row in all.filter(item => item.case!=none) {
+  let cases = all.filter(item => item.case!=none)
+  assert(not strict or cases.len()==12)
+  for row in cases {
     let i = tone(chapter(row.page))
-    go(row.page,block(width:100%,inset:(y:6.25pt),above:0pt,below:0pt,stroke:(top:.55pt+hair),
+    go(row.page,block(width:100%,breakable:false,inset:(y:4pt),above:0pt,below:0pt,stroke:(top:.55pt+hair),
       grid(columns:(25pt,1fr,auto),column-gutter:7pt,align:horizon,
         block(width:100%,fill:soft.at(i),inset:(y:6pt),radius:4pt,align(center,digits(pad(chapter(row.page)),col:tones.at(i)))),
         [#text(size:13.25pt,weight:715,row.name)#v(3pt)#text(size:11.75pt,fill:muted,row.case.map(r=>r.last()).join("   +   "))],

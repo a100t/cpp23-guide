@@ -25,7 +25,7 @@ auto accent = u8"\u00e9"sv; │ The `u8` prefix requests UTF-8 and gives the lit
 u8"\u00e9"sv │ u8"e\u0301"sv │ 3 1\n3
 Here the accent is a separate combining code point after an ordinary `e`. One byte plus two gives three. A reader may see the same letter, but these sequences have different lengths and different bytes.
 Passing a slice. │ `data()` alone is appropriate only when the consumer’s termination contract is satisfied. To preserve embedded zeros, use an interface accepting a count too.
-@@ 5b │ Pick the next queued job │ priority_queue │ 73 │ 36 Field ordering │ 70 Tuple keys
+@@ 5b │ Pick the next queued job │ priority_queue │ 70 │ 36 Field ordering │ 9 Copy or alias
 #include <print>
 #include <queue>
 #include <tuple>
@@ -66,7 +66,7 @@ The heap maintains enough order to find one winner, not a sorted array. Looking 
 > std::tie(b.time, b.id) │ < std::tie(b.time, b.id) │ 8:2 4:9 4:3
 The largest tuple now wins. Both the primary ordering and the tie-break reverse. To reverse only one field, compare times first and use a separate rule on equal times.
 Why these references are safe. │ The tuple references here borrow the comparator’s local parameters only until the boolean result is computed. Returning those tuples themselves would let the references escape.
-@@ 6a │ Decode an old bind expression │ placeholders │ 71
+@@ 6a │ Decode std::bind │ placeholders │ 71
 #include <functional>
 #include <print>
 
@@ -228,7 +228,7 @@ auto b = check(true).and_then(send); │ This call starts with a successful stat
 check(true).and_then(send) │ check(false).and_then(send) │ 503 false 0
 The second continuation is skipped as well. Testing `b.has_value()` is safe in either state and now reports false. No write happened.
 Choosing the return type. │ Use `and_then` for another fallible operation. `transform` wraps an ordinary callback result as a success instead. Even a callback returning `void` can be used that way.
-@@ 8b │ Validate a timeout option │ parse / chain │ 85 │ 85 Token parsing │ 86 Error chains
+@@ 8b │ Validate a timeout option │ parse / chain │ 8a │ 85 Token parsing │ 86 Error chains
 #include <charconv>
 #include <expected>
 #include <print>

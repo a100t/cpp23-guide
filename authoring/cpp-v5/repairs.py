@@ -1,7 +1,7 @@
 from cxx import *
 def load(*, verify=True):
     fixes={}
-    for block in (root/'repairs.txt').read_text().strip().split('\n\n'):
+    for block in (root/'repairs.txt').read_text(encoding='utf-8').strip().split('\n\n'):
         header,msg,old,new,outcome,note=block.splitlines()
         p,title=header.split(' ',1);p=int(p)
         if verify:

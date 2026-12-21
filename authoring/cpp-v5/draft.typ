@@ -24,8 +24,8 @@
 #let tones = (teal,rgb("#314f99"),rgb("#64439a"),rgb("#93411b"))
 #let soft = (rgb("#e1f4ee"),rgb("#e7efff"),rgb("#f0ebfe"),rgb("#ffeddd"))
 #let bright = (mint,sky,lavender,honey)
-#let sans = ("Ubuntu Sans", "Ubuntu", "Noto Sans")
-#let mono = ("Ubuntu Mono", "Liberation Mono")
+#let sans = "Ubuntu Sans"
+#let mono = "Ubuntu Mono"
 #let width = 332pt
 #let height = 636pt
 #let edge = 18pt
@@ -187,7 +187,7 @@
       set par(leading:5.2pt)
       caps(if result=="!!" {"Linker error"} else {"Compile error"},col:honey)
       h(1fr)
-      go(174,caps("Excerpt  /  GCC 14.2",col:ivory))
+      link(label("fix-"+index),caps("GCC 14.2  /  Finder ↗",col:ivory))
       v(7pt)
       text(font:mono,weight:490,fill:white,size:12.65pt,ligatures:false,clue)
     })
@@ -1291,7 +1291,7 @@ int main() {
   [The saved message is still `two`. The replacement now leaves `slot` engaged with a new value, so the second flag prints `true`.],
   "Read the type’s contract.", [An ordinary moved-from `unique_ptr` is null. A moved-from string needn’t be empty. `std::move` itself makes neither promise. `std::exchange` doesn’t make an operation atomic.])
 
-#lesson(30, "A member keeps its owner alive", "subobject", 23,
+#lesson(30, "Bind to a temporary’s field", "subobject", 23,
 ```cpp
 #include <print>
 #include <string>
@@ -1320,7 +1320,7 @@ int main() {
   [Both declarations now construct independent strings. The two `Tag` objects die at their respective semicolons. Their destruction order changes even though the last two letters remain the same.],
   "Two separate moves.", [The selected operation here is a move of a string *member*. The user-declared `Tag` destructor can suppress an implicit move of the entire `Tag` without preventing this operation.])
 
-#lesson(31, "Copy a parsed header safely", "derived views", 27,
+#lesson(31, "Copy a parsed header safely", "derived views", 35,
 ```cpp
 #include <print>
 #include <string>
@@ -1357,7 +1357,7 @@ int main() {
   "auto old = a.key();", "std::string old{a.key()};", "host host",
   [The explicit string construction takes a snapshot at the call. Even if the original line later changed length or moved into another allocation, the saved text would still be usable.],
   "Check the receiver.", [Writing `line.substr(...)` here instead would create an owning temporary. Returning a view into that temporary would lose the characters on return.],
-  revisit: ((24, "String slices"), (35, "Member copies")))
+  revisit: ((24, "String slices"), (27, "Ref qualifiers")))
 
 // Chapter 03
 
@@ -1788,7 +1788,7 @@ int main() {
   [The first write now changes only a local integer. The grid still holds zero at the const read. The compound assignment eventually changes the grid to 3, but the print reads the local 8.],
   "Older syntax.", [In older language modes a comma inside a single subscript could be a comma expression, discarding the left value. Don’t read old `a[i, j]` as two-dimensional indexing without checking the language mode and type.])
 
-#lesson(44, "Roll back an unfinished row", "scope guard", 103,
+#lesson(44, "Roll back an unfinished row", "scope guard", 45,
 ```cpp
 #include <print>
 #include <vector>
@@ -1831,7 +1831,7 @@ int main() {
   "row.commit();", "~", "1 5",
   [Both appends are now provisional. Scope exit undoes both, including the successful-looking call with 7. In this tiny example checking `n` before appending would be simpler; the guard becomes useful when later work can fail.],
   "Cleanup must be reliable.", [A destructor used during unwinding should not let another exception escape. Here the guard removes a live integer and performs no allocation in its destructor.],
-  revisit: ((33, "Destruction"), (45, "Unwinding")))
+  revisit: ((33, "Destruction"), (37, "Deleted copies")))
 
 // Chapter 04
 
@@ -2252,7 +2252,7 @@ int main() {
   [The explicit class qualification suppresses virtual dispatch at that call. This time even the fully constructed disk runs the base implementation. The other two calls follow the same construction and destruction rules as before.],
   "Separate questions.", [A virtual destructor allows destruction through a base pointer to reach the derived destructor. It does not make virtual calls *inside* the base destructor dispatch back into the destroyed derived part.])
 
-#lesson(57, "Keep a request for a callback", "shared_from_this", 48,
+#lesson(57, "Keep a request alive", "shared_from_this", 72,
 ```cpp
 #include <memory>
 #include <print>
@@ -2288,7 +2288,7 @@ int main() {
   "p.reset();", "~", "7 2\\ndone",
   [The caller now retains its handle through the call. The closure is destroyed before `p`, so the count is two during the call and cleanup occurs when `p` dies. The last line alone would not reveal which owner released the request.],
   "Where is the callback stored?", [If the request itself kept this closure, the strong capture could keep the request alive indefinitely. A weak capture lets a queued operation observe cancellation instead.],
-  revisit: ((46, "Owning handles"), (72, "Captures")))
+  revisit: ((49, "Shared owners"), (48, "Weak captures")))
 
 // Chapter 05
 
@@ -2668,7 +2668,7 @@ int main() {
   [Here the accent is a separate combining code point after an ordinary `e`. One byte plus two gives three. A reader may see the same letter, but these sequences have different lengths and different bytes.],
   "Passing a slice.", [`data()` alone is appropriate only when the consumer’s termination contract is satisfied. To preserve embedded zeros, use an interface accepting a count too.])
 
-#lesson(70, "Pick the next queued job", "priority_queue", 85,
+#lesson(70, "Pick the next queued job", "priority_queue", 80,
 ```cpp
 #include <print>
 #include <queue>
@@ -2710,7 +2710,7 @@ int main() {
   "> std::tie(b.time, b.id)", "< std::tie(b.time, b.id)", "8:2 4:9 4:3",
   [The largest tuple now wins. Both the primary ordering and the tie-break reverse. To reverse only one field, compare times first and use a separate rule on equal times.],
   "Why these references are safe.", [The tuple references here borrow the comparator’s local parameters only until the boolean result is computed. Returning those tuples themselves would let the references escape.],
-  revisit: ((40, "Field ordering"), (80, "Tuple keys")))
+  revisit: ((40, "Field ordering"), (9, "Copy or alias")))
 
 // Chapter 06
 
@@ -3081,7 +3081,7 @@ int main() {
   [The stored 42 now lies between 0 and 80. It passes through, giving `100 42`. An upper bound below zero would violate the ordering requirement on the bounds.],
   "Reading std::bind.", [A placeholder such as `std::placeholders::_1` marks where the first call argument goes. For reordering, a lambda with named parameters is often clearer. Use `std::ref` to bind a live reference.])
 
-#lesson(82, "Decode an old bind expression", "placeholders", 81,
+#lesson(82, "Decode std::bind", "placeholders", 81,
 ```cpp
 #include <functional>
 #include <print>
@@ -3991,7 +3991,7 @@ int main() {
   [The second continuation is skipped as well. Testing `b.has_value()` is safe in either state and now reports false. No write happened.],
   "Choosing the return type.", [Use `and_then` for another fallible operation. `transform` wraps an ordinary callback result as a success instead. Even a callback returning `void` can be used that way.])
 
-#lesson(109, "Validate a timeout option", "parse / chain", 99,
+#lesson(109, "Validate a timeout option", "parse / chain", 108,
 ```cpp
 #include <charconv>
 #include <expected>
@@ -4425,13 +4425,81 @@ int main() {
     "auto get(this Self&& self)", "auto&& get(this Self&& self)", "7",
     [Here `forward_like` always produces a reference to a member. `auto&&` deduces an lvalue reference for the lvalue call and an rvalue reference for the temporary. Don’t generalize this repair to a body returning a fresh value: a reference to that temporary would dangle.]))
 
-#pagebreak(weak:true)
-#metadata((page:121,name:"Draft",term:"Draft",fix:none,case:none))
-Draft
+#lesson(121, "One counter per tag", "template<auto>", 124,
+```cpp
+#include <print>
 
-#pagebreak(weak:true)
-#metadata((page:122,name:"Draft",term:"Draft",fix:none,case:none))
-Draft
+template<auto Tag>
+int next() {
+    static int id{};
+    return ++id;
+}
+
+int main() {
+    int a = next<1>();
+    int b = next<1u>();
+    int c = next<1 + 0>();
+    std::println("{} {} {}", a, b, c);
+}
+```,
+  "1 1 2",
+  [The function body contains one declaration of `id`, yet two counters come into existence. The spelling `1u` selects a different function from `1`. The longer expression `1 + 0` selects the original function again.],
+  "Which calls share storage?",
+  [The angle brackets supply a compile-time value. The empty parentheses then call a function with no runtime arguments. To identify the specialization here, write down both the type and the value of that template argument.],
+  ("template<auto Tag>", [This declares a non-type template parameter. Unlike `class T`, `Tag` stands for a value. Unlike `int Tag`, `auto Tag` lets each argument determine its own type. The body needn’t mention the name for it to matter.]),
+  ("static int id{};", [Each function specialization has its own local static. The first call selects the specialization for `int` value 1. Its counter starts at zero and becomes 1. Returning from the function leaves that counter alive.]),
+  ("int b = next<1u>();", [The suffix makes this one an `unsigned int`. It compares equal to the earlier 1, but the different type selects another specialization. That function increments its own zero to 1.]),
+  [The last argument, `1 + 0`, is a constant expression of type `int` with value 1. Its spelling is irrelevant. The first counter advances to 2. Separate statements make the order of the increments explicit.],
+  "template<auto Tag>", "template<int Tag>", "1 2 3",
+  [Now every argument must supply an `int` constant. The unsigned value 1 fits and converts to `int`. All three calls reach a single specialization and increment the same object.],
+  "One counter per thread?", [No. These counters are shared across threads calling the same specialization. Safe initialization of a local static doesn’t make `++id` atomic. Concurrent updates would need synchronization.])
+
+#lesson(122, "Find the first job to retry", "predicate", 150,
+```cpp
+#include <concepts>
+#include <functional>
+#include <optional>
+#include <print>
+#include <span>
+
+struct Job {
+    int id, retries;
+    bool urgent;
+    bool stuck() const {
+        return retries >= 3;
+    }
+};
+
+template<class P>
+requires std::predicate<P&, const Job&>
+auto first(std::span<const Job> jobs,
+           P test) -> std::optional<int> {
+    for (const auto& j : jobs)
+        if (std::invoke(test, j))
+            return j.id;
+    return std::nullopt;
+}
+
+int main() {
+    Job q[]{{7, 1, true}, {8, 3, false}};
+    auto a = first(q, &Job::urgent);
+    auto b = first(q, &Job::stuck);
+    std::println("{} {}", a.value_or(-1),
+                 b.value_or(-1));
+}
+```,
+  "7 8",
+  [One search reads a flag. The other calls a function. The loop accepts both because its constraint and its implementation use the same rules for invoking a callable. Neither search copies a job.],
+  "Expand the two invocations",
+  [Both calls convert the array to a read-only span. The second argument determines `P` separately for each call. It describes a member of `Job` without picking a particular job yet.],
+  ("requires std::predicate<P&, const Job&>", [The named parameter `test` is an lvalue, and the loop supplies a const job. The concept asks for a boolean-testable invocation with those argument forms. It also carries semantic requirements, such as giving equal results for equal inputs, that compilation alone can’t verify.]),
+  ("std::invoke(test, j)", [With `&Job::urgent`, read this as `j.urgent`. The result is a reference to a const boolean, which works in the condition. The first record matches, so the search returns 7 immediately.]),
+  ("auto b = first(q, &Job::stuck);", [Here the invocation means `j.stuck()`. The first job has one retry and fails the test. Job 8 has three and passes. The member function’s trailing `const` matters because the loop has read-only access.]),
+  [Writing `test(j)` directly would fail for both member pointers. Conversely, an ordinary lambda works with `invoke` too. Returning an optional *id* separates absence from any valid number and leaves no reference into the queue.],
+  "retries >= 3", "retries > 3", "7 -1",
+  [Exactly three retries no longer qualify. The second loop reaches `nullopt`. Only the printing code chooses `-1` for that state; callers of `first` can still distinguish an absent id from an actual id of −1.],
+  "How much work?", [Each search stops at the first match and tests every job on a miss. For repeated queries, storing an index can save scans, but every change to a flag or retry count can make the index stale.],
+  revisit: ((114, "Requirements"), (75, "Member calls")))
 
 // Chapter 10
 
@@ -4802,13 +4870,82 @@ int main() {
   [The consumer requests the last value and then advances once more. Execution reaches the end of the producer’s loop and finally prints `end`.],
   "Other coroutines.", [`co_await` can suspend; `co_return` completes the body. Neither creates a thread by itself. Borrowed objects must still be alive on resumption.])
 
-#pagebreak(weak:true)
-#metadata((page:134,name:"Draft",term:"Draft",fix:none,case:none))
-Draft
+#lesson(134, "Report the caller’s line", "source_location", 125,
+```cpp
+#include <print>
+#include <source_location>
 
-#pagebreak(weak:true)
-#metadata((page:135,name:"Draft",term:"Draft",fix:none,case:none))
-Draft
+using Site = std::source_location;
+
+void trace(Site s = Site::current()) {
+    std::println("{}:{}", s.file_name(),
+                 s.line());
+}
+
+#line 40 "cache.cpp"
+void load(Site from = Site::current()) {
+    trace(from);
+    trace();
+}
+
+#line 80 "app.cpp"
+int main() { load(); }
+```,
+  "app.cpp:80\\ncache.cpp:42",
+  [Both messages come from inside `load`, yet only one points there. A default argument can record the place that called the function. A wrapper can either pass that information along or start a new record.],
+  "Where was the argument omitted?",
+  [The `#line` directives set the presumed line number and filename for the following source. They make this single file behave like excerpts from two files, even if you paste extra lines above them. The output shown is GCC’s.],
+  ("void load(Site from = Site::current())", [The call in `main` supplies no argument. In this default argument, `current()` captures the call site, line 80 of `app.cpp`. The declaration at line 40 is not the location being reported.]),
+  ("trace(from);", [An explicit argument carries that captured location through the wrapper. The default argument of `trace` is unused. `file_name()` and `line()` read the stored information; neither inspects the runtime call stack.]),
+  ("trace();", [This call omits the argument again. Count from the directive: the definition of `load` begins at 40, the first call occupies 41, and this call occupies 42. The location now describes `cache.cpp`.]),
+  [Older logging macros often insert `__FILE__` and `__LINE__` at the expansion site. A function using `source_location` can keep that useful caller information without making the whole logging interface a macro.],
+  "trace();", "trace(from);", "app.cpp:80\\napp.cpp:80",
+  [Both calls now forward the same record. In a stack of wrappers, a single layer that forgets to forward it can replace the location you wanted with an internal implementation line.],
+  "What belongs in a test?", [A toolchain can choose how to spell paths and function names. Avoid parsing `function_name()` as a portable signature. Here the directives give the two files predictable names.])
+
+#lesson(135, "Read a length-prefixed frame", "span / length", 98,
+```cpp
+#include <cstdint>
+#include <expected>
+#include <print>
+#include <span>
+#include <string_view>
+
+using Byte = std::uint8_t;
+using Bytes = std::span<const Byte>;
+using Frame = std::expected<
+    Bytes, std::string_view>;
+
+Frame payload(Bytes b) {
+    if (b.size() < 2)
+        return std::unexpected("header");
+    unsigned n = (unsigned{b[0]} << 8)
+               | b[1];
+    auto rest = b.subspan(2);
+    if (n > rest.size())
+        return std::unexpected("body");
+    return rest.first(n);
+}
+
+int main() {
+    Byte data[]{0, 2, 65, 66, 67};
+    auto r = payload(data);
+    if (r) std::println("{}", r->size());
+    else std::println("{}", r.error());
+}
+```,
+  "2",
+  [The first two bytes give the length of the following payload, high byte first. The input has room for three more bytes, but the frame claims only two. The result views bytes 65 and 66. Byte 67 stays outside it.],
+  "Prove each bound before use",
+  [There are two separate questions: can we read the length, and can we trust it as a count? The first check protects the decoder itself. The second protects callers using the returned slice.],
+  ("if (b.size() < 2)", [A zero- or one-byte input produces the error `header`. Past this point both indexed reads and the offset in `subspan(2)` are valid. A span carries a size, but its C++23 subscript doesn’t enforce it for you.]),
+  ("(unsigned{b[0]} << 8)\n    | b[1]", [The shift gives the first octet a weight of 256. OR supplies the low eight bits. This computes `0 × 256 + 2` on either host byte order. No aligned integer load or pointer cast is needed.]),
+  ("return rest.first(n);", [`rest` excludes the header. Comparing `n` with its size avoids computing a possibly overflowing end position in more general decoders. Only a count that fits reaches `first`, which returns another view without copying the bytes.]),
+  [A length of zero succeeds with an empty span. A missing header fails. Checking `r` asks which state the `expected` holds; checking `r->empty()` would ask a different question and requires success first.],
+  "0, 2, 65, 66, 67", "1, 2, 65, 66, 67", "body",
+  [The new high byte changes the requested length to 258. Three bytes remain, so the decoder returns the error `body` before attempting to form an oversized view.],
+  "Who owns the packet?", [`data` in `main` outlives `r`. Wrapping a view in `expected` doesn’t extend the buffer’s lifetime. Copy the payload or retain its owner before handing it to deferred work.],
+  revisit: ((25, "Span bounds"), (128, "Byte order")))
 
 // Chapter 11
 
@@ -5188,13 +5325,92 @@ int main() {
   [The strong operation now succeeds immediately. Success leaves `seen` at 7. The next attempted change therefore compares against stale 7, observes 9, and exits on the next guard.],
   "Reading retry loops.", [The weak form may fail spuriously, so it fits a loop. Recompute any desired value that depends on `seen` after failure. These calls use the default sequentially consistent order.])
 
-#pagebreak(weak:true)
-#metadata((page:147,name:"Draft",term:"Draft",fix:none,case:none))
-Draft
+#lesson(147, "What counts as “once”?", "call_once", 124,
+```cpp
+#include <mutex>
+#include <print>
 
-#pagebreak(weak:true)
-#metadata((page:148,name:"Draft",term:"Draft",fix:none,case:none))
-Draft
+int main() {
+    std::once_flag flag;
+    int attempts{};
+    int port{};
+    auto init = [&](int n) {
+        ++attempts;
+        if (n == 0) return false;
+        port = n;
+        return true;
+    };
+
+    std::call_once(flag, init, 0);
+    std::call_once(flag, init, 443);
+    std::println("{} {}", attempts, port);
+}
+```,
+  "1 0",
+  [The first port is invalid. The fallback is valid, yet it never gets tried. The initializer reports failure to a caller that ignores its return value. The counter tells us how often the lambda actually ran.],
+  "Which result does the flag see?",
+  [`call_once` uses a shared flag to coordinate initialization. It records whether a call returned normally, not whether the application liked the answer. These two calls run in one thread so their order is predictable.],
+  ("std::call_once(flag, init, 0);", [The flag starts unset. This call invokes `init(0)` and increments `attempts`. The final argument is passed to the callable. It is not a key that selects a separate flag for each port.]),
+  ("if (n == 0) return false;", [The lambda returns without writing `port`. Returning `false` is still a normal return. `call_once` discards the boolean, marks the operation complete and returns `void`.]),
+  ("std::call_once(flag, init, 443);", [The second call uses the same flag. It skips the lambda, so the value 443 never reaches `port`. Even passing a different callable here would not reopen the flag.]),
+  [With concurrent callers, completion of the successful invocation synchronizes with the returns of passive calls on that flag. They can read the initialized state afterward. The flag doesn’t protect later writes, or decide which caller’s arguments should win a race.],
+  "flag, init, 0", "flag, init, 80", "1 80",
+  [The first call stores 80 and returns true. Exactly one invocation still ran. If zero means “try the fallback”, choose the fallback inside the initializer before it returns.],
+  "What permits a retry?", [If the callable throws, the standard requires the exception to reach its caller and leaves the flag available for another attempt. Earlier side effects aren’t rolled back. For a single local object, compare block-static initialization.])
+
+#lesson(148, "Drain a queue on shutdown", "wait / close", 142,
+```cpp
+#include <condition_variable>
+#include <mutex>
+#include <print>
+#include <queue>
+#include <thread>
+
+int main() {
+    std::mutex m;
+    std::condition_variable cv;
+    std::queue<int> jobs, batch;
+    batch.push(3);
+    batch.push(5);
+    bool closed{};
+    int total{};
+    std::jthread worker{[&] {
+        std::unique_lock lock{m};
+        for (;;) {
+            cv.wait(lock, [&] {
+                return closed
+                    || !jobs.empty();
+            });
+            if (jobs.empty()) break;
+            int n = jobs.front();
+            jobs.pop();
+            lock.unlock();
+            total += n;
+            lock.lock();
+        }
+    }};
+    {
+        std::lock_guard lock{m};
+        jobs.swap(batch);
+        closed = true;
+    }
+    cv.notify_one();
+    worker.join();
+    std::println("{}", total);
+}
+```,
+  "8",
+  [Closing the queue means there will be no more arrivals. It says nothing about work already accepted. The worker needs one rule for waking up and a different rule for leaving the loop.],
+  "Which states permit progress?",
+  [The producer builds a batch before launching the worker, so a failed allocation can’t leave a thread waiting forever. It swaps the batch into an empty queue and closes it under one lock. The worker cannot observe the producer halfway through those updates.],
+  ("return closed\n    || !jobs.empty();", [With the mutex held, check for work or closure. If neither is true, `wait` releases the lock while blocking and reacquires it before rechecking. Even if the notification came first, the state still makes the predicate true.]),
+  ("if (jobs.empty()) break;", [The predicate is true and the lock is held. An empty queue now implies closure. Otherwise copy the front value and pop it. The first two passes take 3 and 5. Only the third finds the closed queue empty.]),
+  ("worker.join();", [Only the worker updates `total`, so it can do that outside the queue lock. Joining waits for completion and orders those writes before the read in `main`. The producer has already released the mutex the worker needs to finish.]),
+  [Unlocking around the work lets a producer use the queue while a job runs. The local integer remains valid after `pop`. Keeping a reference to `front()` instead would leave the worker using an erased element.],
+  "if (jobs.empty()) break;", "if (closed) break;", "0",
+  [The worker now quits before taking either job. This is deterministic: the same lock protects the swap and the close, so every successful wait sees `closed` set. No scheduling delay can rescue the lost batch.],
+  "Choosing a shutdown policy.", [A stop request can mean cancel pending work; a closed queue can mean drain it first. Decide which rule wins if both occur. Here the queue state alone controls shutdown.],
+  revisit: ((141, "Wait predicates"), (138, "Joining")))
 
 // Chapter 12
 
@@ -5572,13 +5788,85 @@ int main() {
     "Port invalid{0};", "if (Port::make(0)) return 1;", "443\\nbad",
     [Route the request through the factory. It returns an error for zero, so the guard does not return from `main`. No invalid port ever exists. A public constructor would have to enforce the same rule by some other means.]))
 
-#pagebreak(weak:true)
-#metadata((page:160,name:"Draft",term:"Draft",fix:none,case:none))
-Draft
+#lesson(160, "Move a prefix out of a batch", "as_rvalue", 20,
+```cpp
+#include <memory>
+#include <print>
+#include <ranges>
+#include <vector>
 
-#pagebreak(weak:true)
-#metadata((page:161,name:"Draft",term:"Draft",fix:none,case:none))
-Draft
+int main() {
+    using Item = std::unique_ptr<int>;
+    std::vector<Item> batch;
+    for (int n = 4; n <= 6; ++n)
+        batch.push_back(
+            std::make_unique<int>(n));
+
+    auto send = batch
+        | std::views::take(2)
+        | std::views::as_rvalue;
+    std::println("{}", *batch[0]);
+    auto out = std::ranges::to<
+        std::vector<Item>>(send);
+    for (const auto& p : batch)
+        std::print("{} ", p ? *p : 0);
+    std::println("| {}", out.size());
+}
+```,
+  "4\\n0 0 6 | 2",
+  [The first print still sees a live owner. Building a pipeline has transferred nothing. After collecting the view, the original vector still has three slots, but the first two handles are empty. The destination owns those two integers.],
+  "Locate the consuming operation",
+  [The input vector owns handles and each handle owns an integer. Moving a handle transfers responsibility for deletion. It doesn’t relocate the integer or erase the vector element that held the handle.],
+  ("batch | std::views::take(2)", [Limit traversal to at most two elements. The view borrows the lvalue vector. Constructing it neither copies the handles nor removes the selected prefix.]),
+  ("std::views::as_rvalue", [For these elements, dereferencing the adapted iterator produces an `Item&&` result. That allows a consumer to move from the slot. The adaptor itself doesn’t perform a move construction, so the first print can still dereference the handle to 4.]),
+  ("std::ranges::to<\n    std::vector<Item>>(send)", [The destination constructs its elements from those rvalues. Each `unique_ptr` move transfers the pointer and leaves the source null. The final loop prints a zero for each null slot and 6 for the untouched third owner.]),
+  [The new vector needs storage for its handles. The existing integers need no new allocations. Traversing `send` again would now encounter empty handles, even though the view still has the same length.],
+  "std::views::take(2)", "std::views::take(1)", "4\\n0 5 6 | 1",
+  [Only the first handle moves. The second still owns 5, and the output vector contains one element. Changing the prefix length doesn’t affect the print before collection.],
+  "Moved-from states.", [The null result is a guarantee of moving these unique pointers. A moved-from string, for example, is valid but need not be empty. Don’t generalize the zero markers to other element types.])
+
+#lesson(161, "Sort indices, not rows", "index sort", 156,
+```cpp
+#include <algorithm>
+#include <functional>
+#include <iterator>
+#include <numeric>
+#include <print>
+#include <string>
+#include <vector>
+
+struct Row { std::string name; int pts; };
+
+int main() {
+    Row rows[]{{"Ada", 4}, {"Ben", 7},
+               {"Cal", 7}};
+    std::vector<int> order(
+        std::size(rows));
+    std::iota(order.begin(), order.end(),
+              0);
+    auto score = [&](int i) {
+        return rows[i].pts;
+    };
+    std::ranges::stable_sort(
+        order, std::greater{}, score);
+
+    for (int i : order)
+        std::print("{} ", rows[i].name);
+    std::println("| {}", rows[0].name);
+}
+```,
+  "Ben Cal Ada | Ada",
+  [The leaderboard needs the highest score first. Another reader needs the rows in arrival order. Both can use the same records: sort a separate list of positions and use it only when traversing by score.],
+  "Sort the route through the rows",
+  [Draw two lines. The upper line always reads `Ada Ben Cal`. The lower line starts as `0 1 2`. The algorithm can rearrange only the lower line, because that’s the range passed to it.],
+  ("std::iota(order.begin(), order.end(),\n    0);", [The vector’s size constructor created three writable elements. `iota` assigns successive integers starting at zero. Calling `reserve` on an empty vector instead would leave `begin()` equal to `end()` and give `iota` nothing to write.]),
+  ("return rows[i].pts;", [Each element being compared is an index. The projection turns 0 into 4 and both 1 and 2 into 7. The lambda borrows the array for the duration of the sort. It never copies a name.]),
+  ("order, std::greater{}, score", [Compare projected scores in descending order. Stability preserves the input order of equal scores, so 1 stays ahead of 2. The sorted positions are `1 2 0`. The last print bypasses the index and still finds Ada first.]),
+  [An index costs one entry per row, and a stable sort can need temporary storage too. Moving small indices can be cheaper than moving large records, but indirect reads can hurt locality. For a large table choose an index type that can represent every position.],
+  "std::greater{}", "std::less{}", "Ada Ben Cal | Ada",
+  [The smaller score comes first. The tied rows still appear as Ben then Cal. Reversing the entire descending sequence instead would have put Cal before Ben, breaking the arrival-order rule.],
+  "When does the ranking expire?", [Editing a score can leave every position valid but the ranking wrong. Inserting or erasing rows can change which record an index names. Rebuild the order when those assumptions change.],
+  revisit: ((85, "Stable sort"), (58, "Vector size")))
 
 #set page(height:height)
 // Linked index. Rows are built from the lesson titles and search terms.
@@ -5640,7 +5928,7 @@ Draft
     [Tap a symptom to jump to the failed edit. Read the diagnostic, then apply the repair to that version.]
     space
     for row in fixes.slice(i*16,(i+1)*16) {
-      jump-row(label("edit-"+str(row.page)),row.fix,row.term,row.page,tone(chapter(row.page)),issue:true)
+      [#jump-row(label("edit-"+str(row.page)),row.fix,row.term,row.page,tone(chapter(row.page)),issue:true)#label("fix-"+row.fix)]
     }
     space
     tabs(("Types & objects","Library & templates"),174,174+i,cols:2)
@@ -5648,11 +5936,13 @@ Draft
   pagebreak()
   banner("In context","12 case studies","Read the whole program")
   v(10pt)
-  [Trace the printed result before scrolling down. Each case combines earlier examples; the two links at the end take you back to them.]
+  [Predict the output. Each case links back to the two lessons it draws on.]
   space
-  for row in all.filter(item => item.case!=none) {
+  let cases = all.filter(item => item.case!=none)
+  assert(not strict or cases.len()==12)
+  for row in cases {
     let i = tone(chapter(row.page))
-    go(row.page,block(width:100%,inset:(y:6.25pt),above:0pt,below:0pt,stroke:(top:.55pt+hair),
+    go(row.page,block(width:100%,breakable:false,inset:(y:4pt),above:0pt,below:0pt,stroke:(top:.55pt+hair),
       grid(columns:(25pt,1fr,auto),column-gutter:7pt,align:horizon,
         block(width:100%,fill:soft.at(i),inset:(y:6pt),radius:4pt,align(center,digits(pad(chapter(row.page)),col:tones.at(i)))),
         [#text(size:13.25pt,weight:715,row.name)#v(3pt)#text(size:11.75pt,fill:muted,row.case.map(r=>r.last()).join("   +   "))],
@@ -5725,10 +6015,12 @@ Same symbol, different job. Tap a row for the complete program.
 
 #start-ref(178,"Symbols  /  2 of 2","Brackets, dots & colons")
 #space
-#rows(split:106pt, gap:5.45pt,
+#rows(split:106pt, gap:4.6pt,
   ([`::name`], [Start at global scope], 14),
   ([`T::key`], [Name in class scope], 42),
   ([`T (&a)[N]`], [Reference to an array], 26),
+  ([`g[r, c]`], [Two subscript arguments], 43),
+  ([`x ? a : b`], [Can select an lvalue], 18),
   ([`auto [a,b]`], [Bind the parts of a value], 6),
   ([`[n = x]`], [Initialize a capture], 71),
   ([`[*this]`], [Copy the enclosing object], 72),
@@ -5796,10 +6088,12 @@ Handles here are iterators, pointers and references to container elements.
 #start-ref(181,"Feature tour","What changed in C++23?")
 These are C++23 additions used in the guide. Select a spelling to see it in context.
 #space
-#rows(split:141pt, gap:5.8pt, size:12.4pt,
+#rows(split:141pt, gap:4.9pt, size:12.4pt,
   ([`print` / `println`], [Formatted output], 67),
   ([`to_underlying`], [Enum to integer], 13),
   ([`if consteval`], [Constant evaluation], 126),
+  ([`grid[row, col]`], [Multi-index access], 43),
+  ([`string_view{range}`], [Borrow a field], 95),
   ([`this auto const&`], [Name a closure], 73),
   ([`forward_like`], [Propagate qualifiers], 120),
   ([`expected` / `unexpected`], [Typed failure], 98),
@@ -5807,6 +6101,7 @@ These are C++23 additions used in the guide. Select a spelling to see it in cont
   ([`optional::or_else`], [Lazy recovery], 101),
   ([`move_only_function`], [Own a callable], 77),
   ([`bind_back`], [Bind trailing inputs], 81),
+  ([`views::as_rvalue`], [Expose rvalues], 160),
   ([`views::zip`], [Iterate in lockstep], 90),
   ([`views::enumerate`], [Attach indices], 90),
   ([`ranges::to`], [Collect results], 90),
@@ -5831,7 +6126,7 @@ Include the declaring header directly. An include guard or `#pragma once` preven
   ([`<iterator>`], [`ssize`, `end`, `back_inserter`]),
   ([`<utility>`], [`pair`, `move`, `forward`, `exchange`, `as_const`, `in_range`]),
   ([`<memory>`], [`unique_ptr`, `make_shared`, `weak_ptr`, `addressof`]),
-  ([`<functional>`], [`invoke`, `ref`, `less`, `function`, `move_only_function`]),
+  ([`<functional>`], [`invoke`, `ref`, `bind`, `less`, `function`, `move_only_function`]),
   ([`<concepts>`], [`same_as`, `integral`, `invocable`]),
   ([`<type_traits>`], [`is_same_v`, `remove_cvref_t`]),
   ([`<charconv>`], [`from_chars`, `to_chars`]),
@@ -5859,7 +6154,7 @@ Some forms are still valid. Others tell you which language version the author ta
   ([`private:` \ copy members], [Often declared but never defined to block copying. Write `= delete`.], 37),
   ([`auto_ptr<T>`], [Transfer on copy. Removed in C++17. Use `unique_ptr` with explicit moves.], 20),
   ([`new T[n]`], [Pairs with `delete[]`. Prefer a vector or `make_unique<T[]>(n)` for a fixed allocation.], 46),
-  ([`std::bind`], [Placeholders select arguments. Often clearer with a lambda.], 81),
+  ([`std::bind`], [Placeholders select arguments. Often clearer with a lambda.], 82),
   ([`enable_if_t`], [A condition on an overload. Express it with `requires`.], 130),
   ([`out << x`], [Stream insertion. `std::endl` adds a newline and flushes.], 68),
 )
@@ -5921,7 +6216,7 @@ g++ -std=c++23 -pthread -O1 -g \
 #end-ref(185)
 
 #start-ref(186,"Build","Compile one example")
-Save a lesson’s code as `main.cpp`. Checks used GCC 14.2 with matching libstdc++ on Linux. #ref(6) prints `3` and `4` on separate lines.
+Save the program on #ref(6) as `main.cpp`. With GCC 14.2 and libstdc++ it prints `3` then `4`.
 #space
 #source(```sh
 g++ -std=c++23 -Wall -Wextra -pthread \
@@ -5949,7 +6244,7 @@ cmake --build build
 ./build/demo
 ```)
 #space
-#text(size:12.65pt)[`cxx_std_23` requests at least C++23. `PRIVATE` applies to the target, `PUBLIC` also to consumers, `INTERFACE` only to consumers. Missing `<print>`? Check library support too. #ref(181)]
+#text(size:12.65pt)[`cxx_std_23` requests at least C++23. For `<print>` on MinGW GCC 14, append #box[`-lstdc++exp`] to the `g++` command or add `stdc++exp` after `Threads::Threads` in CMake. #ref(181)]
 #space
 #web("https://en.cppreference.com/w/cpp/language.html","Language reference")#h(1fr)#jump(2,"Map")
 #end-ref(186)

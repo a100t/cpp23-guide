@@ -4,7 +4,7 @@
       set par(leading:5.2pt)
       caps(if result=="!!" {"Linker error"} else {"Compile error"},col:honey)
       h(1fr)
-      go(174,caps("Excerpt  /  GCC 14.2",col:ivory))
+      link(label("fix-"+index),caps("GCC 14.2  /  Finder ↗",col:ivory))
       v(7pt)
       text(font:mono,weight:490,fill:white,size:12.65pt,ligatures:false,clue)
     })

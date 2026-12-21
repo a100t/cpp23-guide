@@ -62,7 +62,7 @@ Changing just one alternative to `0` would make this conditional produce a value
 auto& slot │ auto slot │ 1 1 1 | 0 0
 The function still returns a plausible positive number. Each call increments a fresh copy of zero, so the final snapshot exposes the bug. A test checking only the return value of the first call would miss it.
 Policy versus machinery. │ This simplified rule assumes the only inputs are successes and retryable server failures. The language determines *where* the increment lands; the application determines *which* codes belong together.
-@@ 2a │ A member keeps its owner alive │ subobject │ 21
+@@ 2a │ Bind to a temporary’s field │ subobject │ 21
 #include <print>
 #include <string>
 
@@ -89,7 +89,7 @@ Replacing `.text` with `.get()` returning a reference would put a function call 
 const auto& a │ auto a │ -1 -2 A B
 Both declarations now construct independent strings. The two `Tag` objects die at their respective semicolons. Their destruction order changes even though the last two letters remain the same.
 Two separate moves. │ The selected operation here is a move of a string *member*. The user-declared `Tag` destructor can suppress an implicit move of the entire `Tag` without preventing this operation.
-@@ 2b │ Copy a parsed header safely │ derived views │ 25 │ 22 String slices │ 31 Member copies
+@@ 2b │ Copy a parsed header safely │ derived views │ 31 │ 22 String slices │ 25 Ref qualifiers
 #include <print>
 #include <string>
 #include <string_view>
@@ -160,7 +160,7 @@ The built-in storage still needs two valid indices. Neither the operator syntax 
 auto& cell │ auto cell │ 0 8
 The first write now changes only a local integer. The grid still holds zero at the const read. The compound assignment eventually changes the grid to 3, but the print reads the local 8.
 Older syntax. │ In older language modes a comma inside a single subscript could be a comma expression, discarding the left value. Don’t read old `a[i, j]` as two-dimensional indexing without checking the language mode and type.
-@@ 3b │ Roll back an unfinished row │ scope guard │ 89 │ 29 Destruction │ 39 Unwinding
+@@ 3b │ Roll back an unfinished row │ scope guard │ 39 │ 29 Destruction │ 33 Deleted copies
 #include <print>
 #include <vector>
 
@@ -237,7 +237,7 @@ This is why a base constructor is a poor place for a “configure the subclass�
 d.report(); │ d.Device::report(); │ base base base
 The explicit class qualification suppresses virtual dispatch at that call. This time even the fully constructed disk runs the base implementation. The other two calls follow the same construction and destruction rules as before.
 Separate questions. │ A virtual destructor allows destruction through a base pointer to reach the derived destructor. It does not make virtual calls *inside* the base destructor dispatch back into the destroyed derived part.
-@@ 4b │ Keep a request for a callback │ shared_from_this │ 42 │ 40 Owning handles │ 62 Captures
+@@ 4b │ Keep a request alive │ shared_from_this │ 62 │ 43 Shared owners │ 42 Weak captures
 #include <memory>
 #include <print>
 

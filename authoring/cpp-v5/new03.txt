@@ -1,0 +1,300 @@
+@@ 9a │ One counter per tag │ template<auto> │ 106
+#include <print>
+
+template<auto Tag>
+int next() {
+    static int id{};
+    return ++id;
+}
+
+int main() {
+    int a = next<1>();
+    int b = next<1u>();
+    int c = next<1 + 0>();
+    std::println("{} {} {}", a, b, c);
+}
+==
+1 1 2
+The function body contains one declaration of `id`, yet two counters come into existence. The spelling `1u` selects a different function from `1`. The longer expression `1 + 0` selects the original function again.
+Which calls share storage?
+The angle brackets supply a compile-time value. The empty parentheses then call a function with no runtime arguments. To identify the specialization here, write down both the type and the value of that template argument.
+template<auto Tag> │ This declares a non-type template parameter. Unlike `class T`, `Tag` stands for a value. Unlike `int Tag`, `auto Tag` lets each argument determine its own type. The body needn’t mention the name for it to matter.
+static int id{}; │ Each function specialization has its own local static. The first call selects the specialization for `int` value 1. Its counter starts at zero and becomes 1. Returning from the function leaves that counter alive.
+int b = next<1u>(); │ The suffix makes this one an `unsigned int`. It compares equal to the earlier 1, but the different type selects another specialization. That function increments its own zero to 1.
+The last argument, `1 + 0`, is a constant expression of type `int` with value 1. Its spelling is irrelevant. The first counter advances to 2. Separate statements make the order of the increments explicit.
+template<auto Tag> │ template<int Tag> │ 1 2 3
+Now every argument must supply an `int` constant. The unsigned value 1 fits and converts to `int`. All three calls reach a single specialization and increment the same object.
+One counter per thread? │ No. These counters are shared across threads calling the same specialization. Safe initialization of a local static doesn’t make `++id` atomic. Concurrent updates would need synchronization.
+@@ 9b │ Find the first job to retry │ predicate │ 128 │ 98 Requirements │ 65 Member calls
+#include <concepts>
+#include <functional>
+#include <optional>
+#include <print>
+#include <span>
+
+struct Job {
+    int id, retries;
+    bool urgent;
+    bool stuck() const {
+        return retries >= 3;
+    }
+};
+
+template<class P>
+requires std::predicate<P&, const Job&>
+auto first(std::span<const Job> jobs,
+           P test) -> std::optional<int> {
+    for (const auto& j : jobs)
+        if (std::invoke(test, j))
+            return j.id;
+    return std::nullopt;
+}
+
+int main() {
+    Job q[]{{7, 1, true}, {8, 3, false}};
+    auto a = first(q, &Job::urgent);
+    auto b = first(q, &Job::stuck);
+    std::println("{} {}", a.value_or(-1),
+                 b.value_or(-1));
+}
+==
+7 8
+One search reads a flag. The other calls a function. The loop accepts both because its constraint and its implementation use the same rules for invoking a callable. Neither search copies a job.
+Expand the two invocations
+Both calls convert the array to a read-only span. The second argument determines `P` separately for each call. It describes a member of `Job` without picking a particular job yet.
+requires std::predicate<P&, const Job&> │ The named parameter `test` is an lvalue, and the loop supplies a const job. The concept asks for a boolean-testable invocation with those argument forms. It also carries semantic requirements, such as giving equal results for equal inputs, that compilation alone can’t verify.
+std::invoke(test, j) │ With `&Job::urgent`, read this as `j.urgent`. The result is a reference to a const boolean, which works in the condition. The first record matches, so the search returns 7 immediately.
+auto b = first(q, &Job::stuck); │ Here the invocation means `j.stuck()`. The first job has one retry and fails the test. Job 8 has three and passes. The member function’s trailing `const` matters because the loop has read-only access.
+Writing `test(j)` directly would fail for both member pointers. Conversely, an ordinary lambda works with `invoke` too. Returning an optional *id* separates absence from any valid number and leaves no reference into the queue.
+retries >= 3 │ retries > 3 │ 7 -1
+Exactly three retries no longer qualify. The second loop reaches `nullopt`. Only the printing code chooses `-1` for that state; callers of `first` can still distinguish an absent id from an actual id of −1.
+How much work? │ Each search stops at the first match and tests every job on a miss. For repeated queries, storing an index can save scans, but every change to a flag or retry count can make the index stale.
+@@ 10a │ Report the caller’s line │ source_location │ 107
+#include <print>
+#include <source_location>
+
+using Site = std::source_location;
+
+void trace(Site s = Site::current()) {
+    std::println("{}:{}", s.file_name(),
+                 s.line());
+}
+
+#line 40 "cache.cpp"
+void load(Site from = Site::current()) {
+    trace(from);
+    trace();
+}
+
+#line 80 "app.cpp"
+int main() { load(); }
+==
+app.cpp:80\ncache.cpp:42
+Both messages come from inside `load`, yet only one points there. A default argument can record the place that called the function. A wrapper can either pass that information along or start a new record.
+Where was the argument omitted?
+The `#line` directives set the presumed line number and filename for the following source. They make this single file behave like excerpts from two files, even if you paste extra lines above them. The output shown is GCC’s.
+void load(Site from = Site::current()) │ The call in `main` supplies no argument. In this default argument, `current()` captures the call site, line 80 of `app.cpp`. The declaration at line 40 is not the location being reported.
+trace(from); │ An explicit argument carries that captured location through the wrapper. The default argument of `trace` is unused. `file_name()` and `line()` read the stored information; neither inspects the runtime call stack.
+trace(); │ This call omits the argument again. Count from the directive: the definition of `load` begins at 40, the first call occupies 41, and this call occupies 42. The location now describes `cache.cpp`.
+Older logging macros often insert `__FILE__` and `__LINE__` at the expansion site. A function using `source_location` can keep that useful caller information without making the whole logging interface a macro.
+trace(); │ trace(from); │ app.cpp:80\napp.cpp:80
+Both calls now forward the same record. In a stack of wrappers, a single layer that forgets to forward it can replace the location you wanted with an internal implementation line.
+What belongs in a test? │ A toolchain can choose how to spell paths and function names. Avoid parsing `function_name()` as a portable signature. Here the directives give the two files predictable names.
+@@ 10b │ Read a length-prefixed frame │ span / length │ 84 │ 23 Span bounds │ 110 Byte order
+#include <cstdint>
+#include <expected>
+#include <print>
+#include <span>
+#include <string_view>
+
+using Byte = std::uint8_t;
+using Bytes = std::span<const Byte>;
+using Frame = std::expected<
+    Bytes, std::string_view>;
+
+Frame payload(Bytes b) {
+    if (b.size() < 2)
+        return std::unexpected("header");
+    unsigned n = (unsigned{b[0]} << 8)
+               | b[1];
+    auto rest = b.subspan(2);
+    if (n > rest.size())
+        return std::unexpected("body");
+    return rest.first(n);
+}
+
+int main() {
+    Byte data[]{0, 2, 65, 66, 67};
+    auto r = payload(data);
+    if (r) std::println("{}", r->size());
+    else std::println("{}", r.error());
+}
+==
+2
+The first two bytes give the length of the following payload, high byte first. The input has room for three more bytes, but the frame claims only two. The result views bytes 65 and 66. Byte 67 stays outside it.
+Prove each bound before use
+There are two separate questions: can we read the length, and can we trust it as a count? The first check protects the decoder itself. The second protects callers using the returned slice.
+if (b.size() < 2) │ A zero- or one-byte input produces the error `header`. Past this point both indexed reads and the offset in `subspan(2)` are valid. A span carries a size, but its C++23 subscript doesn’t enforce it for you.
+(unsigned{b[0]} << 8)\n    | b[1] │ The shift gives the first octet a weight of 256. OR supplies the low eight bits. This computes `0 × 256 + 2` on either host byte order. No aligned integer load or pointer cast is needed.
+return rest.first(n); │ `rest` excludes the header. Comparing `n` with its size avoids computing a possibly overflowing end position in more general decoders. Only a count that fits reaches `first`, which returns another view without copying the bytes.
+A length of zero succeeds with an empty span. A missing header fails. Checking `r` asks which state the `expected` holds; checking `r->empty()` would ask a different question and requires success first.
+0, 2, 65, 66, 67 │ 1, 2, 65, 66, 67 │ body
+The new high byte changes the requested length to 258. Three bytes remain, so the decoder returns the error `body` before attempting to form an oversized view.
+Who owns the packet? │ `data` in `main` outlives `r`. Wrapping a view in `expected` doesn’t extend the buffer’s lifetime. Copy the payload or retain its owner before handing it to deferred work.
+@@ 11a │ What counts as “once”? │ call_once │ 106
+#include <mutex>
+#include <print>
+
+int main() {
+    std::once_flag flag;
+    int attempts{};
+    int port{};
+    auto init = [&](int n) {
+        ++attempts;
+        if (n == 0) return false;
+        port = n;
+        return true;
+    };
+
+    std::call_once(flag, init, 0);
+    std::call_once(flag, init, 443);
+    std::println("{} {}", attempts, port);
+}
+==
+1 0
+The first port is invalid. The fallback is valid, yet it never gets tried. The initializer reports failure to a caller that ignores its return value. The counter tells us how often the lambda actually ran.
+Which result does the flag see?
+`call_once` uses a shared flag to coordinate initialization. It records whether a call returned normally, not whether the application liked the answer. These two calls run in one thread so their order is predictable.
+std::call_once(flag, init, 0); │ The flag starts unset. This call invokes `init(0)` and increments `attempts`. The final argument is passed to the callable. It is not a key that selects a separate flag for each port.
+if (n == 0) return false; │ The lambda returns without writing `port`. Returning `false` is still a normal return. `call_once` discards the boolean, marks the operation complete and returns `void`.
+std::call_once(flag, init, 443); │ The second call uses the same flag. It skips the lambda, so the value 443 never reaches `port`. Even passing a different callable here would not reopen the flag.
+With concurrent callers, completion of the successful invocation synchronizes with the returns of passive calls on that flag. They can read the initialized state afterward. The flag doesn’t protect later writes, or decide which caller’s arguments should win a race.
+flag, init, 0 │ flag, init, 80 │ 1 80
+The first call stores 80 and returns true. Exactly one invocation still ran. If zero means “try the fallback”, choose the fallback inside the initializer before it returns.
+What permits a retry? │ If the callable throws, the standard requires the exception to reach its caller and leaves the flag available for another attempt. Earlier side effects aren’t rolled back. For a single local object, compare block-static initialization.
+@@ 11b │ Drain a queue on shutdown │ wait / close │ 122 │ 121 Wait predicates │ 118 Joining
+#include <condition_variable>
+#include <mutex>
+#include <print>
+#include <queue>
+#include <thread>
+
+int main() {
+    std::mutex m;
+    std::condition_variable cv;
+    std::queue<int> jobs, batch;
+    batch.push(3);
+    batch.push(5);
+    bool closed{};
+    int total{};
+    std::jthread worker{[&] {
+        std::unique_lock lock{m};
+        for (;;) {
+            cv.wait(lock, [&] {
+                return closed
+                    || !jobs.empty();
+            });
+            if (jobs.empty()) break;
+            int n = jobs.front();
+            jobs.pop();
+            lock.unlock();
+            total += n;
+            lock.lock();
+        }
+    }};
+    {
+        std::lock_guard lock{m};
+        jobs.swap(batch);
+        closed = true;
+    }
+    cv.notify_one();
+    worker.join();
+    std::println("{}", total);
+}
+==
+8
+Closing the queue means there will be no more arrivals. It says nothing about work already accepted. The worker needs one rule for waking up and a different rule for leaving the loop.
+Which states permit progress?
+The producer builds a batch before launching the worker, so a failed allocation can’t leave a thread waiting forever. It swaps the batch into an empty queue and closes it under one lock. The worker cannot observe the producer halfway through those updates.
+return closed\n    || !jobs.empty(); │ With the mutex held, check for work or closure. If neither is true, `wait` releases the lock while blocking and reacquires it before rechecking. Even if the notification came first, the state still makes the predicate true.
+if (jobs.empty()) break; │ The predicate is true and the lock is held. An empty queue now implies closure. Otherwise copy the front value and pop it. The first two passes take 3 and 5. Only the third finds the closed queue empty.
+worker.join(); │ Only the worker updates `total`, so it can do that outside the queue lock. Joining waits for completion and orders those writes before the read in `main`. The producer has already released the mutex the worker needs to finish.
+Unlocking around the work lets a producer use the queue while a job runs. The local integer remains valid after `pop`. Keeping a reference to `front()` instead would leave the worker using an erased element.
+if (jobs.empty()) break; │ if (closed) break; │ 0
+The worker now quits before taking either job. This is deterministic: the same lock protects the swap and the close, so every successful wait sees `closed` set. No scheduling delay can rescue the lost batch.
+Choosing a shutdown policy. │ A stop request can mean cancel pending work; a closed queue can mean drain it first. Decide which rule wins if both occur. Here the queue state alone controls shutdown.
+@@ 12a │ Move a prefix out of a batch │ as_rvalue │ 18
+#include <memory>
+#include <print>
+#include <ranges>
+#include <vector>
+
+int main() {
+    using Item = std::unique_ptr<int>;
+    std::vector<Item> batch;
+    for (int n = 4; n <= 6; ++n)
+        batch.push_back(
+            std::make_unique<int>(n));
+
+    auto send = batch
+        | std::views::take(2)
+        | std::views::as_rvalue;
+    std::println("{}", *batch[0]);
+    auto out = std::ranges::to<
+        std::vector<Item>>(send);
+    for (const auto& p : batch)
+        std::print("{} ", p ? *p : 0);
+    std::println("| {}", out.size());
+}
+==
+4\n0 0 6 | 2
+The first print still sees a live owner. Building a pipeline has transferred nothing. After collecting the view, the original vector still has three slots, but the first two handles are empty. The destination owns those two integers.
+Locate the consuming operation
+The input vector owns handles and each handle owns an integer. Moving a handle transfers responsibility for deletion. It doesn’t relocate the integer or erase the vector element that held the handle.
+batch | std::views::take(2) │ Limit traversal to at most two elements. The view borrows the lvalue vector. Constructing it neither copies the handles nor removes the selected prefix.
+std::views::as_rvalue │ For these elements, dereferencing the adapted iterator produces an `Item&&` result. That allows a consumer to move from the slot. The adaptor itself doesn’t perform a move construction, so the first print can still dereference the handle to 4.
+std::ranges::to<\n    std::vector<Item>>(send) │ The destination constructs its elements from those rvalues. Each `unique_ptr` move transfers the pointer and leaves the source null. The final loop prints a zero for each null slot and 6 for the untouched third owner.
+The new vector needs storage for its handles. The existing integers need no new allocations. Traversing `send` again would now encounter empty handles, even though the view still has the same length.
+std::views::take(2) │ std::views::take(1) │ 4\n0 5 6 | 1
+Only the first handle moves. The second still owns 5, and the output vector contains one element. Changing the prefix length doesn’t affect the print before collection.
+Moved-from states. │ The null result is a guarantee of moving these unique pointers. A moved-from string, for example, is valid but need not be empty. Don’t generalize the zero markers to other element types.
+@@ 12b │ Sort indices, not rows │ index sort │ 134 │ 73 Stable sort │ 50 Vector size
+#include <algorithm>
+#include <functional>
+#include <iterator>
+#include <numeric>
+#include <print>
+#include <string>
+#include <vector>
+
+struct Row { std::string name; int pts; };
+
+int main() {
+    Row rows[]{{"Ada", 4}, {"Ben", 7},
+               {"Cal", 7}};
+    std::vector<int> order(
+        std::size(rows));
+    std::iota(order.begin(), order.end(),
+              0);
+    auto score = [&](int i) {
+        return rows[i].pts;
+    };
+    std::ranges::stable_sort(
+        order, std::greater{}, score);
+
+    for (int i : order)
+        std::print("{} ", rows[i].name);
+    std::println("| {}", rows[0].name);
+}
+==
+Ben Cal Ada | Ada
+The leaderboard needs the highest score first. Another reader needs the rows in arrival order. Both can use the same records: sort a separate list of positions and use it only when traversing by score.
+Sort the route through the rows
+Draw two lines. The upper line always reads `Ada Ben Cal`. The lower line starts as `0 1 2`. The algorithm can rearrange only the lower line, because that’s the range passed to it.
+std::iota(order.begin(), order.end(),\n    0); │ The vector’s size constructor created three writable elements. `iota` assigns successive integers starting at zero. Calling `reserve` on an empty vector instead would leave `begin()` equal to `end()` and give `iota` nothing to write.
+return rows[i].pts; │ Each element being compared is an index. The projection turns 0 into 4 and both 1 and 2 into 7. The lambda borrows the array for the duration of the sort. It never copies a name.
+order, std::greater{}, score │ Compare projected scores in descending order. Stability preserves the input order of equal scores, so 1 stays ahead of 2. The sorted positions are `1 2 0`. The last print bypasses the index and still finds Ada first.
+An index costs one entry per row, and a stable sort can need temporary storage too. Moving small indices can be cheaper than moving large records, but indirect reads can hurt locality. For a large table choose an index type that can represent every position.
+std::greater{} │ std::less{} │ Ada Ben Cal | Ada
+The smaller score comes first. The tied rows still appear as Ben then Cal. Reversing the entire descending sequence instead would have put Cal before Ben, breaking the arrival-order rule.
+When does the ranking expire? │ Editing a score can leave every position valid but the ranking wrong. Inserting or erasing rows can change which record an index names. Rebuild the order when those assumptions change.

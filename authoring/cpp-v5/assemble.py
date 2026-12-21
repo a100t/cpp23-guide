@@ -17,11 +17,12 @@ def relocate(s):
 def flat(s):return ' '.join(s.split())
 def text(s):
     return '['+re.sub(r'@(\d+[ab]?)',lambda m:'#ref('+str(page(m[1]))+')',s)+']'
-v4src=Path('cpp23-v4.typ').read_text()
+v4src=Path('cpp23-v4.typ').read_text(encoding='utf-8')
 head,tail=v4src.split('// Essential vocabulary',1)
 original,back=tail.split('#set page(height:height)',1)
 head=head.replace('v4.typ','v5.typ').replace('Fourth edition','Fifth edition').replace('EDITION  04','EDITION  05').replace('135 complete programs, with annotated excerpts and tested edits under each one.', '159 runnable C++23 programs with annotated excerpts, 12 case studies and 32 diagnostic repairs.').replace('135 programs','159 programs')
 head=head.replace('// In a result,','// Optional repair: index term, diagnostic extract, replace this text in the broken variant, replacement, output, explanation.\n// In a result,')
+head=head.replace('("Ubuntu Sans", "Ubuntu", "Noto Sans")','"Ubuntu Sans"').replace('("Ubuntu Mono", "Liberation Mono")','"Ubuntu Mono"')
 head=head.replace('#let count = 153','#let count = 186').replace('6 + 11 *','6 + 13 *').replace('(p - 6) / 11','(p - 6) / 13').replace('138 + calc.floor((c - 1) / 2)','161 + c').replace('p > 137 {138}','p > 161 {162}')
 head=head.replace('(53pt,54pt,57pt,1fr,auto)','(47pt,44pt,49pt,42pt,1fr,auto)').replace('target(144,[Syntax]), target(153,[Build])','target(177,[Syntax]), target(174,[Fixes]), target(186,[Build])')
 head=head.replace('range(1,12)','range(1,14)').replace('h(1.8pt)','h(1.38pt)').replace('pad(pos)+" / 11"','pad(pos)+" / 13"')
@@ -39,7 +40,7 @@ head=head.replace('  #artwork()\n  #v(1fr)','''  #artwork()
     ]))))
   #v(13pt)''')
 head=head.replace('#let experiment(old,new,result,answer,i) = {','#let experiment(old,new,result,answer,i,fix) = {')
-head=head[:head.index('  if result == "!"')] + (root/'repair.typ').read_text()+'\n'+head[head.index('#let lesson('):]
+head=head[:head.index('  if result == "!"')] + (root/'repair.typ').read_text(encoding='utf-8')+'\n'+head[head.index('#let lesson('):]
 head=head.replace('answer, tag, note) = {','answer, tag, note, repair: none, revisit: none) = {')
 head=head.replace('metadata((page: p, name: name, term: term, rel: rel))','metadata((page:p, name:name, term:term, rel:rel, fix:if repair!=none {repair.first()}, case:revisit))')
 head=head.replace('  grid(columns:(1fr,auto),align:horizon,\n    text(size:17pt','  [#block(width:100%,above:0pt,below:0pt,grid(columns:(1fr,auto),align:horizon,\n    text(size:17pt').replace('size:11.9pt)))\n  v(9pt)\n  experiment(old,new,result,answer,i)','size:11.9pt))))#label("edit-"+str(p))]\n  v(9pt)\n  experiment(old,new,result,answer,i,repair)')
@@ -57,7 +58,6 @@ head=head.replace('  let name = go(topics(c), [#flag(col)#h(5pt)#caps(pad(c)+"  
   } else {
     go(topics(c), [#flag(col)#h(5pt)#caps(pad(c)+"   "+chapters.at(c - 1), col: col)])
   }''')
-head=head.replace('  output(value, i)','  output(value, i)')
 items={};tests=[];raw={}
 def record(id,code,ans,other,expect):
     p=page(id)
@@ -83,9 +83,10 @@ for x in re.split(r'^#lesson\(',original,flags=re.M)[1:]:
     items[p]=f'#lesson({p}, {m[2]}, {m[3]}, {page(m[4])},\n'+relocate(body)
 assert len(items)==135
 for f in sorted(root.glob('new*.txt')):
-    for entry in f.read_text().strip().split('\n@@ '):
+    for entry in f.read_text(encoding='utf-8').strip().split('\n@@ '):
         title,rest=entry.removeprefix('@@ ').split('\n',1)
         id,name,term,rel,*returnlinks=title.split(' │ ')
+        assert re.fullmatch(r'([1-9]|1[0-2])[ab]',id),id
         code,tail=rest.split('\n==\n')
         expect,body,why,intro,a,b,c,observation,edit,explanation,note=tail.splitlines()
         ans=expect.replace('\\n','\n')
@@ -110,6 +111,7 @@ for f in sorted(root.glob('new*.txt')):
         if returnlinks:
             assert id.endswith('b') and len(returnlinks)==2
             pairs=[t.split(' ',1) for t in returnlinks]
+            assert len({page(dest) for dest,_ in pairs if 3<=page(dest)<p})==2,id
             revisit=',\n  revisit: ('+', '.join('('+str(page(dest))+', '+q(t)+')' for dest,t in pairs)+')'
         else:assert id.endswith('a')
         items[p]=f'''#lesson({p}, {q(name)}, {q(term)}, {page(rel)},
@@ -125,30 +127,54 @@ for f in sorted(root.glob('new*.txt')):
   {q(old)}, {q(new)}, {result(wanted)},
   {text(explanation)},
   {q(tag)}, {text(note)}{revisit})'''
-if '--check' in sys.argv:
+if final:
+    assert set(items)==set(range(3,162)) and len(tests)==318
+if '--check' in sys.argv or final:
     run(tests)
-    sys.exit()
-if final:assert len(items)==159
+    if not final:sys.exit()
 data=[]
 for p in range(3,162):
     if p==3:data.append('// Essential vocabulary')
     if p>=6 and (p-6)%13==0:data.append(f'// Chapter {(p-6)//13+1:02d}')
     data.append(items.get(p,f'#pagebreak(weak:true)\n#metadata((page:{p},name:"Draft",term:"Draft",fix:none,case:none))\nDraft'))
 back='#set page(height:height)'+back
-back=back[:back.index('#let idx-row')] + (root/'index.typ').read_text()+'\n'+back[back.index('// Quick references.'):]
+back=back[:back.index('#let idx-row')] + (root/'index.typ').read_text(encoding='utf-8')+'\n'+back[back.index('// Quick references.'):]
 back=relocate(back)
 back=back.replace('"),144,p)','"),177,p)')
 back=re.sub(r'\], (\d+)\),',lambda m:'], '+str(page(m[1]))+'),',back)
-back=back.replace('The next page shows how that affects overload ordering.', 'The next page shows how that affects overload ordering.')
-back=back.replace('On #ref(94), try','On #ref(94), try')
+# Insert new destinations only after remapping the old page numbers.
+def revise(before,after):
+    global back
+    assert back.count(before)==1,before
+    back=back.replace(before,after)
+
+revise('split:106pt, gap:5.45pt','split:106pt, gap:4.6pt')
+revise('  ([`auto [a,b]`]',f'''  ([`g[r, c]`], [Two subscript arguments], {page('3a')}),
+  ([`x ? a : b`], [Can select an lvalue], {page('1b')}),
+  ([`auto [a,b]`]''')
+revise('split:141pt, gap:5.8pt','split:141pt, gap:4.9pt')
+revise('  ([`this auto const&`]',f'''  ([`grid[row, col]`], [Multi-index access], {page('3a')}),
+  ([`string_view{{range}}`], [Borrow a field], {page('7a')}),
+  ([`this auto const&`]''')
+revise('  ([`views::zip`]',f'''  ([`views::as_rvalue`], [Expose rvalues], {page('12a')}),
+  ([`views::zip`]''')
+revise('Often clearer with a lambda.], 81)',f"Often clearer with a lambda.], {page('6a')})")
+revise('`invoke`, `ref`, `less`, `function`','`invoke`, `ref`, `bind`, `less`, `function`')
+revise('Save a lesson’s code as `main.cpp`. Checks used GCC 14.2 with matching libstdc++ on Linux. #ref(6) prints `3` and `4` on separate lines.',
+       'Save the program on #ref(6) as `main.cpp`. With GCC 14.2 and libstdc++ it prints `3` then `4`.')
+revise('`cxx_std_23` requests at least C++23. `PRIVATE` applies to the target, `PUBLIC` also to consumers, `INTERFACE` only to consumers. Missing `<print>`? Check library support too.',
+       '`cxx_std_23` requests at least C++23. For `<print>` on MinGW GCC 14, append #box[`-lstdc++exp`] to the `g++` command or add `stdc++exp` after `Threads::Threads` in CMake.')
 source=head+'\n\n'.join(data)+'\n\n'+back
 if not final:source=source.replace('#let strict = true','#let strict = false')
 file=Path('cpp23-v5.typ') if final else root/'draft.typ'
-file.write_text(source)
-(root/'lessons.json').write_text(json.dumps(raw))
-compile=sp.run(['typst','compile',file],capture_output=True,text=True)
-if compile.stderr:print(compile.stderr[:2200])
+file.write_text(source,encoding='utf-8',newline='\n')
+(root/'lessons.json').write_text(json.dumps(raw),encoding='utf-8')
+compile=sp.run(['typst','compile','--diagnostic-format','short',file],capture_output=True,encoding='utf-8')
+if compile.stderr:print(compile.stderr)
 compile.check_returncode()
 doc=pdf.open(file.with_suffix('.pdf'))
 print(len(doc),'pages,',len(items),'listings,',len(fixes),'repairs,',len(doc.get_toc()),'bookmarks')
-print([(p.number+1,pg.get_text().splitlines()[0][:26]) for p in doc if (pg:=p).number in (0,1,2,5,16,20,45,161,172,173,174,175,176,185)])
+if final:
+    from examples import write_archive
+    assert len(doc)==186 and len(doc.get_toc())==198
+    write_archive(raw,fixes,doc.get_toc())
