@@ -1,0 +1,97 @@
+@@ 45 │ Observe without keeping alive │ memory,functional │ 30
+Make a deferred operation that returns the current counter or −1 if its owner is gone. Storing the operation must not prolong the counter’s lifetime.
+using Owner = std::shared_ptr<int>;
+std::function<int()> watch(Owner p) {
+«    return [w = std::weak_ptr{p}] {
+        if (auto live = w.lock())
+            return *live;
+        return -1;
+    };»
+}
+int fire(int start, bool close) {
+    auto p = std::make_shared<int>(start);
+    auto read = watch(p);
+    ++*p;
+    if (close) p.reset();
+    return read();
+}
+==
+fire(7, true) │ -1 │ 8
+fire(7, false) │ 8 │ 8
+fire(0, true) │ -1 │ 1
+fire(20, false) │ 21 │ 21
+[w = std::weak_ptr{p}] │ [w = std::weak_ptr{p}, p]
+Capture a weak handle by value. `lock` tests liveness and acquires ownership in one operation. Its temporary strong handle protects the read during the call. The function never saves the address of the local parameter.
+Adding a strong capture keeps the same ownership group alive even after reset. The weak lock now succeeds. This is how storing a callback on its own target can create an ownership cycle.
+@@ 46 │ Release on a failed operation │ stdexcept │ 15
+Count live reservations. One scope adds one reservation. Restore the incoming count on normal exit and after a caught exception.
+struct Slot {
+    int& live;
+    explicit Slot(int& n) : live(n) {
+        ++live;
+    }
+    Slot(const Slot&) = delete;
+«    ~Slot() { --live; }»
+};
+int run(int live, bool fail) {
+    try {
+        Slot held{live};
+        if (fail)
+            throw std::runtime_error(
+                "io");
+    } catch (const std::runtime_error&) {
+        return live;
+    }
+    return live;
+}
+==
+run(0, true) │ 0 │ 1
+run(0, false) │ 0 │ 1
+run(3, true) │ 3 │ 4
+run(9, false) │ 9 │ 10
+~Slot() { --live; } │ ~Slot() = default;
+The local is fully constructed before the throw. Unwinding destroys it before entering the handler. On the ordinary path it dies at the end of the try block. A single destructor covers both paths.
+A defaulted destructor destroys members and bases but knows nothing about this external count. Each test should preserve any earlier reservations. Prefer an existing RAII owner when it already models the resource.
+@@ 47 │ Keep one synchronization point │ thread,mutex │ 10
+Two workers contribute small amounts to one shared integer. Serialize the updates and return the combined result after both finish.
+int collect(int a, int b) {
+    int total{};
+    std::mutex gate;
+«    auto add = [&](int n) {
+        std::lock_guard lock{gate};
+        total += n;
+    };
+    {
+        std::jthread left{add, a};
+        std::jthread right{add, b};
+    }»
+    return total;
+}
+==
+collect(3, 7) │ 10 │ 0
+collect(0, 0) │ 0 │ 0
+collect(-4, 9) │ 5 │ 0
+collect(5, -5) │ 0 │ 0
+auto add = [&](int n) │ auto add = [=, &gate](int n) mutable
+The mutex protects each complete read–modify–write. The worker objects leave scope before the return expression reads total. Joining waits for completion but cannot substitute for synchronization between the writers.
+With mutable value captures, each worker updates its own integer. The lock still works, but the caller’s result stays zero. This is a defined, deterministic error. Removing the lock from the shared version would instead permit a data race.
+@@ 48 │ Allocate ticket numbers │ atomic │ 35
+An atomic counter holds the next available ticket. Return the old value on each claim. The caller makes two claims and prints the second.
+using Counter = std::atomic<unsigned>;
+unsigned claim(Counter& next) {
+«    return next.fetch_add(
+        1, std::memory_order_relaxed);»
+}
+unsigned second(unsigned start) {
+    Counter next{start};
+    claim(next);
+    return claim(next);
+}
+==
+second(7) │ 8 │ 9
+second(0) │ 1 │ 2
+second(10) │ 11 │ 12
+second(99) │ 100 │ 101
+1, std::memory_order_relaxed); │ 1, std::memory_order_relaxed) + 1;
+`fetch_add` is one atomic read–modify–write and returns the old value. Relaxed ordering is sufficient for this counter alone. Use a shared counter across callers and account for wraparound in a long-lived allocator.
+Adding one to the returned value switches to the new count. A load followed by a separate store would be worse: concurrent callers could both get the same ticket. This counter does not publish any other data.

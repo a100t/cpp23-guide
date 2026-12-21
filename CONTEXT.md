@@ -1,11 +1,22 @@
 # C++23 guide — continuation checkpoint
 
-**V13 is the modern idioms edition.** The reader knows programming and wants to write modern idiomatic C++ fluently. Lead with working syntax, then explain the choice and its effect briefly. Avoid setup tutorials and project design. Keep prior editions intact.
+**V14 is the latest edition.** The reader knows programming and wants to write modern idiomatic C++ fluently. Lead with working syntax, then explain the choice and its effect briefly. Avoid setup tutorials and project design. Keep prior editions intact.
 
 ```sh
 git clone https://github.com/a100t/cpp23-guide.git
 cd cpp23-guide
 ```
+
+### V14 authoring · apply the rules
+
+The first 44 pages preserve v13’s topics, tested examples and decision tables. The exercise index is p. 45, with 12 problems on pp. 46–57. `authoring/cpp-v14/0*.txt` uses `«…»` for missing bodies and four input/target/edited-result triples. The PDF, standalone HTML and ZIP all use these records. The downloadable `work.cpp` files intentionally require replacing the `#error` marker. Each `answer.cpp` contains its own four executable checks.
+
+```sh
+python authoring/cpp-v14/release.py --final
+python authoring/cpp-v14/verify.py
+```
+
+The Windows GCC 14.2 run covered 96 complete program variants, all four cases against both versions of each exercise and 12 answer harnesses. `verify.py` also checks downloaded bytes, answer reveals, the 180 syntax prompts, all 48 task decisions and PDF page bounds.
 
 ### V13 authoring · tested contrasts
 

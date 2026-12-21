@@ -1,0 +1,72 @@
+@@ 41 │ Count duplicate keys │ algorithm,vector,cstddef │ 9
+Given sorted ids, count all occurrences of the key. Avoid scanning the full vector.
+using Ids = std::vector<int>;
+std::size_t count(const Ids& ids, int k) {
+«    auto run =
+        std::ranges::equal_range(ids, k);
+    return run.size();»
+}
+==
+count({2, 5, 5, 9}, 5) │ 2 │ 3
+count({2, 5, 5}, 5) │ 2 │ 2
+count({2, 5}, 8) │ 0 │ 0
+count({2, 5}, 4) │ 0 │ 1
+return run.size(); │ return ids.end() - run.begin();
+Equal keys form a contiguous run under the ordering used for sorting. `equal_range` locates both ends in logarithmically many comparisons. For vector iterators, measuring the returned interval is constant time.
+Subtracting the lower bound from the container’s end counts every larger id too. Even a missing key can appear to have matches if its insertion point is inside the table.
+@@ 42 │ Count distinct values │ algorithm,cstddef,vector │ 27
+Count the different ids in an unsorted batch. Preserve the caller’s vector. The local copy may be reordered.
+std::size_t distinct(std::vector<int> v) {
+«    std::ranges::sort(v);
+    auto tail = std::ranges::unique(v);
+    v.erase(tail.begin(), tail.end());
+    return v.size();»
+}
+==
+distinct({7, 2, 7, 9}) │ 3 │ 4
+distinct({2, 2, 7}) │ 2 │ 2
+distinct({}) │ 0 │ 0
+distinct({9, 3, 9, 3}) │ 2 │ 4
+std::ranges::sort(v); │ ~
+Sort to bring equivalent elements together. `unique` compacts adjacent runs and returns the unused tail. `erase` changes the vector’s size. Passing by value lets the function rearrange its own copy.
+Without sorting, only consecutive repeats collapse. The second input still passes. If only the count is needed, the logical end also gives the answer without erasing the tail.
+@@ 43 │ Refuse a short range │ span,ranges,optional,array │ 28
+Compute the sum of pairwise products for small integers. Reject different lengths. Two empty ranges produce a successful zero.
+using Part = std::span<const int>;
+using Pair = std::array<int, 2>;
+std::optional<int> dot(Part a, Part b) {
+«    if (a.size() != b.size()) return {};
+    int sum{};
+    for (auto [x, y] :
+         std::views::zip(a, b))
+        sum += x * y;
+    return sum;»
+}
+int score(Part a, Part b) {
+    return dot(a,b).value_or(-1);
+}
+==
+score(Pair{2,3}, std::array{5}) │ -1 │ 10
+score(std::array{2}, std::array{4}) │ 8 │ 8
+score({}, {}) │ 0 │ 0
+score({}, std::array{7}) │ -1 │ 0
+if (a.size() != b.size()) return {}; │ ~
+The two input spans borrow their arrays for the call. Zip stops at the shorter input. Equal lengths are an application requirement, so check them before traversal. The display helper uses −1 only for these nonnegative test results.
+The shortened program silently computes a prefix. A legitimate zero and an absent result remain distinct in the optional. In general, a dot product may itself equal −1, so keep the optional in an API.
+@@ 44 │ Preserve fractional sums │ numeric,initializer_list │ 35
+Sum a sequence of fractional amounts. Return zero for empty input. Preserve fractions at every intermediate addition.
+using Values =
+    std::initializer_list<double>;
+double sum(Values amounts) {
+«    return std::accumulate(
+        amounts.begin(), amounts.end(),
+        0.0);»
+}
+==
+sum({0.5, 1.5, 2.0}) │ 4 │ 3
+sum({1.0, 2.0}) │ 3 │ 3
+sum({0.25, 0.75}) │ 1 │ 0
+sum({}) │ 0 │ 0
+0.0); │ 0);
+`accumulate` uses the seed’s type for its running total. The double seed retains the halves. The return type of the surrounding function does not participate in deduction for the call.
+With an integer seed, each addition is converted back to int. The running totals are 0, 1 and 3. The final conversion to double cannot restore discarded fractions.

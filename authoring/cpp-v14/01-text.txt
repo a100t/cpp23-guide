@@ -1,0 +1,66 @@
+@@ 37 │ Strip one prefix │ string_view │ 29
+Return the part after a leading `id=`. Leave any other input alone. Strip at most once. Borrow the caller’s text.
+using Text = std::string_view;
+Text strip(Text token) {
+«    constexpr Text prefix{"id="};
+    if (token.starts_with(prefix))
+        token.remove_prefix(
+            prefix.size());
+    return token;»
+}
+==
+strip("grid=7") │ grid=7 │ d=7
+strip("id=7") │ 7 │ 7
+strip("id=id=4") │ id=4 │ id=4
+strip("x") │ x │ x
+starts_with │ contains
+Choose the test that establishes the location you are about to remove. Passing the view by value gives the function a private cursor. Removing the prefix moves that cursor, leaving the original characters untouched.
+`contains` finds `id=` inside `grid=7`. The removal still starts at offset zero, so it drops `gri`. A test using only valid prefixes cannot tell the predicates apart.
+@@ 38 │ Reject a partial number │ charconv,cstdint,string_view,system_error │ 32
+Accept a nonempty, unsigned decimal token in the range 0 through 65535. No signs, spaces or suffixes.
+bool valid(std::string_view text) {
+«    if (text.empty()) return false;
+    std::uint16_t n{};
+    auto end = text.data() + text.size();
+    auto [p, ec] = std::from_chars(
+        text.data(), end, n);
+    return ec == std::errc{} && p == end;»
+}
+==
+valid("65536") │ false │ true
+valid("65535") │ true │ true
+valid("12ms") │ false │ false
+valid("-1") │ false │ false
+ec == std::errc{} && p == end │ p == end
+Here the destination type enforces the upper bound. A conversion can recognize every digit without being able to store the number. Check the status even if the pointer reached the end.
+The shorter test rejects trailing junk but accepts overflow. Conversely, testing only the status would accept the prefix of `12ms`. Each condition catches a different mistake.
+@@ 39 │ Measure a bounded write │ format,cstddef │ 36
+Write as much of a decimal id as fits in four characters. Return the length needed for the full representation, even if it was truncated.
+std::size_t needed(unsigned id) {
+«    char buf[4];
+    auto r = std::format_to_n(
+        buf, 4, "{}", id);
+    return r.size;»
+}
+==
+needed(12345) │ 5 │ 4
+needed(9999) │ 4 │ 4
+needed(42) │ 2 │ 2
+needed(0) │ 1 │ 1
+return r.size; │ return r.out - buf;
+`size` reports the length the unbounded formatting operation would have produced. `out` points just past the characters actually written. Neither result implies a zero terminator.
+The difference of the two pointers measures the stored prefix. On an exact fit the two quantities agree. Test one character beyond capacity before using this result to size a retry.
+@@ 40 │ Remove only the final extension │ filesystem,string │ 29
+Return just the filename without its final extension. Preserve earlier dots and a leading dot on a file such as `.env`.
+namespace fs = std::filesystem;
+std::string base(const fs::path& path) {
+«    return path.stem().string();»
+}
+==
+base("logs/a.tar.gz") │ a.tar │ a.tar.gz
+base(".env") │ .env │ .env
+base("v1.2/Makefile") │ Makefile │ Makefile
+base("src/app.cpp") │ app │ app.cpp
+path.stem() │ path.filename()
+Use a path operation for a path rule. The stem considers the last component, so dots in a directory name are irrelevant. This is lexical: the file need not exist.
+`filename` also drops the directories but keeps the last extension. For a path that should retain its directory, copy the path and use `replace_extension()` instead.
