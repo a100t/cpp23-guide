@@ -1,0 +1,11 @@
+.experiment{margin-top:25px;padding:16px 19px;border:1px solid var(--line);border-radius:15px;background:var(--surface)}
+.experiment h2{font-size:19px;background:none;padding:0 0 10px}.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.experiment .listing{margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere;padding:12px 13px;font-size:clamp(12px,1.29vw,15px)}
+.experiment details{margin-top:6px}.experiment summary{font-size:16px}.experiment p{max-width:77ch;margin:12px 0}.experiment p code{color:var(--tone);overflow-wrap:anywhere}
+.experiment .download{display:inline-block;color:var(--tone);background:var(--bg)}
+@media(max-width:860px){.compare{grid-template-columns:100%}.experiment{padding:13px}.experiment .listing{font-size:clamp(11px,3.38vw,15px);padding:12px 9px}.experiment p{font-size:15px}}
+#topics:has(.area:target){display:block}.area{scroll-margin-top:100px;padding-bottom:30px}
+.area>h2{font-size:clamp(22px,2.25vw,29px);color:var(--ink);background:none;padding:6px 0 13px}
+.quick-index a{display:block;border-radius:9px;background:var(--bg);color:var(--tone);font-size:14px;padding:10px 14px;font-weight:720}
+.quick-index a:hover{outline:1px solid var(--tone)}.exercise td{white-space:pre-wrap}
+@media(max-width:630px){.quick-index{display:grid;grid-template-columns:1fr 1fr;gap:6px}.quick-index a{font-size:12.5px;padding:10px 7px;text-align:center}.area .jump code{white-space:normal;overflow-wrap:anywhere}}

@@ -1,0 +1,11 @@
+@@ Text and collections │ Fields & ranking
+85 │ Distinguish empty from missing │ auto pos = s.find('='); │ Compare with npos before adding one. A final delimiter leaves a valid empty suffix.
+86 │ Trim without allocating │ s.substr(first, last - first + 1) │ For string_view, this borrows. Find the first and last nonblank positions and handle all-blank input first.
+87 │ Delete a suffix in place │ s.erase(pos); │ On a string, this keeps the prefix. Use a valid position or skip the call on a failed search.
+88 │ Join ranges of characters │ fields | std::views::join_with(',') │ Lazy. Use ranges::to<std::string> to own the result. Empty fields still contribute boundaries.
+89 │ Check for leftover input │ if (in >> extra) return std::nullopt; │ A char extracted this way skips leading whitespace by default. Use get to include whitespace in the check.
+90 │ Chain optional results │ input.and_then(parse).transform(label) │ Parse returns another optional. Label returns a plain value. Both callbacks are skipped on absence.
+91 │ Update stored map values │ for (auto& [key, value] : counts) │ The mapped value is writable. The key is const. Plain auto would copy each pair.
+92 │ Probe a string map with a view │ std::map<std::string, int, std::less<>> │ Transparent ordering permits a string_view lookup. Pass the view itself to keep the length.
+93 │ Locate extreme values │ auto [lo, hi] = r::minmax_element(v); │ Here r names std::ranges. Empty input gives two end iterators. Ties select the first minimum and the last maximum.
+96 │ Sort only the best K │ std::ranges::partial_sort(v, stop, cmp); │ Bound K by the size before computing stop. Use nth_element instead when you only need the element at one rank.

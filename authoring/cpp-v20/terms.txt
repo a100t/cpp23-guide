@@ -1,0 +1,30 @@
+85 │ find │ npos │ rfind
+86 │ find_first_not_of │ find_last_not_of │ trim
+87 │ string::replace │ string::erase │ append │ ends_with
+88 │ views::join_with │ views::join
+89 │ istringstream │ operator>> │ stream extraction
+90 │ optional::and_then │ optional::transform │ optional::or_else
+91 │ range-for │ map::at │ mutable binding
+92 │ less<> │ transparent comparator │ heterogeneous lookup
+93 │ minmax_element │ max_element │ minmax
+94 │ stable_partition │ partition │ subrange
+95 │ nth_element │ upper median │ selection
+96 │ partial_sort │ top K │ min
+97 │ static member function │ private │ public │ scope resolution
+98 │ operator+= │ operator+ │ friend │ this │ default arguments │ ADL
+99 │ decltype(auto) │ decltype │ is_reference_v
+100 │ exchange │ noexcept │ move constructor
+101 │ pure virtual │ abstract class │ final │ virtual destructor
+102 │ ref │ cref │ reference_wrapper │ for_each
+103 │ emplace_back
+104 │ vector::insert
+105 │ copy_if │ ranges::copy │ not_fn
+106 │ erase │ remove
+107 │ list │ splice
+108 │ swap │ clear │ pop_back
+109 │ ostream │ ostringstream │ operator<<
+110 │ ofstream │ noreplace │ close │ ios::app
+111 │ read │ gcount │ ios::binary
+112 │ to_chars
+113 │ steady_clock │ time_point │ deadlines
+114 │ year_month_day │ sys_days │ calendar dates

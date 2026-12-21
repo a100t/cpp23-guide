@@ -1,0 +1,119 @@
+@@ 91 │ Update map entries in place │ auto& [key, value] │ 92 │ map,string
+std::map<std::string, int> stock{
+    {"tea", 3}, {"milk", 0}, {"oil", 2}};
+for (auto& [name, count] : stock) {
+    if (name != "milk") ++count;
+}
+std::println("{} {} {}", stock.at("tea"),
+    stock.at("milk"), stock.at("oil"));
+==
+4 0 3
+for (auto& [name, count] : stock) { │ Each element is a pair with a const key and a writable mapped value. The reference binds to that stored pair. Assigning to the key would violate the map’s ordering and is ill-formed.
+if (name != "milk") ++count; │ Increment every entry except milk. The later read uses the map itself, so the output distinguishes a real update from a change to a local copy.
+For a single known key use `find` or `at` instead of a full traversal. The loop is useful when a rule can affect many entries. Use `const auto& [key, value]` for read-only traversal. `at` throws `std::out_of_range` on a miss.
+for («auto&» [name, count] : stock) { │ Bind by reference so changes persist in the map.
+@@ 92 │ Search with a borrowed key │ less<> · map::find │ 22 │ functional,map,string,string_view
+using Stock = std::map<
+    std::string, int, std::less<>>;
+---
+Stock stock{{"tea", 4}, {"teapot", 1}};
+std::string_view order{"tea:2"};
+auto name = order.substr(0, 3);
+if (auto it = stock.find(name);
+    it != stock.end())
+    std::println("{} {}",
+        it->first, it->second);
+else
+    std::println("missing");
+==
+tea 4
+std::string, int, std::less<>>; │ The map owns string keys. The transparent comparator allows compatible lookup types. The first closing angle ends `less<>`; the next ends `map`.
+if (auto it = stock.find(name); │ The view stops before the colon. No owning search string is needed and there is no requirement for a zero byte at the slice boundary. The map retains no reference to this probe.
+An ordered map uses logarithmically many comparisons. For a hash table, heterogeneous lookup requires both a transparent hasher and a transparent equality predicate. Equivalent strings and views must hash identically.
+std::string, int, std::«less<>»>; │ Choose the transparent ascending comparator.
+@@ 93 │ Find both extremes │ minmax_element │ 95 │ algorithm,functional,span
+namespace r = std::ranges;
+
+void report(std::span<const int> xs) {
+    auto [lo, hi] =
+        r::minmax_element(xs);
+    if (lo == xs.end()) {
+        std::println("empty");
+        return;
+    }
+    std::println("{}@{} {}@{}",
+        *lo, lo - xs.begin(),
+        *hi, hi - xs.begin());
+}
+---
+int scores[]{7, 2, 2, 7};
+report(scores);
+report({});
+==
+2@1 7@3\nempty
+r::minmax_element(xs); │ The result holds two positions, not two copied scores. Ties select the first minimum and the last maximum. In contrast, `max_element` alone returns the first maximum.
+if (lo == xs.end()) { │ Empty input returns two end iterators. Test before dereferencing either one. Subtracting the span’s begin iterator gives a zero-based position.
+One linear scan finds both extremes without rearranging the input. The range overload of `ranges::minmax` returns values and requires nonempty input. For records, pass a projection to compare just one field.
+r::«minmax_element»(xs); │ Return the two extreme positions together.
+@@ 94 │ Group work without sorting │ stable_partition │ 27 │ algorithm,functional,vector
+struct Job { int id; bool ready; };
+---
+std::vector<Job> jobs{
+    {1, false}, {2, true},
+    {3, true}, {4, false}};
+auto tail =
+    std::ranges::stable_partition(
+        jobs, &Job::ready);
+for (auto job : jobs)
+    std::print("{} ", job.id);
+std::print("| ");
+for (auto job : tail)
+    std::print("{} ", job.id);
+==
+2 3 1 4 | 1 4
+std::ranges::stable_partition( │ Move matching jobs before the rest. Stability preserves arrival order within both groups: 2 still precedes 3 and 1 still precedes 4.
+for (auto job : tail) │ The ranges overload returns the trailing subrange from the first nonmatch to the end. It refers to the rearranged vector. No second vector was produced.
+Use `partition` if order inside the groups does not matter. The stable algorithm can use temporary storage and may do more moves when memory is tight. If all you need is a read-only traversal of the matches, use `views::filter`.
+std::ranges::«stable_partition»( │ Form two groups while preserving order within each.
+@@ 95 │ Select the middle rank │ nth_element │ 96 │ algorithm,optional,vector
+std::optional<int> middle(
+        std::vector<int> v) {
+    if (v.empty()) return std::nullopt;
+    auto rank = v.size() / 2;
+    auto mid = v.begin() + rank;
+    std::ranges::nth_element(v, mid);
+    return *mid;
+}
+---
+std::println("{} {}",
+    middle({9, 2, 4, 1}).value_or(-1),
+    middle({}).has_value());
+==
+4 false
+auto rank = v.size() / 2; │ For four values the zero-based rank is two. In sorted order, 1, 2, 4, 9, that selects 4. This policy picks the upper middle, not the arithmetic mean.
+std::ranges::nth_element(v, mid); │ Place at mid the value that a full sort would put there. The two sides are partitioned around that rank. Neither side has to be sorted.
+Selection takes linear work on average. Taking the vector by value protects the order of a caller’s lvalue at the cost of a copy. Accept a writable span instead when the caller lets you rearrange its storage.
+std::ranges::«nth_element»(v, mid); │ Select one sorted position without sorting the entire range.
+@@ 96 │ Keep the highest scores │ partial_sort │ 93 │ algorithm,cstddef,functional,vector
+using Scores = std::vector<int>;
+
+Scores top(Scores v, std::size_t k) {
+    auto count = std::min(k, v.size());
+    auto stop = v.begin() + count;
+    std::ranges::partial_sort(
+        v, stop, std::greater{});
+    v.resize(count);
+    return v;
+}
+---
+for (int n : top({8, 1, 9, 4}, 2))
+    std::print("{} ", n);
+std::print("| ");
+for (int n : top({3, 7}, 5))
+    std::print("{} ", n);
+==
+9 8 | 7 3
+auto count = std::min(k, v.size()); │ Bound the count before forming the iterator. The second call requests five scores but supplies only two. For zero, stop equals begin and the final vector is empty.
+v, stop, std::greater{}); │ Put the largest scores in descending order in the half-open prefix ending at stop. The remaining order is unspecified. Resize discards that tail without promising to release capacity.
+For a small sorted prefix, partial sorting takes about N times log K comparisons for K greater than one. Use `nth_element` for a single rank or `sort` for the entire order. A heap suits a stream of scores that does not fit in memory.
+std::ranges::«partial_sort»( │ Sort only the requested prefix, selecting the best scores from all the input.

@@ -1,0 +1,117 @@
+@@ 109 │ Print a custom value │ operator<< │ 63 │ ostream,sstream,string
+struct Point { int x, y; };
+
+std::ostream& operator<<(
+        std::ostream& out, Point p) {
+    return out << p.x << ',' << p.y;
+}
+---
+std::ostringstream line;
+line << Point{1, 2} << " -> "
+     << Point{3, 4};
+std::println("{}", line.str());
+==
+1,2 -> 3,4
+std::ostream& operator<<( │ The stream is the left operand. Define this free function in the same namespace as Point so argument-dependent lookup can find it. A reference accepts file, console and string output streams.
+return out << p.x << ',' << p.y; │ Each insertion returns the same stream by reference. Returning it again lets the caller chain the arrow and a second point onto the line.
+Use `ostringstream` to collect ordinary stream output in memory. `str()` here yields an owned string. Defining insertion does not also define formatting for `std::print`; that interface uses `std::formatter`.
+std::«ostringstream» line; │ Create a stream that collects output in a string.
+@@ 110 │ Check a file write │ ofstream · close │ 62 │ fstream
+bool save(const char* path) {
+    std::ofstream out{path,
+        std::ios::noreplace};
+    if (!out) return false;
+    out << "Ada 7\n";
+    out.close();
+    return static_cast<bool>(out);
+}
+---
+auto path = "scores-demo.txt";
+bool first = save(path);
+bool again = save(path);
+std::println("{} {}", first, again);
+==
+true false
+std::ios::noreplace}; │ C++23 exclusive creation. Run in a writable directory without `scores-demo.txt`. The first call creates it. The second open fails rather than truncating it. A later run there prints false twice.
+out.close(); │ Output can be buffered. An insertion may appear to succeed before a write fails during close. The final stream test observes both write and close failures. The destructor alone gives no result to inspect.
+Ordinary `ofstream` output can replace existing contents. Use `std::ios::app` to append on each write. Successful close does not promise durable storage. A failed write can leave a partial file.
+out.«close»(); │ Finish buffered output before testing the final stream state.
+@@ 111 │ Read an exact byte count │ read · gcount │ 89 │ array,istream,sstream,string
+void read_id(std::istream& in) {
+    std::array<char, 3> id{};
+    if (!in.read(id.data(), id.size())) {
+        std::println("short {}",
+            in.gcount());
+        return;
+    }
+    std::string s(id.data(), id.size());
+    std::println("[{}]", s);
+}
+---
+std::istringstream a{"A B!"};
+std::istringstream b{"XY"};
+read_id(a);
+read_id(b);
+==
+[A B]\nshort 2
+if (!in.read(id.data(), id.size())) { │ Request exactly three characters. This unformatted operation includes spaces. A short read at end of input sets failure and end-of-file state.
+in.gcount()); │ Inspect the count from the last unformatted read before another operation can change it. The partial id has only two valid input characters and is rejected.
+Use `std::ios::binary` for byte-oriented files. A full buffer needs no terminator: the string constructor takes a pointer and a count. Distinguish `bad()` from ordinary exhaustion when reporting I/O faults.
+in.«gcount»()); │ Report how many characters the failed read actually obtained.
+@@ 112 │ Write digits into a buffer │ to_chars │ 44 │ charconv,string_view,system_error
+char buf[8];
+auto [end, ec] = std::to_chars(
+    buf, buf + sizeof buf, 255, 16);
+if (ec == std::errc{}) {
+    std::string_view digits{buf, end};
+    std::println("{} {}",
+        digits, digits.size());
+} else std::println("no room");
+==
+ff 2
+buf, buf + sizeof buf, 255, 16); │ Give a half-open output interval, an integer and the base. Base 16 produces lowercase digits with no prefix. `to_chars` neither allocates a string nor writes a terminating zero.
+std::string_view digits{buf, end}; │ On success end points just past the last digit. This iterator-pair constructor borrows exactly the written prefix. Consume it while the buffer is alive and unchanged.
+Insufficient space gives `std::errc::value_too_large`. Discard the unspecified buffer contents on failure. Choose `format` instead when presentation rules such as padding or a base prefix matter.
+auto [end, ec] = std::«to_chars»( │ Convert an integer into caller-provided storage.
+@@ 113 │ Set a monotonic deadline │ steady_clock │ 65 │ chrono
+using Clock = std::chrono::steady_clock;
+using Time = Clock::time_point;
+using namespace std::chrono_literals;
+
+bool expired(Time now, Time limit) {
+    return now >= limit;
+}
+---
+auto start = Clock::now();
+auto limit = start + 50ms;
+std::println("{} {}",
+    expired(start + 49ms, limit),
+    expired(start + 50ms, limit));
+==
+false true
+auto limit = start + 50ms; │ Adding a duration gives another time point. Subtract two points on the same clock to measure elapsed time. Keep one deadline across retries to avoid resetting the budget.
+return now >= limit; │ Equality is the boundary case: the full budget has been used. Passing the observation time as a value lets the example test the exact boundary without sleeping.
+Use `steady_clock` for timeouts. Its epoch is not a calendar date. Use `system_clock` for wall-clock timestamps. After a wait, check the actual time again; the scheduler need not wake a thread at the exact deadline.
+auto start = Clock::«now»(); │ Sample the monotonic clock once.
+@@ 114 │ Validate a calendar date │ year_month_day │ 113 │ chrono
+namespace ch = std::chrono;
+using namespace std::chrono_literals;
+---
+ch::year_month_day date =
+    2024y / ch::February / 29d;
+if (!date.ok()) {
+    std::println("invalid");
+    return 0;
+}
+ch::year_month_day next{
+    ch::sys_days{date} + ch::days{1}};
+std::println("{}-{}-{}",
+    int(next.year()),
+    unsigned(next.month()),
+    unsigned(next.day()));
+==
+2024-3-1
+2024y / ch::February / 29d; │ The year and day suffixes form calendar fields. Overloaded slash combines the fields into a date. Construction can represent an invalid combination, so test `ok()` first.
+ch::sys_days{date} + ch::days{1}}; │ Convert the valid date to a day count, add one day, then decompose the result into calendar fields again. The month rolls over automatically.
+Adding a calendar month preserves the day number and can create an invalid date such as February 31. Decide whether to reject or adjust it. A local civil day and a fixed interval of 24 hours can also differ around clock changes.
+if (!date.«ok»()) { │ Check that the three fields form a real date.

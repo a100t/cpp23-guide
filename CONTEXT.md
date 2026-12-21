@@ -1,11 +1,26 @@
 # C++23 guide — continuation checkpoint
 
-**V19 is the latest edition.** The reader wants the everyday language and standard library taught together. Lead with concrete idiomatic code, then explain why it works and when to choose it. Give major topics room to develop. Avoid setup tutorials, repeated comparisons with C and an emphasis on specialist tricks. Keep prior editions intact.
+**V20 is the latest edition.** The reader wants the everyday language and standard library taught together. Lead with concrete idiomatic code, then explain why it works and when to choose it. Give major topics room to develop. Avoid setup tutorials, repeated comparisons with C and an emphasis on specialist tricks. Keep prior editions intact.
+
+Treat a reader’s example of missing coverage as evidence of a broader gap. Review adjacent everyday tasks independently. Check whether a programmer can actually write the code from the example: declarations and definitions, construction and use, success and failure, ownership and invalidation, inputs and outputs. Keep the front page and navigation organized by what the reader needs to do. Specific library names belong with their examples and in the index. A mention in a table is not a worked example.
 
 ```sh
 git clone https://github.com/a100t/cpp23-guide.git
 cd cpp23-guide
 ```
+
+### V20 authoring · task map and daily operations
+
+`authoring/cpp-v20/edition.py` groups all 19 chapters by task for both front pages. The first 84 topics retain their numbers. `text.txt`, `collections.txt`, `types.txt`, `sequences.txt` and `io.txt` supply 30 more worked examples, pp. 88–117. `edits.txt` gives an exact replacement line, the edited result and why it changed. `writing.py` adds five exercises. Decision tables are pp. 118–127, practice and answers pp. 128–166, syntax pp. 167–172 and A–Z pp. 173–178.
+
+```sh
+python authoring/cpp-v20/release20.py
+python authoring/cpp-v20/audit20.py
+```
+
+Use the v18 dependencies. The build checks all 114 programs and 30 edits with GCC 14.2. Example 110 and its edit run in separate temporary directories; the harness checks file contents and a second run against existing names. The other programs use the shared compiler cache. The 19 solution/near-miss pairs have 76 cases per set, with 26 failures across the flawed implementations. MinGW does not provide the Linux sanitizer run.
+
+`audit20.py --book` checks the standalone source, 178 PDF pages, 3,501 internal link regions, task map, listings, comparisons, exercises, index and ZIP. `--site` checks offline navigation, downloads, syntax inputs, answer reveals and layouts down to 320 px. Without a flag it runs both. The generated HTML and `index.html` are identical. Build this edition last.
 
 ### V19 authoring · syntax and A–Z lookup
 

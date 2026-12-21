@@ -1,0 +1,124 @@
+@@ 85 │ Split at the first equals sign │ find · npos │ 86 │ initializer_list,optional,string_view
+using Text = std::string_view;
+
+std::optional<Text> value(Text field) {
+    auto pos = field.find('=');
+    if (pos == Text::npos)
+        return std::nullopt;
+    return field.substr(pos + 1);
+}
+---
+for (Text s : {"id=a=b", "id=", "id"})
+    std::println("[{}]",
+        value(s).value_or("?"));
+==
+[a=b]\n[]\n[?]
+if (pos == Text::npos) │ A miss returns the unsigned sentinel `npos`. Check before adding one: `npos + 1` wraps to zero, which would select the entire field.
+return field.substr(pos + 1); │ With no count, the view runs to the end. Starting exactly at the end is valid: `id=` has a present, empty value. The second equals sign in `id=a=b` belongs to the value.
+Use `contains` for a yes or no answer. Use `find` for the offset and `rfind` when the last separator matters. The optional here owns a view, so the caller must keep the original characters alive.
+if (pos == Text::«npos») │ Test the sentinel for a failed search.
+@@ 86 │ Trim a borrowed field │ find_first_not_of │ 31 │ string_view
+using Text = std::string_view;
+
+Text trim(Text s) {
+    constexpr Text blanks{" \t"};
+    auto a = s.find_first_not_of(blanks);
+    if (a == Text::npos) return {};
+    auto b = s.find_last_not_of(blanks);
+    return s.substr(a, b - a + 1);
+}
+---
+std::println("[{}] [{}]",
+    trim("\t Ada  "), trim("  "));
+==
+[Ada] []
+auto a = s.find_first_not_of(blanks); │ Treat the argument as a set of characters. Skip spaces and tabs in any order. An empty or all-blank input has no first nonblank character.
+return s.substr(a, b - a + 1); │ Both endpoints are included. The second argument is a count, so a one-character field with equal endpoints still needs a count of one.
+The two searches inspect the edges. Slicing a string view copies no characters. To keep the result after the input buffer is reused, construct `std::string{trim(line)}`. Add carriage return and newline to the set only if the input grammar calls for it.
+auto b = s.«find_last_not_of»(blanks); │ Find the offset of the final character outside the blank set.
+@@ 87 │ Edit an owned string │ erase · replace · append │ 84 │ string,string_view
+std::string line{"build=dev#local"};
+if (auto i = line.find('#');
+    i != line.npos)
+    line.erase(i);
+
+constexpr std::string_view old{"dev"};
+if (auto i = line.find(old);
+    i != line.npos)
+    line.replace(i, old.size(), "v2");
+line.append(";ok");
+std::println("{}", line);
+==
+build=v2;ok
+line.erase(i); │ A position without a count removes the suffix starting there. The marker goes too. Supplying a count of one would erase just the marker.
+line.replace(i, old.size(), "v2"); │ Replace three characters at the match with two. The count describes the old text. A string can grow or shrink; the caller never shifts the tail by hand.
+Use `append` or `+=` to add text and `push_back` for one character. A middle edit can move the entire suffix. After mutating the string, obtain fresh views and iterators before reading it again. Here `old` points into a literal, not into `line`.
+line.«replace»(i, old.size(), "v2"); │ Substitute new characters for the matched interval.
+@@ 88 │ Join fields with a separator │ views::join_with │ 33 │ array,ranges,string,string_view
+using Text = std::string_view;
+---
+std::array<Text, 3> fields{
+    "lib", "", "io"};
+auto chars = fields
+    | std::views::join_with('/');
+auto path =
+    std::ranges::to<std::string>(chars);
+fields[0] = "src";
+std::println("{}", path);
+==
+lib//io
+| std::views::join_with('/'); │ C++23 inserts a slash between adjacent ranges. The empty middle field contributes no characters but has a neighbor on each side. Three fields give two separators.
+std::ranges::to<std::string>(chars); │ Materialize the characters once. Reassigning the first view later cannot change the string. Traversing the lazy view for the first time after that edit would see `src`.
+Use `views::join` to flatten without a separator. To skip empty fields, filter them before joining. For a separator with several characters, pass a string view: a raw character array also contains its terminating zero.
+| std::views::«join_with»('/'); │ Flatten the fields and put one slash between neighbors.
+@@ 89 │ Reject a partial record │ istringstream │ 44 │ optional,sstream,string,utility
+struct Row {
+    std::string name;
+    int score;
+};
+
+std::optional<Row> parse(std::string s) {
+    std::istringstream in{std::move(s)};
+    Row row{};
+    if (!(in >> row.name >> row.score))
+        return std::nullopt;
+    char extra;
+    if (in >> extra) return std::nullopt;
+    return row;
+}
+---
+std::println("{} {} {}",
+    parse("Ada 9  ").has_value(),
+    parse("Bo 4x").has_value(),
+    parse("Cal").has_value());
+==
+true false false
+if (!(in >> row.name >> row.score)) │ Both formatted extractions must succeed. A missing integer fails. A numeric prefix like 4 in `4x` succeeds and leaves x unread.
+if (in >> extra) return std::nullopt; │ Formatted character extraction skips whitespace by default. If it still finds a character, reject the line. Reaching the end here is the desired outcome.
+Use `getline` on the file and parse each line independently so a missing score cannot consume the next record. This grammar permits trailing whitespace. For a locale-independent integer token, `from_chars` gives you the first unconsumed position directly.
+if (in «>>» extra) return std::nullopt; │ Extract the next non-whitespace character if one exists.
+@@ 90 │ Chain optional values │ optional::and_then │ 45 │ optional,string_view
+using Text = std::string_view;
+
+std::optional<bool> parse(Text s) {
+    if (s == "yes") return true;
+    if (s == "no") return false;
+    return std::nullopt;
+}
+
+Text label(std::optional<Text> raw) {
+    return raw.and_then(parse)
+        .transform([](bool yes) -> Text {
+            return yes ? "on" : "off";
+        }).value_or("?");
+}
+---
+std::println("{} {} {} {}",
+    label("yes"), label("no"),
+    label("bad"), label(std::nullopt));
+==
+on off ? ?
+return raw.and_then(parse) │ `parse` already returns an optional. C++23 `and_then` keeps the result one level deep. With no input, it skips the call and returns an empty optional of bool.
+.transform([](bool yes) -> Text { │ This callback returns plain text. `transform` wraps it in an optional. An engaged false still reaches the callback and selects `off`.
+Use `value_or` for a cheap final value. For a lazy fallback returning another optional, use `or_else`. Here bad and missing settings both become a question mark. If those causes matter, preserve them with `expected` instead.
+return raw.«and_then»(parse) │ Chain an operation that itself returns an optional.

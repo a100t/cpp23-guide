@@ -1,0 +1,94 @@
+@@ 103 │ Construct an element in place │ emplace_back │ 19 │ string,vector
+struct User {
+    std::string name;
+    int score;
+    User(const char* s, int n = 0)
+        : name(s), score(n) {}
+};
+---
+std::vector<User> team;
+auto& ada = team.emplace_back("Ada");
+ada.score += 4;
+team.emplace_back("Bea", 2);
+for (const auto& user : team)
+    std::println("{} {}",
+        user.name, user.score);
+==
+Ada 4\nBea 2
+auto& ada = team.emplace_back("Ada"); │ Forward the arguments to the User constructor in the vector’s storage. Its default argument supplies zero. The returned reference names the new element.
+team.emplace_back("Bea", 2); │ The vector may have to relocate its elements. The earlier reference might now dangle. The loop obtains fresh references after all insertions.
+Use `push_back` for an existing object. Use `emplace_back` to construct from arguments, including arguments to an explicit constructor. Neither prevents reallocation. Reserving a known final size up front can avoid repeated growth.
+auto& ada = team.«emplace_back»("Ada"); │ Construct a User directly and keep a reference to it.
+@@ 104 │ Insert at a position │ vector::insert │ 25 │ vector
+std::vector ids{4, 9};
+ids.reserve(6);
+auto pos = ids.begin() + 1;
+auto first = ids.insert(pos, {5, 7});
+std::println("{} {}",
+    *first, first - ids.begin());
+for (int id : ids) std::print("{} ", id);
+==
+5 1\n4 5 7 9
+auto pos = ids.begin() + 1; │ The insertion position is the element that should follow the new block. Use end to append. Form the iterator after reserving storage.
+auto first = ids.insert(pos, {5, 7}); │ Insert two elements before 9. The return value is a fresh iterator to 5. Even with spare capacity the old position and all later iterators are invalidated.
+Braces supply the actual elements. Two separate integer arguments instead specify a count and a value. A middle insertion shifts the suffix, so prefer a single range insertion over inserting one element at a time.
+auto first = ids.«insert»(pos, {5, 7}); │ Insert a list before the position and return its first element’s iterator.
+@@ 105 │ Copy just the matching rows │ copy_if │ 30 │ algorithm,functional,iterator,vector
+struct Job { int id; bool ready; };
+---
+std::vector<Job> jobs{
+    {2, true}, {5, false}, {7, true}};
+std::vector<Job> batch;
+std::ranges::copy_if(jobs,
+    std::back_inserter(batch),
+    &Job::ready);
+jobs.front().id = 8;
+for (auto job : batch)
+    std::print("{} ", job.id);
+==
+2 7
+std::ranges::copy_if(jobs, │ Visit the input in order and copy each matching Job. The output contains full records. Editing the first source record afterward leaves the copied id at 2.
+std::back_inserter(batch), │ Assignments to this output iterator append elements. An empty vector’s begin iterator is not a writable slot. Reserving capacity alone does not change that.
+Use `ranges::copy` when every element should be copied. A filtered view can avoid copies for an immediate read. Never append to the input vector during this traversal: even an append without reallocation invalidates the saved end iterator.
+std::ranges::«copy_if»(jobs, │ Copy records for which the predicate is true.
+@@ 106 │ Erase every matching value │ std::erase │ 79 │ vector
+std::vector seats{3, 0, 5, 0, 0, 8};
+auto removed = std::erase(seats, 0);
+std::println("{} removed", removed);
+for (int seat : seats)
+    std::print("{} ", seat);
+==
+3 removed\n3 5 8
+auto removed = std::erase(seats, 0); │ The free function takes a value and removes all equal elements. It returns a count. The vector member `erase` instead takes an iterator or iterator pair.
+for (int seat : seats) │ One pass compacts the survivors in their original order. The size is now three. The allocation may still have room for all six elements.
+Use `std::erase_if` for a predicate. In older code the same value removal is often written `v.erase(std::remove(v.begin(), v.end(), x), v.end())`. The algorithm alone only identifies the new logical end.
+auto removed = std::«erase»(seats, 0); │ Delete every occurrence of the sentinel value.
+@@ 107 │ Transfer a list node │ list::splice │ 76 │ list,string
+std::list<std::string> todo{"a", "b"};
+std::list<std::string> done{"x"};
+auto job = todo.begin();
+done.splice(done.end(), todo, job);
+std::println("{} {} {}",
+    *job, todo.size(), done.front());
+==
+a 1 x
+done.splice(done.end(), todo, job); │ Relink the selected node before the destination position. The stored string is neither copied nor moved. Both lists here use the same default allocator.
+*job, todo.size(), done.front()); │ The iterator still names the same string, now in done. Use it with the destination list from here on. The source contains only b.
+Moving one known node is constant time and requires equal allocators. Finding the node can be linear. A list has no random access. Use it when stable handles and relinking matter, rather than just because insertions are frequent.
+done.«splice»(done.end(), todo, job); │ Move one existing node between lists.
+@@ 108 │ Reuse two vector buffers │ swap · clear │ 103 │ vector
+std::vector pending{3, 7};
+std::vector<int> batch;
+auto* first = pending.data();
+pending.swap(batch);
+pending.push_back(9);
+std::println("{} {} {}", *first,
+    batch.size(), pending.size());
+batch.clear();
+std::println("{}", batch.empty());
+==
+3 2 1\ntrue
+pending.swap(batch); │ With these default allocators the vectors exchange their buffers in constant time. The pointer still refers to the same element, which now belongs to batch.
+batch.clear(); │ Destroy the processed elements but keep capacity for reuse. The saved pointer no longer refers to a live element. Growing pending before this call only touched the other buffer.
+This is a single-threaded handoff. With a shared producer queue, synchronize both the swap and producer writes. A swap does not make an unsynchronized read safe. Check allocator compatibility for stateful allocators.
+pending.«swap»(batch); │ Exchange the two buffers without copying their elements.

@@ -1,35 +1,30 @@
 # C++23 · Modern idioms
 
-**[Read v19](cpp23-v19.pdf)** · [Download the offline guide](https://github.com/a100t/cpp23-guide/raw/refs/heads/main/cpp23-v19.html) · [C++ programs and exercises](cpp23-v19-examples.zip) · [Typst](cpp23-v19.typ)
+**[Read v20](cpp23-v20.pdf)** · [Download the offline guide](https://github.com/a100t/cpp23-guide/raw/refs/heads/main/cpp23-v20.html) · [C++ programs and exercises](cpp23-v20-examples.zip) · [Typst](cpp23-v20.typ)
 
-84 working examples, organized by what you need to write. Start with the map on p. 1, the full topic index on pp. 2–3 or the decision tables on pp. 88–96. Each example shows the code, the result, two annotated lines and the rule that determines when to use it.
+Start with the [task map](cpp23-v20.pdf#page=1) or look up a [name](cpp23-v20.pdf#page=173) or [syntax fragment](cpp23-v20.pdf#page=167). Each example shows the code and its output, then explains the lines that determine the result.
 
-Look up a name in [A–Z](cpp23-v19.pdf#page=132), or start with the [syntax decoder](cpp23-v19.pdf#page=126) if you only recognize the punctuation. For example, compare `Job&&` with `T&&`, or follow `using F::operator()...;` to a visitor built from lambdas. Each entry links to the working program.
-
-Open the downloaded HTML in a browser. **All code** puts all examples on one page for browser search. **Choose** compares alternatives. Each topic includes a complete source download and a short **Write the expression** exercise.
-
-**Write** gives you 14 standalone functions to complete. For example, [exercise 7](cpp23-v19.pdf#page=104) asks you to handle three command types with a visitor. Replace the `#error` line in `practice/07/work.cpp`, compile that one file and run it. Four passing checks produce no output. Compare with `answer.cpp` and the deliberately flawed `miss.cpp`.
-
-| PDF pages | Topics |
+| What are you writing? | PDF pages |
 | --- | --- |
-| 4–21 | Initialization, argument passing, overloads, value types, RAII and ownership |
-| 22–39 | Containers, algorithms, text, ranges and views |
-| 40–45 | Optional values, `std::variant`, `std::get_if`, `std::visit`, stateful visitors and overloaded lambdas |
-| 46–51 | `std::expected`, parsing, error chains, exceptions and invariants |
-| 52–63 | Callables, virtual dispatch, templates, concepts and compile-time evaluation |
-| 64–75 | File and stream I/O, formatting, time, conversions, threads, synchronization and cancellation |
-| 76–81 | Tuples, fixed tables, runtime types, FIFO and priority queues, compound hash keys |
-| 82–87 | Deduplication, batching, member invocation, multi-variant dispatch, error recovery, paths |
-| 88–96 | 90 decisions: signatures, lifetimes, storage, ranges, declarations, callables, output and headers |
-| 97–111 | Writing index and 14 problems, each with four concrete checks |
-| 112–125 | Solutions, near misses and the input that reveals each mistake |
-| 126–131 | Syntax decoder: 36 expressions taken from the programs |
-| 132–137 | A–Z: 192 terms across all 84 examples |
+| Types and functions | [Arguments and returns](cpp23-v20.pdf#page=4) · [Value types](cpp23-v20.pdf#page=10) · [Class interfaces](cpp23-v20.pdf#page=100) · [Generic code](cpp23-v20.pdf#page=58) |
+| Ownership and results | [Lifetimes](cpp23-v20.pdf#page=16) · [Alternative states](cpp23-v20.pdf#page=40) · [Errors](cpp23-v20.pdf#page=46) · [Composing operations](cpp23-v20.pdf#page=82) |
+| Data processing | [Containers](cpp23-v20.pdf#page=22) · [Queues and records](cpp23-v20.pdf#page=76) · [Editing sequences](cpp23-v20.pdf#page=106) · [Algorithms](cpp23-v20.pdf#page=28) · [Grouping and ranking](cpp23-v20.pdf#page=94) |
+| Text, files and time | [Strings and views](cpp23-v20.pdf#page=34) · [Parsing](cpp23-v20.pdf#page=88) · [Formatting and conversions](cpp23-v20.pdf#page=64) · [Streams and clocks](cpp23-v20.pdf#page=112) |
+| Callbacks and workers | [Callables](cpp23-v20.pdf#page=52) · [Concurrency](cpp23-v20.pdf#page=70) |
+
+Open the downloaded HTML in a browser. **All code** makes all 114 examples searchable with Find. **Choose** compares alternatives. **Write** opens 19 standalone exercises. The guide runs offline without JavaScript.
+
+### Use the examples
+
+- **Compare two spellings.** The [decision tables](cpp23-v20.pdf#page=118) link to relevant examples. On pp. 88–117, **Change one line** shows what a single edit does to the output. The complete alternatives are in `edits/`.
+- **Write the function.** Pick an [exercise](cpp23-v20.pdf#page=128) and replace the `#error` line in its `practice/NN/work.cpp`. Four passing checks produce no output. Compare your implementation with `answer.cpp` and the deliberately flawed `miss.cpp`. [Solutions start on p. 148](cpp23-v20.pdf#page=148).
+- **File examples.** Run example 62 beside `scores.txt`. Example 110 creates `scores-demo.txt` exclusively. Run it and its edited version in separate fresh directories to reproduce the printed results. The edit also creates `second-demo.txt`.
 
 ## Editions
 
 | Edition | PDF | Standalone source | Status |
 | --- | --- | --- | --- |
+| 20 | [PDF](cpp23-v20.pdf) | [Typst](cpp23-v20.typ) | Task map, 114 examples, 30 one-line experiments · [Offline](cpp23-v20.html) · [ZIP](cpp23-v20-examples.zip) |
 | 19 | [PDF](cpp23-v19.pdf) | [Typst](cpp23-v19.typ) | Syntax decoder and A–Z lookup · [Offline](cpp23-v19.html) · [ZIP](cpp23-v19-examples.zip) |
 | 18 | [PDF](cpp23-v18.pdf) | [Typst](cpp23-v18.typ) | 84 idioms + 14 writing problems · [Offline](cpp23-v18.html) · [ZIP](cpp23-v18-examples.zip) |
 | 17 | [PDF](cpp23-v17.pdf) | [Typst](cpp23-v17.typ) | 84 idioms, 90 decisions · [Offline](cpp23-v17.html) · [ZIP](cpp23-v17-examples.zip) |
@@ -53,7 +48,7 @@ Open the downloaded HTML in a browser. **All code** puts all examples on one pag
 To render a snapshot with Typst 0.15.1, Ubuntu Sans and Ubuntu Mono:
 
 ```sh
-typst compile cpp23-v19.typ preview.pdf
+typst compile cpp23-v20.typ preview.pdf
 ```
 
 The [authoring notes](CONTEXT.md) describe the editorial brief, source inputs, compiler checks and PDF audit.
