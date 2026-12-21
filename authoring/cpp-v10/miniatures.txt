@@ -1,0 +1,135 @@
+@@ 53 │ A process reports failure │ exit status │ 33
+#include <iostream>
+
+int finish(bool valid) {
+    if (!valid) {
+        std::cerr << "invalid\n";
+        return 1;
+    }
+    std::cout << "saved\n";
+    return 0;
+}
+
+int main() {
+    return finish(false);
+}
+==
+invalid
+if (!valid) │ A failure takes an early return, before the success message can be sent.
+std::cerr << "invalid\n"; │ The diagnostic goes to the error stream. Redirecting normal output to a file won’t put this line in the report.
+return finish(false); │ The caller passes the integer status back to the operating system. In this program 1 means failure.
+finish(false) │ finish(true) │ saved
+The success branch writes to standard output and returns 0. A test that compares only the message can miss a wrong exit code.
+@@ 54 │ Which default applies? │ default argument │ 34
+#include <print>
+
+int charge(int minutes, int rate = 2);
+
+int main() {
+    auto basic = charge(5);
+    auto rush = charge(5, 3);
+    std::println("{} {}", basic, rush);
+}
+
+int charge(int minutes, int rate) {
+    return minutes * rate;
+}
+==
+10 15
+int charge(int minutes, int rate = 2); │ The declaration visible here supplies the value of the missing argument. It declares one two-parameter function.
+auto basic = charge(5); │ Read the call as `charge(5, 2)`. The second call already provides a rate, so it needs no default.
+int charge(int minutes, int rate) │ The definition receives two ordinary integers. It cannot tell which argument spelling the caller used.
+rate = 2 │ rate = 4 │ 20 15
+Recompiling the callers changes only the first bill. A previously compiled caller may still supply the old default even when linked against a new library.
+@@ 55 │ Accept either separator │ find_first_of │ 35
+#include <print>
+#include <string_view>
+
+int main() {
+    std::string_view row{"test=7"};
+    auto pos = row.find_first_of(":=");
+    if (pos == row.npos) {
+        std::println("missing");
+        return 0;
+    }
+    std::println("{} {}",
+        row.substr(0, pos),
+        row.substr(pos + 1));
+}
+==
+test 7
+row.find_first_of(":=") │ Search for either character. The earliest occurrence in the input wins, regardless of order in the set.
+pos == row.npos │ A failed search produces a sentinel. Handle it before computing the position after the separator.
+row.substr(pos + 1) │ Skip exactly one character. A second separator would remain in the suffix for a number parser to reject.
+find_first_of │ find │ missing
+`find(":=")` looks for the whole two-character sequence. A single equals sign is no longer enough.
+@@ 56 │ Keep the first setting │ try_emplace │ 36
+#include <map>
+#include <print>
+#include <string>
+
+int main() {
+    std::map<std::string, int> limits{
+        {"test", 3}};
+    auto [entry, added] =
+        limits.try_emplace("test", 7);
+    std::println("{} {}", added,
+                 entry->second);
+}
+==
+false 3
+limits.try_emplace("test", 7) │ Create a new mapped integer only if the key is absent. Here the original value survives.
+auto [entry, added] │ Both outcomes give a useful iterator. The boolean records whether a new entry was created.
+entry->second │ The iterator reaches the actual stored pair. Read the second member to distinguish preservation from replacement.
+try_emplace │ insert_or_assign │ false 7
+Both flags are false because the key already existed. The second operation replaces the value anyway. Test the value as well as the flag.
+@@ 57 │ Filter after grouping │ aggregate then filter │ 37
+#include <map>
+#include <print>
+#include <string>
+
+int main() {
+    std::map<std::string, int> totals;
+    totals["build"] += 5;
+    totals["build"] += 7;
+    totals["test"] += 3;
+
+    int minimum{12};
+    int shown{};
+    for (const auto& [name, n] : totals) {
+        if (n < minimum) continue;
+        std::print("{} ", name);
+        ++shown;
+    }
+    std::println("{}", shown);
+}
+==
+build 1
+totals["build"] += 7; │ The first update already stored 5. This one reaches the same integer, giving 12 before any threshold is checked.
+if (n < minimum) continue; │ Skip totals below 12. The current iteration ends immediately; neither the print nor the increment runs.
+++shown; │ Count only the records actually printed. The final number makes a result with no matching records visible.
+n < minimum │ n <= minimum │ 0
+The boundary moved from inclusive to exclusive. The two input pieces still sum to 12, but that exact total is now skipped.
+@@ 58 │ Reuse an input stream │ failbit / clear │ 38
+#include <iostream>
+#include <sstream>
+
+int main() {
+    std::istringstream input{"? 7"};
+    int value{};
+    if (!(input >> value)) {
+        input.clear();
+        input.ignore(1);
+    }
+    if (input >> value)
+        std::cout << value << '\n';
+    else
+        std::cout << "failed\n";
+}
+==
+7
+if (!(input >> value)) │ An integer cannot start at `?`. Extraction fails, leaving the offending character available and setting a failure flag.
+input.clear(); │ Restore the stream state so input operations can proceed. This neither deletes the bad character nor rewinds the input.
+input.ignore(1); │ Consume the one known bad character. The next formatted integer extraction skips whitespace and reads 7.
+input.clear(); │ ~ │ failed
+With the failure flag still set, neither the discard nor the next extraction makes progress. Recovery requires repairing both state and position.

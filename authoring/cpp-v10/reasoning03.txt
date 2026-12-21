@@ -1,0 +1,84 @@
+@@ 25|Which action is returned for the current state?|unknown|The named failed enumerator has a matching case. Its return exits the function before the fallback can run.
+Initialize:state = failed|Switch:take failed case|Return:retry
+Read the enum as the set of named inputs and the switch as the policy for those inputs. Returning a view is safe because the selected text is a string literal. Returning a view of a locally constructed status message would need a different lifetime argument.
++ The case returns from the whole function.|A return ends the function, so there is no need for a break after it.
++ A trailing fallback can coexist with warnings about missing cases.|With suitable warning flags, a switch without a default label can reveal new unhandled enumerators. The later return sits outside the switch.
+- The enumerator converts implicitly to an integer.|A scoped enum requires an explicit conversion when you need its underlying number.
+@@ 26|What happens to the draft title?|[Draft]|The Rename alternative is active. Its name is copied into the original title because the first parameter is a reference.
+Stored alternative:Rename with name Final|Probe:get_if returns a pointer|Assignment:title becomes Final
+The variant owns the payload. The pointer returned by get_if borrows that payload and can stop being valid when the active alternative changes. Copying its name into the destination before returning separates the title from the event’s lifetime.
+- A different alternative would make get_if throw.|The pointer overload reports the mismatch with a null pointer. Throwing on an inactive alternative is the behavior of get on a variant reference.
++ The handler can change title even though event is const.|The const qualification applies to the second argument. The first parameter is an independent writable reference.
+- Reset requires a placeholder name string.|Reset is its own empty type. Its alternative conveys the operation without carrying unused data.
+@@ 27|Which physical line numbers accompany the two records?|1 [build:12]\n2 [test:3]|The number is incremented before the blank-line test. The empty line is skipped for printing but still counts as line two.
+First extraction:print line 1|Second extraction:count 2, then skip|Third extraction:print line 3
+There are two separate decisions: did the stream deliver a line, and should this line be processed? An empty line can be delivered successfully. A final line without a terminator is also delivered if characters were extracted before end of file.
++ The blank line advances the counter.|The increment occurs at the beginning of each successful iteration, before continue can skip the output.
+- The last record needs a trailing newline.|The final read extracts test:3. Reaching the end after extracting those characters does not by itself make that extraction fail.
++ The same buffer object is reused.|Each getline replaces the string’s contents. Any saved views into it would need careful lifetime and invalidation handling.
+@@ 28|What do the two slices contain?|build [:12]|The value starts one position past the colon. Including the separator would require starting at the colon itself.
+Find:colon = 5|Name slice:offset 0, length 5|Value slice:offset 6, length 2
+Name the three boundaries: start, delimiter and end. The left substring uses a count while the right uses a start position. These happen to be adjacent numbers in this example, but confusing the two is a common source of dropped or duplicated characters.
+- A separator at position zero means the search failed.|Zero is a valid position. An empty name might be rejected by the application, but find has still succeeded.
++ Both slices borrow the original characters.|The receiver is a string_view, so its substring operation produces another view. The original literal has static storage duration.
+- A second colon would terminate the value slice.|No second search is made. The one-argument substring extends to the end of the view.
+@@ 29|What does the parser report for the suffixed value?|0 min|The conversion can obtain 12. Rejection comes from leftover input, not from replacing the prefix with zero.
+First two characters:minutes = 12|Stop position:next points to m|Validation:next differs from end
+Treat the return as two independent facts. The error code answers whether a representable integer was read. The pointer identifies the first character not consumed. For a whole-token parser, successful conversion without complete consumption is still a failure.
++ The conversion can succeed on a prefix.|The first two characters form a valid unsigned integer. A trailing letter can terminate an otherwise successful conversion.
++ The destination can hold 12 even when the program prints invalid.|The conversion happens before the program validates the endpoint. Application rejection does not undo that assignment.
+- The parser needs a zero terminator at end.|The two pointers already delimit the input. A terminator is unnecessary, so a slice inside larger text can be parsed directly.
+@@ 30|What happens when usage exactly meets the limit?|negative|Both arguments are nonnegative. The first guard is false and equality does not trigger the overspend guard either.
+Domain:60 and 60 are nonnegative|Limit test:60 > 60 is false|Return:success holding 0
+The integer and the state tag have separate jobs. A successful zero means nothing remains; a failed result carries a reason instead of a number. Converting the expected object to bool inspects the tag, so zero never selects the error branch here.
+- Subtracting 60 from 60 creates a failed result.|Returning an int constructs the success alternative. Failure requires the explicit error path in this function.
++ Accessing error on this successful result violates its precondition.|The program reads error only in the other branch. A successful object contains no active error payload to inspect.
++ The error text could survive the function call.|The error views point to string literals, not local character arrays. The text is available for the duration of the program.
+@@ 31|What does the caller observe after trying to add three?|false 0 left|Rejection leaves the original number untouched. The function does not clamp the total to the maximum.
+Before:total = max - 2|Available room:2, request = 3|Reject:total remains max - 2
+Translate the desired condition into arithmetic that is already safe. The mathematical sum must be at most the maximum, so the increment may be at most maximum minus total. That subtraction is safe for every value of this unsigned type.
++ A rejected call preserves the original total.|The guard returns before the first write through the reference. The caller still sees two units of room.
+- An unsigned sum greater than max can be detected after addition.|The result has already been reduced into the type’s range. A comparison against the maximum of that type cannot recover the lost carry.
+- Signed integers provide the same wrapping guarantee.|Overflow of an ordinary signed addition is undefined. Range checks belong before the addition there too.
+@@ 32|What total is guaranteed after leaving the nested scope?|12|Printing happens after both destructors join. A completed first worker cannot cause the second contribution to be skipped.
+First possible order:0 → 12 → 15|Other possible order:0 → 3 → 15|After both joins:read 15
+Mutual exclusion and completion are different requirements. The lock prevents simultaneous read–modify–write operations on total. The nested scope makes the final read wait until both updates have finished. Using only one of those mechanisms would leave a gap.
+- Joining alone makes simultaneous writes safe.|Joining orders the final read after each worker. It does not order the two workers’ conflicting writes relative to each other.
++ Both workers use the same mutex.|The closure borrows guard. Copying the callable into two thread objects keeps both references aimed at that mutex.
++ The final read can occur without locking here.|The thread objects have already joined, and no other writer remains. There is no concurrent access to protect.
+@@ 53|Which message is emitted? Consider both output streams.|invalid\nsaved|The first return ends the function. Writing the error does not fall through to the success message.
+Argument:valid = false|Error stream:invalid|Exit status:1
+Messages and process status are independent channels. A script might capture the report from standard output, display diagnostics from standard error and decide whether to continue using only the exit status. Check all three when testing a command-line tool.
++ Standard output is empty on this path.|The only write before the early return targets the error stream. The success line is unreachable for this input.
++ The process returns 1.|main returns the value supplied by finish. It does not turn the number into a boolean or discard it.
+- Printing on the error stream sets the exit status automatically.|The explicit return determines the status. Reporting an error without returning a failure code can mislead a caller.
+@@ 54|Which two charges are printed?|10 10|The second call supplies 3 explicitly. Its rate is not replaced by the default of 2.
+Basic call:charge(5, 2)|Rush call:charge(5, 3)|Products:10 and 15
+Defaults belong to declarations visible where the call is compiled. The function body receives two integers either way. In a multi-file build, changing just a header default can require recompiling callers even when the implementation object file is unchanged.
+- There are two overloaded functions here.|The declaration and definition describe the same two-parameter function. An omitted argument does not create another overload.
++ The explicit rate takes precedence.|Default arguments supply missing trailing arguments. An argument already present is passed as written.
+- The definition must repeat the default.|A default already supplied in this scope cannot be specified again for the same parameter, even with the same value.
+@@ 55|What does the split print for test=7?|test =7|The split position identifies the separator itself. The value view begins one character later.
+Search set:colon or equals|First match:index 4|Two views:test and 7
+The characters in the search argument form a set of alternatives. Their order does not give one delimiter priority over another. After the first match, splitting and validating the remainder are still separate operations.
++ An equals sign is enough for this search.|The function searches for any one character in the set. A preceding colon is not required.
+- Reversing the search set changes which delimiter wins.|The earliest matching input position wins. The order of the candidate characters does not matter.
++ A later separator would remain in the suffix.|Only the first match determines the split. The one-argument substring extends through the rest of the input.
+@@ 56|Which insertion flag and stored value are reported?|true 7|The key already exists. No new pair is inserted and the previous integer is not overwritten.
+Before:test maps to 3|Attempt:key already exists|Return:added = false, value = 3
+First decide which value should win on a duplicate. A configuration loader that keeps the first setting can use try_emplace. A loader with last-setting-wins policy can use insert_or_assign. The boolean alone cannot tell these policies apart.
+- A false flag means the iterator cannot be used.|On a duplicate, the returned iterator identifies the existing entry. Its second member is safe to inspect.
++ The stored integer remains 3.|try_emplace skips construction of a new mapped value on a hit and does not assign to the old one.
+- A function call used instead of the literal 7 would be skipped on a hit.|Ordinary argument expressions are evaluated before entering the function. Avoiding construction in the container does not defer evaluation of the arguments.
+@@ 57|Which group is shown, and how many groups qualify?|build test 2|Both groups exist in the map, but the test group totals only three. It is skipped before either output operation.
+Group build:5 + 7 = 12|Group test:3 below cutoff|Print:build then 1
+Filtering and grouping do not generally commute. Filtering the raw values would discard both pieces of build, even though their sum qualifies. Decide whether the cutoff describes individual observations or final groups before choosing where to apply it.
++ The two build rows contribute to a single mapped value.|The same key is used twice. The second addition sees the value produced by the first.
++ Equality survives the cutoff.|The rejection branch handles strictly smaller numbers. The combined build total is exactly the minimum.
+- The counter measures the number of input updates.|It increments once per printed group, after grouping and after the rejection branch.
+@@ 58|What does the second extraction produce?|0|The second extraction succeeds. The value printed is determined by the next integer token, not by the integer’s initial state.
+Try integer:failure at ?|Clear then discard:next input is space then 7|Retry:value = 7
+Model an input stream as a position plus status flags. Clearing the failure flags leaves the position alone; discarding the known bad byte advances it. With unknown input, skip to a deliberate recovery boundary such as the next newline rather than assuming one byte is enough.
+- clear removes the unread text.|It changes status flags. The buffer and the character position are separate state.
+- The initial failure means the stream ran out of data.|The first character is present but cannot begin an integer. The valid token later in the stream is still unread.
++ Formatted extraction skips the remaining space by default.|After the question mark is removed, the standard whitespace-skipping behavior reaches 7. No second ignore call is necessary.

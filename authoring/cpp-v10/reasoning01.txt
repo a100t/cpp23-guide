@@ -1,0 +1,72 @@
+@@ 3|Which counts reach the print statement?|cart 2  preview 2|This assumes the helper increments a third copy. Its reference parameter writes directly to the order passed in.
+Construct:cart.items = 2|Copy:preview.items = 2|After add_item:cart = 2, preview = 3
+Trace the object on each side of the call. The function signature explains what happens to its argument; the declaration of preview explains whether that also affects cart. A reference parameter cannot undo a copy the caller already made.
++ The two orders initially have equal counts.|The generated copy constructor copies the integer member. Equal values alone do not tell you whether storage is shared.
+- The function changes the cart.|The call supplies preview. With no reference in its declaration, preview is a separate object.
++ The increment survives the return.|The parameter is an alias for preview. Only the parameter’s name disappears when the call ends.
+@@ 4|What are the clock and finish time after the call?|42 to 54|Only one addition happens. Initializing end copies the returned 42; it does not add the duration again.
+At entry:clock = 30, start = 30|Inside finish:start = 30 + 12|After return:clock = 30, end = 42
+Read a signature in both directions. The job comes in through a read-only alias; the start time comes in as an independent number. The result goes out by value, so it remains usable after the function’s local state disappears.
+- The const qualifier freezes build everywhere.|It restricts access through job. The original object is not made const by passing it to this function.
++ No copy of the job’s name is required.|Binding a reference to build needs no string construction.
+- Writing start writes clock.|The second parameter lacks a reference qualifier. These two integers merely begin with equal values.
+@@ 5|How many notifications remain after dismissal?|1|A dismissal assigns zero to a field. It neither decrements the count nor counts the number of selected tabs.
+Object:inbox.unread = 4|Call:active = address of inbox|Store:inbox.unread = 0
+Draw two arrows pointing to the same tab. The caller’s pointer and the parameter are different pointer objects. Changing the parameter’s address would be local, but following that address and assigning through it reaches the original field.
++ The pointer is passed by value.|The address is copied into active. The Tab itself stays where it was created.
++ Dereferencing is skipped for a null argument.|The early return executes before the member access. This only handles null, not a dangling non-null pointer.
+- Dismiss takes ownership of inbox.|No ownership transfer occurs. The automatic Tab lives in main and the helper only borrows its address.
+@@ 6|What does the read-only pass observe?|Ben 9\nAda 6|Both scores are correct, but std::map visits these string keys in ascending order. A score change does not reorder the keys.
+Before the loop:Ada = 4, Ben = 7|First iteration:Ada = 6, Ben = 7|Second iteration:Ada = 6, Ben = 9
+The range gives the loop a pair on every iteration. With a reference binding, points designates the pair’s second member in the tree. Without it, even an apparently successful increment can vanish at the loop boundary. Inspect the collection afterward.
+- The key can be reassigned through name.|The stored pair has a const key. Reassigning a key in place could violate the tree’s ordering.
++ The score can change through points.|The mapped value is mutable even though the key is const. The first binding reaches that stored value.
++ The reporting loop avoids copying each string.|Its const reference binding borrows each entry. It does not create an independent pair.
+@@ 7|Can a purchase spend the last cent?|true 500|A successful return comes after subtraction. There is no success path that leaves this positive charge unapplied.
+Initial balance:cents_ = 500|Guard:500 > 500 is false|Commit:500 - 500 = 0
+Read the guard as a rejection policy. Its false branch includes equality. Checking before subtracting also protects unsigned arithmetic: testing whether an unsigned result is negative after subtraction could never detect the mistake.
++ A charge equal to the balance succeeds.|The test is strictly greater than, so equality reaches the subtraction and leaves zero.
+- The constructor permits implicit conversion from unsigned.|The explicit specifier permits direct construction but disallows this implicit use of the constructor.
+- A rejected payment deducts the cost first.|The function returns from its guard before the only write to cents_. This is what preserves the old balance.
+@@ 8|Which overload receives the literal?|flag false|Pointer conversion tests whether the address is null. It never interprets a word such as offline as a boolean instruction.
+Argument:array of 8 const char|Standard route:pointer then bool|Selected call:show(true)
+Overload resolution ranks conversion sequences, not the meaning of the text. Array-to-pointer conversion followed by pointer-to-bool is still a standard sequence. Constructing a string view requires a user-defined conversion, even though the view is cheap to create.
+- The compiler prefers text because the literal contains letters.|The characters do not enter overload ranking. The argument’s type and available conversions do.
++ Both overloads are viable.|The array can supply a non-null character pointer. That pointer can either convert to bool or initialize a string view.
++ An empty string literal would also select true.|The empty literal still occupies storage for its terminator. Its address is non-null.
+@@ 9|Which names see the changed first character?|Ada Ada|This would require taking a snapshot for name as well. A view’s substr returns another view into the original buffer.
+Take the slice:name sees Ada|Copy bytes:saved owns Ada|Replace byte:name sees Ida
+Separate lifetime from stability. Both objects are alive and the assignment to one existing character preserves the view. The difference is what each object remembers: a location in a mutable buffer or the characters present at copy time.
++ The slice needs no new character buffer.|A string view’s substring is described by a pointer and a length. It does not copy the bytes.
+- The write necessarily invalidates name.|Assigning to an existing character through this subscript does not invalidate the view. The change is visible through it.
++ Destroying buffer would leave saved usable.|The string has independent storage. That guarantee does not extend to name.
+@@ 10|Which positions are zero after the call?|4 0 6 2|This treats the second argument as an exclusive end index. The dynamic subspan overload takes a count.
+Input:4 8 6 2|Borrow indices 1, 2:8 6|After both writes:4 0 0 2
+The span itself travels by value, while the elements stay in the vector. The reference in the inner loop is a separate decision. Iterating by value would silently change only local integers, even if the selected range were correct.
+- Calling silence copies the selected integers.|The parameter is a small descriptor. Copying it preserves the link to the same elements.
++ A const span of int can still allow element writes.|Making the descriptor const prevents reseating it. Use a span of const int to prohibit writes through its elements.
+- An oversized count is automatically clipped.|In C++23 the caller must provide a valid slice. This is a precondition, not a request for the largest available prefix.
+@@ 11|What does the saved position identify after growth?|saved 12  last 12|The variable saved contains the old numeric index. It does not track the end of the vector as new elements arrive.
+Initial indices:0 = 7, 1 = 9|After reserve:size = 2, saved = 1|After append:1 = 9, 2 = 12
+Capacity answers how many elements can fit without another allocation. Size answers how many exist. A numeric index tolerates relocation here because no earlier record moved to a different position. An index is not a permanent identity.
++ The reserve call forces reallocation on success.|It requests more than the current capacity. References and iterators into the old storage are invalidated.
++ The index remains usable after the append.|The old second element stays at index one, and that index is still in bounds.
+- Calling at proves the same record is there.|Bounds checking establishes existence at a position. Inserting at the front could change the record without violating the bounds.
+@@ 12|What does the original handle contain after submit returns?|Compile error|The by-value parameter would reject a copy. Here the cast permits a move, and unique_ptr provides a move constructor.
+Before call:draft owns job 7|Parameter created:job owns 7, draft is null|Call completed:job 7 has been destroyed
+Find the operation that constructs a new owner. The cast only changes the value category of the expression. Initializing the parameter performs the transfer. Destruction of that parameter then releases the resource because no owner was moved out of the function.
+- std::move itself deletes the job.|It is a cast. The deletion happens when the owning handle is destroyed, after the job has been printed.
++ The pointee stays at the same address during transfer.|Moving the smart pointer transfers the stored pointer. It does not reconstruct the Job object elsewhere.
++ The original handle can be tested after the move.|Moving a unique_ptr leaves the source empty. Its boolean conversion is safe; dereferencing it would not be.
+@@ 13|Can the badge still read the session?|0|The reset changes ownership. It does not reset the shared Session’s unread field to zero.
+After window copy:2 strong owners|After user.reset():1 strong owner|Inside if:2 strong owners
+Count strong handles only. A successful lock adds a temporary owner, protecting the object for the branch. If the last strong owner has already gone, lock gives an empty handle. It never revives a destroyed object.
+- The badge prevents destruction on its own.|A weak handle observes an ownership group but does not contribute a strong reference.
++ The window and user refer to one Session.|Copying a shared_ptr shares ownership. It does not call the managed Session’s copy constructor.
+- A successful lock makes all field updates thread-safe.|It protects lifetime. Concurrent writes to unread still require a separate synchronization policy.
+@@ 14|In what order do the trace and the handler print?|open\nbad\nclose|The handler in main does not start until the stack has unwound past the local trace in load.
+Enter load:construct request|Failure:unwind and destroy request|Enter handler:print bad
+Think of each successful construction as registering an obligation for scope exit. As the exception travels to the handler, completed local objects are destroyed in reverse construction order. The cleanup code belongs to the resource owner, not to every possible exit path.
++ The destructor also runs on a normal return.|The local object has automatic storage duration. Both the normal and handled exceptional paths leave its scope.
+- The handler copies the runtime_error into a base object.|The catch parameter is a const reference. It preserves access to the original exception object without slicing it.
++ The ready line is skipped here.|Throwing transfers control out of the current path. Execution resumes at the selected handler, not at the following statement.

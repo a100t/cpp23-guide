@@ -1,11 +1,27 @@
 # C++23 guide — continuation checkpoint
 
-**V9 is the field manual and Workbench.** See [README](README.md) for the release files. All paths below are relative to the repository root.
+**V10 is the current field manual and Workbench.** See [README](README.md) for the release files. All paths below are relative to the repository root.
 
 ```sh
 git clone https://github.com/a100t/cpp23-guide.git
 cd cpp23-guide
 ```
+
+### V10 authoring
+
+Keep v9's tested source inputs in place. The v10 assembler uses its 30 programs and six project files, then adds six standalone programs covering the project boundaries. All 36 topics have their own complete code, prediction, gap, three true/false statements and walkthrough. The HTML contains no scripts or external dependencies. `interactions.js` is a Playwright test only. Each exercise has a direct fragment such as `#fill-3`, `#predict-3`, `#review-3` or `#study-3`.
+
+Edit `authoring/cpp-v10/miniatures.txt` for new programs, `fills.txt` and `solutions.txt` for completion options and explanations, and `reasoning*.txt` for prediction distractors, value traces, insights and checkbox feedback. Each alternative is compiled. Expected compiler errors are enumerated in `lessons.py`; review substitutions for safety before changing them. `project-traces.txt` adds traces to the six project files. `build.py` generates the additional comparisons on pp. 59–64 from the same inputs.
+
+Use the compiler, Typst and Python dependencies below, plus the two font packages at build time. Their WOFF2 files and OFL notices are embedded by `web.py`.
+
+```sh
+npm install --prefix .venv --ignore-scripts --no-audit --no-fund @fontsource-variable/manrope@5.3.2 @fontsource-variable/jetbrains-mono@5.3.1
+python authoring/cpp-v10/build.py --final
+python authoring/cpp-v10/check.py
+```
+
+`web.py` alone regenerates the website. The HTML snapshot and `index.html` are identical. Use `check.py --book` or `check.py --web` for a targeted check. On Windows set `BROWSER_CHANNEL=chrome` to use installed Chrome. The v10 checks ran with MinGW-w64 GCC 14.2 and Chrome offline with JavaScript disabled. Linux sanitizer verification still needs Linux. Preserve all earlier snapshots.
 
 ### V9 authoring
 
@@ -86,6 +102,7 @@ Without `--final`, assembly renders a preview in `authoring/cpp-v6/`. To check j
 | v7 | `cpp23-v7.typ`, `cpp23-v7.pdf`, `cpp23-v7.html`, `cpp23-v7-examples.zip` | 242 pages, 24 predictions and an offline deck |
 | v8 | `cpp23-v8.typ`, `cpp23-v8.pdf`, `cpp23-v8.html`, `cpp23-v8-examples.zip` | 255 pages, 195 programs, 585 excerpts, 4 workshops |
 | v9 | `cpp23-v9.typ`, `cpp23-v9.pdf`, `cpp23-v9.html`, `cpp23-v9-examples.zip` | 51 pages, 30 standalone programs, 6 project files, 36 completion exercises |
+| v10 | `cpp23-v10.typ`, `cpp23-v10.pdf`, `cpp23-v10.html`, `cpp23-v10-examples.zip` | 64 pages, 36 standalone programs, 42 traces, 108 interactive quizzes |
 
 V4 was verified with GCC 14.2 and matching libstdc++: 135 base programs, 103 successful edits, 31 intentional compiler rejections and 1 intentional linker failure. GCC, sanitizer and CMake examples, `-DNDEBUG` behavior and five overload outcomes were checked. PDF QA found 165 bookmarks, 1,690 internal link regions, 4 external destinations and minimum sizes of 11.56 pt for programs and 12.59 pt for excerpts.
 

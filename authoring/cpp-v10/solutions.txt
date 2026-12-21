@@ -1,0 +1,36 @@
+3|The reference binds preview to cart at initialization. Incrementing through either name updates the same integer.
+4|The dot reads the duration from the borrowed Job. Only the local copy of start receives the addition.
+5|The null pointer literal represents no Tab. The early return protects the member access and leaves inbox untouched.
+6|Binding by reference makes points a writable name for the mapped integer rather than a local copy of it.
+7|Reject only a cost strictly above the balance. Equality takes the subtraction path and leaves exactly zero.
+8|The argument is now a string view before overload resolution. The text overload accepts it directly, with no string allocation.
+9|The string constructor copies the bytes before the mutation. The slice and the saved value now have different owners.
+10|Start at offset one and include two elements. Those are the slots that originally contain 8 and 6.
+11|Appending constructs exactly one new element without shifting the previous positions. Index one still names the old 9.
+12|Moving the named handle into a by-value parameter transfers the existing pointer. It does not duplicate the allocation.
+13|Lock either obtains a strong handle or returns an empty one. The remaining window makes this acquisition succeed.
+14|Throwing transfers control out of load. The destructor runs as the scope is unwound, before main handles the exception.
+15|Each missing key starts with zero. Incrementing the returned reference counts the new vote regardless of whether the key already existed.
+16|End is the position returned by an unsuccessful lookup. Comparing against it keeps the member access inside the valid branch.
+17|Including equality removes the unpinned 30-day record too. The second part of the predicate still protects pinned records.
+18|The projection maps each player to a score before comparison. Equal scores retain arrival order because the sort is stable.
+19|An empty optional represents absence without reserving any integer as a special price. This lookup asks for id 9, which is absent.
+20|Filter tests every candidate as the view is consumed. An early zero does not stop it from finding later positive values.
+21|The closure borrows tax. Calling it after the assignment reads 8 from the still-live variable and adds that to 100.
+22|The vector parameter is a reference while the element parameter is a snapshot. That combination preserves both writes and the source value.
+23|Every call now receives the current measurement. Only 150 passes the strict cutoff of 100.
+24|The override specifier checks the base contract during compilation. Output alone cannot distinguish this from omitting the specifier.
+25|The sent branch exits with done. Nothing falls through to the fallback return.
+26|The pointer-based query matches the active Rename. It yields a pointer to its payload for the assignment to title.
+27|Continue skips only the empty record. Because the line number advances first, the final record keeps number three.
+28|Offset five is the colon. Start at six to exclude it and take the two remaining digits.
+29|The pointer must equal the input boundary. The suffix leaves it pointing at m, so a prefix alone cannot pass.
+30|This builds the error alternative with the overspend reason. Both inputs are nonnegative, so the earlier domain check is not responsible.
+31|The remaining room is two. Comparing three with two rejects the request before the addition can wrap.
+32|The guard owns the lock for this scope. Both workers borrow one mutex, so each reads a total that includes any earlier completed update.
+53|False enters the failure branch, writes invalid to the error stream and returns one. The success output is skipped.
+54|The default supplies 2 at the one-argument call. The second call continues to use its explicit rate of 3.
+55|The set search accepts either character. It finds the equals sign at index four even though no colon appears.
+56|On a duplicate, try_emplace returns the original entry and false. It leaves the first value of 3 intact.
+57|Only entries with totals below 12 are skipped. The combined build total meets the boundary exactly.
+58|Clearing the flags enables the subsequent discard. After the offending byte is consumed, extraction can reach 7.

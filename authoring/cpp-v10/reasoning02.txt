@@ -1,0 +1,60 @@
+@@ 15|What is printed after the third vote?|tea 2\ncoffee 1|This follows arrival order. The ordered map traverses its string keys in comparison order instead.
+First tea:tea = 1|Coffee:coffee = 1, tea = 1|Second tea:coffee = 1, tea = 2
+The subscript has two jobs. It finds an existing entry or creates a new one with a value-initialized integer. Then it yields a reference to that integer. Incrementing through it combines insertion and counting without a separate membership search.
++ The first occurrence starts from zero.|Value initialization of the mapped integer supplies zero. The prefix increment changes it to one.
+- The second tea adds a third entry.|A map has at most one element per equivalent key. The existing count is reused.
+- Switching to an unordered map preserves this output order.|The counts can stay correct, but hash-table traversal does not promise ascending keys. Sort explicitly if output order matters.
+@@ 16|How many keys exist after the search?|missing\nkeys 2|This assumes a failed search inserts a placeholder. That would be a side effect of a subscript lookup, not find.
+Initial table:tea = 0|Search for milk:item == stock.end()|After branch:stock.size() = 1
+Read a lookup in two stages. First establish whether an entry exists. Only then inspect its mapped value. If you need the value, keep the iterator from find rather than repeating the search through a second lookup.
+- A zero quantity proves the product is missing.|Tea exists with a legitimate count of zero. Iterator validity and the stored count answer different questions.
++ The iterator can be used in the else branch.|The initializer’s scope covers both branches. Here the else path knows the iterator equals end, so it must not dereference it.
++ A missing subscript lookup could change the size.|On this mutable map, reading stock through a missing key with operator[] inserts that key and a zero integer.
+@@ 17|Which files are removed under the stated predicate?|3 removed, 0 left|Pinning prevents one deletion. Equality at the age limit also prevents another. Count each record separately.
+30 days, unpinned:keep: age equals 30|60 days, pinned:keep: protected|60 days, unpinned:remove: both tests pass
+A removal predicate names the records that leave, not those that stay. Read each condition positively and make a tiny truth table. A test exactly at the cutoff distinguishes a strict limit from an inclusive one; the paired older files isolate the pin rule.
++ Pinning alone is enough to keep a file.|For a pinned record, the second operand of the conjunction is false. The whole predicate cannot be true.
++ The stored threshold is a snapshot.|The capture copies the integer when the lambda is created. It does not read the surrounding variable on each call.
+- The return value is the new size.|The return value counts removed elements. The program queries the remaining size separately.
+@@ 18|Which order does the sorted team have?|Cy Ana Bo|The two leading scores tie. A stable sort keeps these two players in their original relative order.
+Input order:Ana 8, Bo 3, Cy 8|Compare scores:8 before 3, 8 tied with 8|Output order:Ana, Cy, Bo
+Identify three independent choices: which field supplies the key, which way the comparison points and how ties are handled. Projection reads a score, but the algorithm moves the entire player, keeping names attached to scores.
+- Greater-than-or-equal would be a valid comparator here.|A strict ordering cannot put a value before itself. A non-strict comparison violates the algorithm’s requirements even when a small example seems to work.
++ The member pointer reads the score of each player.|The projection is applied to each object before comparing. It does not point to one specific player’s score.
+- Reversing an ascending stable sort always gives this order.|A reversal also reverses each equal-score group. The resulting tie order would be Cy before Ana.
+@@ 19|What does the caller print for part 7?|50|The search matches on id, not price. The record containing 50 belongs to part 8.
+Search key:id = 7|Matching record:price = 0|Optional state:engaged, value = 0
+An optional integer has two layers. The outer layer says whether a value exists. The inner integer may be zero. A branch on the optional tests the outer layer; a branch on its dereferenced integer would answer a different question.
++ The caller enters the success branch.|Returning the price constructs an engaged optional. Its boolean conversion does not inspect the price.
+- The result points into the parts array.|The function returns an optional integer by value. Neither the iterator nor a reference to a record is retained.
++ A missing id returns an empty optional.|Only the end-iterator branch returns nullopt. Callers can distinguish no price from a zero price.
+@@ 20|Which costs reach the output loop?|0 5 8|The first cost fails the predicate. Materialization copies only the elements selected by the view.
+Source:0 5 8|Collect paid costs:saved = 5 8|Mutate source:costs = 0 7 8
+Find the line where traversal happens. Creating the filter describes future work. Converting the view into a vector performs that work and stores a snapshot. The later assignment changes one input value, but cannot reach the newly allocated vector’s elements.
+- Constructing the filter immediately copies the paid costs.|The adaptor creates a lazy view. The conversion into a vector is the operation that collects the elements.
+- Updating costs also changes saved.|The two vectors own different integer objects. They do not share a character or element buffer.
++ Traversing bills after the assignment would read 7 and 8.|The view still refers to the original vector. No reallocation occurred and the replacement still satisfies the predicate.
+@@ 21|Which tax does the callback use?|bill 108  tax now 5|The assignment changes the outside integer to 8, while the closure holds the earlier value 5. This option reverses those roles.
+Closure created:captured tax = 5|External write:outside tax = 8|Invoke:100 + 5 = 105
+Treat a capturing lambda as an object with stored members and a call operator. A value capture stores state when the object is built. A reference capture consults the original state when called, which also creates a lifetime obligation.
++ The closure retains a tax value without receiving it as a call argument.|The capture is established when the lambda expression is evaluated. Only price arrives at invocation.
+- Marking the closure mutable would make its tax an alias.|Mutable changes whether the closure may modify its own captured copy. It does not change the capture mode.
++ The copied integer could outlive the original tax variable.|This closure owns an integer value. It does not need a live reference to the surrounding tax object.
+@@ 22|How many elements are in the two caller-owned vectors?|3 1|Each specialization executes both pushes. The empty names vector gets two copies of the same guest, not one.
+Integer input:ids.size() = 1|After first call:ids.size() = 3|After second call:names.size() = 2
+The most important parameter is the small copy. The first call passes a reference to an element inside the very vector being grown. Constructing value before the first push keeps the second read valid even if growth replaces the vector’s storage.
++ The integer call deduces T as int.|Both the vector element type and the by-value input give the same deduction. The string call selects a different specialization.
+- Changing the value parameter to a const reference is always safe.|The first append may invalidate a reference into the vector. The second append would then read through a dangling reference.
+- Passing a vector by reference copies its elements.|Reference binding does not duplicate the vector. The two pushes are what construct additional elements.
+@@ 23|How many measurements does the lambda accept?|3|The counter increases only when the predicate is true. The loop visits three readings but accepts just one.
+80 ms:false, count = 0|100 ms:false, count = 0|150 ms:true, count = 1
+Expand accept(ms) into a call to the supplied lambda with the current reading. In C++20 and later an auto parameter introduces a template parameter. The compiler can generate a version of the loop for that exact callable type without a type-erased wrapper.
+- The auto parameter must be a function pointer.|The deduced type here is the lambda’s closure type. The loop only needs the resulting call expression to work.
++ The threshold value itself is rejected.|The strict comparison is false at exactly 100. That reading separates the two versions of the program.
++ The input elements cannot be modified through this span.|Its element type is const int. This does not prevent the original owner from modifying its array elsewhere.
+@@ 24|Which implementation handles the call in start?|Compile error|A pure virtual function cannot make a Sink object concrete. But a reference can bind to the base part of a concrete Console.
+Construction:terminal is a Console|Bind parameter:log refers to its Sink base|Dispatch:Console::write("ready")
+Separate the static interface from the dynamic implementation. The compiler checks the call using Sink. Runtime dispatch selects the final overrider in Console. The override specifier is a declaration check; it is not what makes dispatch virtual.
++ A Sink reference can bind to terminal.|A public base subobject is available for the reference. The complete Console object is not copied or sliced.
+- Removing override alone disables virtual dispatch.|A matching derived method still overrides the virtual function. The compiler simply loses one explicit check of the programmer’s intent.
++ The virtual destructor supports deletion through a base pointer.|When such a pointer owns a derived object, virtual destruction reaches the derived destructor. This example itself uses a local object.
