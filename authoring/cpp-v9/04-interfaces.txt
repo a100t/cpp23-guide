@@ -1,0 +1,165 @@
+@@ 21 │ Save a callback │ lambda captures │ 13
+#include <print>
+
+int main() {
+    int tax{5};
+    auto total = [tax](int price) {
+        return price + tax;
+    };
+
+    tax = 8;
+    std::println("bill {}  tax now {}",
+                 total(100), tax);
+}
+==
+bill 105  tax now 8
+[tax] │ The lambda creates an object. Construction copies the current tax into that object.
+(int price) │ The caller supplies `price` later. Captured state and call arguments arrive at different times.
+total(100) │ Invoke the stored callable. Its copy still holds 5 after the outside variable changes.
+[tax] │ [&tax] │ bill 108  tax now 8
+The closure now borrows `tax`. Safe here, unsafe if a deferred call outlives the local. Trace where the callback is stored.
+@@ 22 │ Read a function template │ template<class T> │ 23
+#include <print>
+#include <string>
+#include <vector>
+
+template<class T>
+void append_twice(std::vector<T>& out,
+                  T value) {
+    out.push_back(value);
+    out.push_back(value);
+}
+
+int main() {
+    std::vector<int> ids{7};
+    append_twice(ids, ids.front());
+
+    std::vector<std::string> names;
+    std::string guest{"Mo"};
+    append_twice(names, guest);
+    std::println("{} {}", ids.size(),
+                 names.size());
+}
+==
+3 2
+template<class T> │ Each call selects a specialization. Substitute `int` for `T` in the first call and `std::string` in the second.
+std::vector<T>& out │ Borrow the caller’s vector. Both pushes update that same container.
+T value │ Copy the element before growing the vector. A reference to `ids.front()` could dangle before the second push.
+std::vector<T>& out │ std::vector<T> out │ 1 0
+The pushes now go into local copies. Both caller-owned vectors retain their original sizes.
+@@ 23 │ Pass behavior into a loop │ callable / predicate │ 17
+#include <print>
+#include <span>
+
+int count_if(std::span<const int> times,
+             auto accept) {
+    int matches{};
+    for (int ms : times)
+        if (accept(ms)) ++matches;
+    return matches;
+}
+
+int main() {
+    int times[]{80, 100, 150};
+    auto slow = [](int ms) {
+        return ms > 100;
+    };
+    int delayed = count_if(times, slow);
+    std::println("{}", delayed);
+}
+==
+1
+auto accept │ An `auto` parameter abbreviates a function template. The compiler deduces the lambda’s concrete type.
+accept(ms) │ The loop owns traversal. The caller supplies the decision for one element.
+count_if(times, slow) │ Pass the callable itself. Writing `slow(80)` instead passes a boolean that the loop cannot call.
+ms > 100 │ ms >= 100 │ 2
+The policy changes without touching traversal. For production code, `std::ranges::count_if` in `<algorithm>` already implements this pattern.
+@@ 24 │ Follow a virtual call │ virtual / override │ 25
+#include <print>
+#include <string_view>
+
+using Text = std::string_view;
+
+struct Sink {
+    virtual ~Sink() = default;
+    virtual void write(Text line) = 0;
+};
+
+struct Console final : Sink {
+    void write(Text line) override {
+        std::println("log: {}", line);
+    }
+};
+
+void start(Sink& log) {
+    log.write("ready");
+}
+
+int main() {
+    Console terminal;
+    start(terminal);
+}
+==
+log: ready
+virtual void write(Text line) = 0; │ The pure virtual operation defines a contract. `Sink` is abstract. Its virtual destructor supports deletion through the base.
+void write(Text line) override │ Ask the compiler to check the signature against the base. `final` on the class prevents further derivation.
+log.write("ready"); │ Trace the reference back to `terminal`. Its dynamic type selects `Console::write` even though `start` sees only `Sink&`.
+"log: {}" │ "[{}]" │ [ready]
+Formatting lives in the implementation. To capture test output, supply another `Sink` that records lines in a vector.
+@@ 25 │ Choose a state │ enum class / switch │ 26
+#include <print>
+#include <string_view>
+
+enum class State { queued, sent, failed };
+
+std::string_view action(State state) {
+    switch (state) {
+    case State::queued: return "send";
+    case State::sent:   return "done";
+    case State::failed: return "retry";
+    }
+    return "unknown";
+}
+
+int main() {
+    auto state = State::failed;
+    std::println("{}", action(state));
+}
+==
+retry
+enum class State │ One state replaces combinations of possibly contradictory booleans. Scoped enumerators don’t implicitly convert to integers.
+case State::failed: return "retry"; │ This branch exits the function, so it can’t fall through. The enum names describe states; this function defines policy.
+return "unknown"; │ The fallback follows the switch. With warnings enabled, adding an unhandled enumerator can still trigger a missing-case warning.
+auto state = State::failed; │ auto state = State::sent; │ done
+The caller supplies a different state. If each state also needs different data, make the alternatives distinct types.
+@@ 26 │ Handle different messages │ variant / get_if │ 24
+#include <print>
+#include <string>
+#include <variant>
+
+struct Rename { std::string name; };
+struct Reset {};
+using Event = std::variant<Rename, Reset>;
+
+void apply(std::string& title,
+           const Event& event) {
+    if (auto edit =
+        std::get_if<Rename>(&event))
+        title = edit->name;
+    else if (std::get_if<Reset>(&event))
+        title.clear();
+}
+
+int main() {
+    std::string title{"Draft"};
+    Event message = Rename{"Final"};
+    apply(title, message);
+    std::println("[{}]", title);
+}
+==
+[Final]
+std::variant<Rename, Reset> │ The value normally stores one alternative. A reset needs no dummy name.
+std::get_if<Rename>(&event) │ Ask for a pointer to the stored `Rename`. The wrong alternative yields null, so the branch is skipped.
+title = edit->name; │ Copy the new text into the caller’s string. The pointer into the event never escapes.
+Rename{"Final"} │ Reset{} │ []
+The reset branch clears the title. For many message types, `std::visit` can enforce that every alternative has a handler.

@@ -1,0 +1,36 @@
+@@ main.cpp │ Trace the entry point │ 30
+sample.txt → build 12 / test 3
+timebox::summarize(std::cin) │ Start with the only input. `::` looks inside the namespace. Follow the declaration in the header, then the definition in `summarize.cpp`.
+if (!report) │ On failure, write the reason to stderr and exit 1. Nothing has reached stdout yet.
+timebox::write(std::cout, *report); │ Unwrap only after the guard. Flushing before the final check can expose a buffered write failure.
+Trace │ Which branch can exit 2? Follow the last read of `std::cout`.
+@@ timebox.hpp │ Read the public contract │ 4
+input → Report or Error
+std::string task; │ Unlike the borrowed input, a parsed entry owns its name. Reusing the input buffer won’t change earlier entries.
+std::expected<Report, Error> │ These are declarations. The header tells callers which types cross the boundary. It gives no parsing algorithm.
+unsigned minimum = 0 │ A caller omitting this argument gets zero at the call site. Keep the default in the declaration visible to callers.
+Locate │ Search for `summarize(`. The declaration ends in a semicolon. The definition has a body. A call supplies actual arguments.
+@@ parse.cpp │ Validate one line │ 29
+build:7 → Entry / build:7s → minutes
+auto split = line.find(':'); │ Find the format boundary. The next guard rejects missing delimiters and empty names before slicing.
+next != end │ The count must occupy the entire suffix. Check both the conversion status and endpoint.
+std::string{name} │ Copy only after validation succeeds. Neither view into the caller’s input escapes.
+Boundary │ Should `build:0` fail? No. The parser accepts zero. Deciding whether to show it belongs to the report writer.
+@@ summarize.cpp │ Own the running totals │ 31
+build:5 + build:7 → build 12
+auto row = parse(line); │ Reuse one line buffer. Increment the line number before skipping blanks so errors still locate the physical record.
+auto& total = totals[row->task]; │ The map owns its keys. Missing tasks start at zero. The reference writes directly into the map.
+Limit::max() - total │ Check room before addition. An error returns a reason and discards the local map, so callers never receive half a report.
+Trace │ Feed `test:3`, a blank line and `build:7s`. Follow `problem` to see how `minutes` becomes `3: minutes`.
+@@ write.cpp │ Format without mutating │ 6
+minimum 12 → build 12
+const Report& report │ Borrow the completed totals. A const map prevents accidental insertion while formatting.
+if (minutes < minimum) continue; │ Filter after grouping. Two short entries can together clear the minimum. An exact match stays visible.
+output << task << ' ' │ The destination is injected. Production passes stdout, while a test can capture the same bytes in a string.
+Boundary │ Why isn’t the default repeated in this file? The header supplies it when compiling a caller. The definition receives an ordinary number.
+@@ tests.cpp │ Lock down the behavior │ 27
+CTest → report passed
+std::istringstream log │ The fixture has no final newline. A broken read loop could drop the last seven minutes.
+timebox::write(output, *totals, 12); │ Only the combined build total reaches 12. This single check exercises grouping, filtering and exact formatting.
+result.error() != "3: minutes" │ The previous guard establishes failure. Check the line number and reason, not just that something failed.
+Run │ A nonzero return fails CTest. Returning different codes identifies the failed check without relying on assertions enabled only in debug builds.

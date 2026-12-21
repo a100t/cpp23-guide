@@ -1,11 +1,26 @@
 # C++23 guide — continuation checkpoint
 
-**V8 is complete.** See [README](README.md) for the release files. All paths below are relative to the repository root.
+**V9 is the field manual and Workbench.** See [README](README.md) for the release files. All paths below are relative to the repository root.
 
 ```sh
 git clone https://github.com/a100t/cpp23-guide.git
 cd cpp23-guide
 ```
+
+### V9 authoring
+
+The reader asked for less prose, clearer code and practical fluency. V9 is a lookup-first manual; v8 is the longer reference. Prefer specific names, meaningful before/after data and narrow interfaces. Keep explanations below the exact lines they explain. Avoid commentary in the C++ itself. The first 30 programs average about 64 words of explanation each, including the edit.
+
+Keep the website independent. `reader.html`, `exercises.txt` and `workbench.py` generate one script-free HTML document with all graphics, styles and code inline. `index.html` is the entry point; `cpp23-v9.html` is the identical versioned snapshot. Exercise gaps use `«…»` to mark the correct fragment of a verified program. CSS `:has()` and native input patterns drive feedback and progress. The browser checks exercise all completions and predictions with JavaScript disabled. Use `lookup.txt` for the manual’s A–Z terms; the comparison tables come from the lesson metadata.
+
+Edit `authoring/cpp-v9/01-*.txt` through `05-*.txt` for the independent programs. Use `files.txt` and the actual `timebox/` C++ sources for the project. The three solutions are small substitutions in `project.py`; those same substitutions are applied to the tested project, the ZIP and the displayed solution page. Preserve the originals when making future editions.
+
+```sh
+python authoring/cpp-v9/assemble.py --final
+python authoring/cpp-v9/quality.py
+```
+
+Use the v7 browser dependencies below plus Ninja and CMake 3.20+. The renderer reuses the v5 color, artwork and sizing helpers. Plain `assemble.py` updates only the v9 source and PDF. `--final` checks all 60 single-file variants and builds the Timebox project at four stages, checking CTest, CLI output, failure exits and the three requests. The initial `requests` failures are intentional. The exporter packages the original and completed projects and renders the offline reader. `quality.py` checks the PDF against the tested listings, compares the ZIP and uses Playwright offline. Verification used MinGW GCC 14.2 on Windows, without Linux sanitizers.
 
 ### V8 authoring
 
@@ -70,6 +85,7 @@ Without `--final`, assembly renders a preview in `authoring/cpp-v6/`. To check j
 | v6 | `cpp23-v6.typ`, `cpp23-v6.pdf`, `cpp23-v6-examples.zip` | 217 pages, 183 programs, 12 code reviews, 204 A–Z entries |
 | v7 | `cpp23-v7.typ`, `cpp23-v7.pdf`, `cpp23-v7.html`, `cpp23-v7-examples.zip` | 242 pages, 24 predictions and an offline deck |
 | v8 | `cpp23-v8.typ`, `cpp23-v8.pdf`, `cpp23-v8.html`, `cpp23-v8-examples.zip` | 255 pages, 195 programs, 585 excerpts, 4 workshops |
+| v9 | `cpp23-v9.typ`, `cpp23-v9.pdf`, `cpp23-v9.html`, `cpp23-v9-examples.zip` | 51 pages, 30 standalone programs, 6 project files, 36 completion exercises |
 
 V4 was verified with GCC 14.2 and matching libstdc++: 135 base programs, 103 successful edits, 31 intentional compiler rejections and 1 intentional linker failure. GCC, sanitizer and CMake examples, `-DNDEBUG` behavior and five overload outcomes were checked. PDF QA found 165 bookmarks, 1,690 internal link regions, 4 external destinations and minimum sizes of 11.56 pt for programs and 12.59 pt for excerpts.
 

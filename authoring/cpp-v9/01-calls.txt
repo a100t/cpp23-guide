@@ -1,0 +1,150 @@
+@@ 3 │ Who changed the order? │ value vs reference │ 4
+#include <print>
+
+struct Order { int items; };
+
+void add_item(Order& order) {
+    ++order.items;
+}
+
+int main() {
+    Order cart{2};
+    Order preview = cart;
+
+    add_item(preview);
+
+    std::println("cart {}  preview {}",
+        cart.items, preview.items);
+}
+==
+cart 2  preview 3
+Order cart{2}; │ The braces initialize the only field. `cart.items` starts at 2.
+Order preview = cart; │ A second order starts with the same count. Its integer occupies different storage.
+void add_item(Order& order) │ The `&` makes `order` another name for the argument. Follow the call: the argument is `preview`.
+Order preview = cart; │ Order& preview = cart; │ cart 3  preview 3
+Two names now reach one order. The function didn’t change; the caller changed what it passed.
+@@ 4 │ Read the signature │ const & │ 9
+#include <print>
+#include <string>
+
+struct Job {
+    std::string name;
+    int minutes;
+};
+
+int finish(const Job& job, int start) {
+    start += job.minutes;
+    return start;
+}
+
+int main() {
+    Job build{"build", 12};
+    int clock{30};
+    int end = finish(build, clock);
+    std::println("{} to {}", clock, end);
+}
+==
+30 to 42
+const Job& job │ Read the caller’s job without copying its string. This access path forbids changing `minutes`.
+int start │ Copy the caller’s number. Mutating this parameter leaves `clock` alone.
+int end = finish(build, clock); │ The return type is `int`. The result belongs to the caller after both parameters go away.
+int start │ int& start │ 42 to 42
+The function now advances the caller’s clock. At a call site, inspect the declaration before assuming an argument stays unchanged.
+@@ 5 │ Follow a pointer │ &  *  -> │ 12
+#include <print>
+
+struct Tab { int unread; };
+
+void dismiss(Tab* active) {
+    if (!active) return;
+    active->unread = 0;
+}
+
+int main() {
+    Tab inbox{4};
+    Tab* selected = &inbox;
+    dismiss(selected);
+    std::println("{}", inbox.unread);
+}
+==
+0
+Tab* selected = &inbox; │ `Tab*` holds an address. Here `&` takes the address of a live object.
+if (!active) return; │ The API permits no selection. The guard ensures this path never dereferences null.
+active->unread = 0; │ Read `active->unread` as `(*active).unread`. The pointer was copied; the tab wasn’t.
+selected = &inbox │ selected = nullptr │ 4
+No tab is selected. For a required, non-owning argument, `Tab&` usually expresses the contract better.
+@@ 6 │ Read a range loop │ auto& [key, value] │ 15
+#include <map>
+#include <print>
+#include <string>
+
+int main() {
+    std::map<std::string, int> scores{
+        {"Ada", 4}, {"Ben", 7}};
+
+    for (auto& [name, points] : scores)
+        points += 2;
+
+    for (const auto& [name, n] : scores)
+        std::println("{} {}", name, n);
+}
+==
+Ada 6\nBen 9
+auto& [name, points] │ Each map entry is a pair. The two names expose its key and value through a reference.
+points += 2; │ The value is writable. The key stays const so a write can’t invalidate the tree’s ordering.
+const auto& [name, n] │ The second pass borrows the updated entries for reading. It copies no names.
+auto& [name, points] │ auto [name, points] │ Ada 4\nBen 7
+Without `&`, each iteration updates a temporary copy of the entry. Check the container after the loop, not just the local value.
+@@ 7 │ Keep a class valid │ explicit / const │ 30
+#include <print>
+
+class Wallet {
+    unsigned cents_;
+public:
+    explicit Wallet(unsigned cents)
+        : cents_(cents) {}
+
+    bool pay(unsigned cost) {
+        if (cost > cents_) return false;
+        cents_ -= cost;
+        return true;
+    }
+    unsigned left() const {
+        return cents_;
+    }
+};
+
+int main() {
+    Wallet lunch{500};
+    bool paid = lunch.pay(500);
+    std::println("{} {}", paid,
+                 lunch.left());
+}
+==
+true 0
+explicit Wallet(unsigned cents) │ Direct construction works. An integer can’t silently stand in for a wallet at a call site.
+: cents_(cents) │ Initialize the private member from the parameter before the constructor body starts.
+unsigned left() const │ The trailing `const` permits queries on const wallets. Only `pay` needs to mutate the balance.
+lunch.pay(500) │ lunch.pay(501) │ false 500
+Checking before subtraction prevents unsigned wraparound. Test the last valid amount and the first invalid one.
+@@ 8 │ Pick the right overload │ overload resolution │ 24
+#include <print>
+#include <string_view>
+
+void show(bool enabled) {
+    std::println("flag {}", enabled);
+}
+void show(std::string_view text) {
+    std::println("text {}", text);
+}
+
+int main() {
+    show("offline");
+}
+==
+flag true
+show("offline"); │ The literal is an array. In this call it can become a non-null character pointer.
+void show(bool enabled) │ Pointer to `bool` is a standard conversion. Non-null becomes true, regardless of the letters.
+void show(std::string_view text) │ Constructing a view requires a user-defined conversion. It loses to the standard conversion.
+"offline" │ std::string_view{"offline"} │ text offline
+Now the text overload has an exact match. For an API you own, separate names like `show_text` and `set_enabled` remove this trap.

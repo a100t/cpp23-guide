@@ -1,0 +1,152 @@
+@@ 27 │ Read the final line │ getline / streams │ 28
+#include <iostream>
+#include <sstream>
+#include <string>
+
+int main() {
+    std::istringstream input{
+        "build:12\n\ntest:3"};
+    std::string line;
+    int number{};
+    while (std::getline(input, line)) {
+        ++number;
+        if (line.empty()) continue;
+        std::cout << number << " ["
+                  << line << "]\n";
+    }
+}
+==
+1 [build:12]\n3 [test:3]
+std::istringstream input │ A string-backed stream makes input reproducible. A function accepting `std::istream&` can read a file, this fixture or `std::cin`.
+while (std::getline(input, line)) │ Process only successful reads. The final line succeeds without a trailing newline. Checking `eof()` before reading gets the order wrong.
+if (line.empty()) continue; │ A blank line was still a successful read. Counting it preserves the original line number for diagnostics.
+if (line.empty()) continue; │ ~ │ 1 [build:12]\n2 []\n3 [test:3]
+Line two now prints empty brackets. The stream discarded the newline delimiter, not the line itself.
+@@ 28 │ Split a record once │ find / substr │ 29
+#include <print>
+#include <string_view>
+
+int main() {
+    std::string_view row{"build:12"};
+    auto colon = row.find(':');
+    if (colon == row.npos) {
+        std::println("missing colon");
+        return 0;
+    }
+    auto name = row.substr(0, colon);
+    auto value = row.substr(colon + 1);
+    std::println("{} [{}]", name, value);
+}
+==
+build [12]
+row.find(':') │ The position is 5. Zero would also be a successful search, with an empty name.
+if (colon == row.npos) │ Check the miss sentinel before adding one. Unsigned wraparound could turn a miss into position zero.
+row.substr(colon + 1) │ Start just after the delimiter. An omitted count means all remaining characters, including any later colons.
+"build:12" │ "build:12:3" │ build [12:3]
+Splitting succeeded. Number validation must still reject the extra `:3`. Keep those two responsibilities separate.
+@@ 29 │ Parse the whole number │ from_chars │ 30
+#include <charconv>
+#include <print>
+#include <string_view>
+#include <system_error>
+
+int main() {
+    std::string_view text{"12ms"};
+    unsigned minutes{};
+    auto end = text.data() + text.size();
+    auto [next, error] = std::from_chars(
+        text.data(), end, minutes);
+
+    if (error == std::errc{}
+        && next == end)
+        std::println("{} min", minutes);
+    else
+        std::println("invalid");
+}
+==
+invalid
+text.data(), end, minutes │ Supply a half-open character range and the destination. This overload expects unsigned decimal digits without initial whitespace.
+auto [next, error] │ The prefix `12` converts successfully. `next` points at `m`; a representable prefix needn’t occupy the entire token.
+&& next == end │ Require both successful conversion and complete consumption. Oversized integers fail the first check.
+"12ms" │ "12" │ 12 min
+The endpoint reaches the boundary. A bare `0` also succeeds; use a separate rule if zero minutes is forbidden.
+@@ 30 │ Return the failure reason │ expected │ 34
+#include <expected>
+#include <print>
+#include <string_view>
+
+using Error = std::string_view;
+using Result = std::expected<int, Error>;
+
+Result remaining(int used, int limit) {
+    if (used < 0 || limit < 0)
+        return std::unexpected("sign");
+    if (used > limit)
+        return std::unexpected("over");
+    return limit - used;
+}
+
+int main() {
+    auto left = remaining(60, 60);
+    if (left) std::println("{}", *left);
+    else std::println("{}", left.error());
+}
+==
+0
+std::expected<int, Error> │ A C++23 result holds either an integer or an error. Unlike `optional`, it explains failure.
+return std::unexpected("over"); │ Explicitly select the error state. This error view refers to a string literal with static storage duration.
+if (left) │ A successful zero enters this branch. Read `*left` only on success and `left.error()` only on failure.
+remaining(60, 60) │ remaining(61, 60) │ over
+The caller can now handle a policy violation separately from invalid negative input. A single sentinel would lose that distinction.
+@@ 31 │ Add without wrapping │ numeric_limits │ 35
+#include <limits>
+#include <print>
+
+constexpr auto max =
+    std::numeric_limits<unsigned>::max();
+
+bool add(unsigned& total, unsigned n) {
+    if (n > max - total) return false;
+    total += n;
+    return true;
+}
+
+int main() {
+    unsigned total = max - 2;
+    bool added = add(total, 3);
+    std::println("{} {} left", added,
+                 max - total);
+}
+==
+false 2 left
+std::numeric_limits<unsigned>::max() │ Ask the implementation for the largest value instead of assuming a width.
+if (n > max - total) return false; │ Compute remaining room first. `total + n > max` would check an already wrapped unsigned result.
+total += n; │ This is the only write. A failed addition leaves the caller’s total unchanged.
+add(total, 3) │ add(total, 2) │ true 0 left
+Exactly filling the remaining room is legal. Signed overflow is undefined, so checking after the operation is unsafe there too.
+@@ 32 │ Protect a shared update │ jthread / mutex │ 14
+#include <mutex>
+#include <print>
+#include <thread>
+
+int main() {
+    int total{};
+    std::mutex guard;
+    auto add = [&](int minutes) {
+        std::lock_guard lock{guard};
+        total += minutes;
+    };
+
+    {
+        std::jthread build{add, 12};
+        std::jthread test{add, 3};
+    }
+    std::println("{}", total);
+}
+==
+15
+[&](int minutes) │ Each thread receives its own integer. Both closures borrow the same mutex and total, which outlive the workers.
+std::lock_guard lock{guard}; │ Lock on construction, unlock on scope exit. Protect the entire read–modify–write, not just the assignment.
+std::jthread test{add, 3}; │ The nested scope ends before the print. Both thread destructors join. The final read therefore needs no lock.
+test{add, 3} │ test{add, 8} │ 20
+The order can vary but the sum cannot. Joining alone would not prevent a data race between two unprotected writers.

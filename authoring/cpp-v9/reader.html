@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Workbench · C++23</title>
+<style>
+*{box-sizing:border-box}
+body{--paper:#f8f8f3;--card:#fff;--ink:#19222f;--muted:#576273;--edge:#d6dcd9;--purple:#5238cb;--wash:#edeaff;--green:#087257;--mint:#def5e9;--warn:#934417;--peach:#fff0dc;--editor:#151e2f;--mono:'SFMono-Regular',Consolas,'Liberation Mono',monospace;
+ margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 'Segoe UI',system-ui,sans-serif;counter-reset:solved;color-scheme:light}
+body:has(#night:checked){--paper:#101725;--card:#1b2537;--ink:#f2f4fc;--muted:#afbed3;--edge:#36445c;--purple:#c2b3ff;--wash:#342c55;--green:#8af0c4;--mint:#173f36;--warn:#ffce8c;--peach:#442d1e;--editor:#0a1120;color-scheme:dark}
+a{color:inherit;text-decoration:none}a,button,input,label,summary{touch-action:manipulation}button,input{font:inherit}a,button,summary,label{cursor:pointer}button{background:none;border:0;color:inherit;padding:0}small{font-size:.84rem}svg{display:block}
+:is(a,button,summary,input):focus-visible,label:has(input:focus-visible){outline:3px solid #4386f4;outline-offset:4px}
+.wrap{width:min(1100px,92%);margin:auto}header{border-bottom:1px solid var(--edge);background:var(--card)}
+header .wrap,.actions,.brand,.tools,.intro,.bottom,.editorfoot,.file,.topic-link,footer,.meter,.theme,.modes,.switch{display:flex;align-items:center;gap:12px}
+header .wrap,.intro,.bottom,.tools,.editorfoot,footer{justify-content:space-between}
+header .wrap{height:76px}.brand{font-size:21px;font-weight:780;letter-spacing:-1px;gap:9px}.brand svg{width:34px}.brand em{font:700 12px var(--mono);letter-spacing:0;padding:4px 7px;color:var(--purple);background:var(--wash);border-radius:6px}
+.meter{gap:3px;justify-content:center}.meter i{display:block;width:4px;height:13px;border-radius:1.5px;background:var(--solved,var(--edge))}.meter i:nth-child(6n+1):not(:first-child){margin-left:4px}
+.meter:after{content:counter(solved)' / 36';font:600 12px var(--mono);color:var(--muted);margin-left:8px;white-space:nowrap}
+.topic-link,.theme,.bottom a{min-height:42px;font-size:14px;font-weight:650;border-radius:10px;padding:9px 14px}.topic-link,.theme{border:1px solid var(--edge)}.topic-link{gap:8px}.theme{padding:9px 11px}.theme svg{width:18px;height:18px}
+.theme input,.switch input,.modes input{position:absolute;opacity:0;width:1px;height:1px}.theme:has(:checked){background:var(--wash);color:var(--purple)}
+.topic-link:hover,.theme:hover,.bottom a:not(.advance):hover,.pick:hover{background:var(--wash);color:var(--purple)}
+.lesson,#topics,.workspace,.edited,.matched,.retry,.explain,.explain b{display:none}
+.lesson:target,#topics:target,main:not(:has(:target)) #s3{display:block}.lesson,#topics{scroll-margin-top:90px;outline:none}
+.intro{margin:35px 0 24px}.crumb,.eyebrow,.result small{color:var(--purple);font:700 12px/1.4 var(--mono);letter-spacing:1.35px;text-transform:uppercase}
+.crumb:hover{text-decoration:underline}.intro h1,#topics h1{font-size:clamp(34px,4.2vw,54px);letter-spacing:-.05em;line-height:1.08;margin:9px 0 12px;font-weight:760;text-wrap:balance}
+.topic{font:500 15px/1.4 var(--mono);color:var(--muted)}.art{width:230px;flex-shrink:0}
+.tools{border-bottom:1px solid var(--edge);margin-bottom:21px}.tools>small{font:600 13px var(--mono);color:var(--muted)}.modes{gap:24px}
+.modes span{display:block;padding:13px 1px;font-weight:640;font-size:15px;border-bottom:3px solid transparent;color:var(--muted)}.modes :checked+span,.modes span:hover{border-color:var(--purple);color:var(--purple)}
+.lesson:has([value=complete]:checked) .complete,.lesson:has([value=predict]:checked) .predict,.lesson:has([value=read]:checked) .read{display:grid}
+.workspace{grid-template-columns:minmax(0,1.57fr) minmax(0,1fr);grid-template-rows:auto 1fr;gap:16px 26px;align-items:start}
+.editor{grid-row:1/3;grid-column:1;background:var(--editor);border-radius:18px;color:#eff4ff;box-shadow:0 9px 22px -13px #101d3973;overflow:hidden;min-width:0;border:1px solid #2a374b}
+.file,.editorfoot{height:48px;padding:0 21px;color:#b6c6dc;background:#ffffff06;border-bottom:1px solid #ffffff16;font:500 13px var(--mono)}.file i{font:800 14px var(--mono);color:#b9fcc4}.file small{margin-left:auto;font-size:12px;color:#b2bbda}
+.editorfoot{border:0;border-top:1px solid #ffffff16;font:600 14px 'Segoe UI',system-ui,sans-serif}.editorfoot label{color:#e2dfed}.editorfoot :is(label,button){padding:10px 0}.editorfoot :is(label,button):hover{color:white;text-decoration:underline}
+pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}code,pre{font-family:var(--mono)}.src{font:500 clamp(14px,1.37vw,16px)/1.56 var(--mono);tab-size:4;padding:20px 0;white-space:pre;overflow:auto;counter-reset:line;scrollbar-color:#718198 transparent}
+.line{display:inline-block;min-width:100%;padding-right:16px;counter-increment:line}.line:before{content:counter(line);display:inline-block;width:3.75em;padding-right:1.5em;font-size:.87em;text-align:right;color:#8390aa;user-select:none}
+.line.changed,.blank{background:#a49af51f;box-shadow:inset 3px 0 #bca2ff}.blank{padding-block:5px}.line:has(:valid){background:#55d7a51c;box-shadow:inset 3px 0 #77e0b9}
+.editor :is(.cp,.k,.kt,.kr,.kd,.kc){color:#ccbcff}.editor :is(.nf,.nb,.nbp,.fm){color:#7fe8c4}.editor :is(.s,.s2,.sc,.cpf,.se){color:#ffc688}.editor :is(.mi,.mf,.mh,.mb,.kc){color:#ffa594}.editor :is(.nc,.n){color:#cbe8ff}.editor .o{color:#eeedff}
+.gap{display:inline-block;vertical-align:baseline;background:#fff5db;color:#34204a;caret-color:#5e39db;border:2px solid #f0b160;border-radius:6px;font:700 1em/1.35 var(--mono);width:calc(var(--chars)*1ch + 12px);padding:5px;text-align:center;margin:0 1px}.gap::placeholder{color:#875100}.gap:focus{outline:2px solid #ffce80;outline-offset:2px}.gap:valid{background:#ccffe6;border-color:#6fdaaf;color:#044737}
+.brief,.excerpts{grid-column:2;grid-row:1}.brief{padding:7px 3px 0}.brief h2,.excerpts h2{font-size:clamp(20px,2vw,25px);line-height:1.29;letter-spacing:-.035em;margin:9px 0 20px;text-wrap:pretty}
+.result{border-radius:12px;padding:15px 18px;background:var(--card);border:1px solid var(--edge)}.result small{color:var(--muted);font-size:11px}.result pre{font-size:16px;font-weight:640;margin-top:6px}.editor .result{border-radius:0;background:#233149;border:0;color:#90f1ce}.editor .result small{color:#d8e2f4}
+.assist{grid-column:2;grid-row:2;padding:0 3px}.feedback,.explain{border-radius:11px;background:var(--wash);color:var(--purple);font-size:15px;padding:15px 17px;margin-bottom:14px}.complete:has(.gap:valid) .feedback,.predict:has([value=right]:checked) .explain{background:var(--mint);color:var(--green)}
+.complete:has(.gap:valid) .matched,.complete:has(.gap:invalid:not(:placeholder-shown)) .retry{display:block}.complete:has(.gap:not(:placeholder-shown)) .waiting{display:none}.complete:has(.gap:invalid:not(:placeholder-shown)) .feedback{background:var(--peach);color:var(--warn)}
+.matched b,.explain b{display:block;font-size:16px;color:inherit}.matched p,.explain p{margin:5px 0 0}.matched p{color:var(--ink)}
+details{border-bottom:1px solid var(--edge)}summary{list-style:none;font-size:15px;font-weight:680;padding:14px 2px;display:flex;justify-content:space-between}summary::-webkit-details-marker{display:none}summary:after{content:'+';color:var(--purple);font:20px var(--mono)}details[open] summary:after{content:'−'}details p{margin:0 2px 12px;font-size:15px}p code{color:var(--purple);font-weight:650;overflow-wrap:anywhere}
+.answers{display:grid;gap:10px}.answers label{display:flex;align-items:center;gap:14px;padding:14px;background:var(--card);border-radius:12px;border:1px solid var(--edge)}.answers label:has(:checked){border-color:var(--purple);background:var(--wash)}.answers input{width:17px;height:17px;accent-color:var(--purple);flex:none}.answers pre{font-size:15px}.explain{margin-top:16px}.explain b{display:none}
+.predict:has(:checked) .explain,.predict:has([value=right]:checked) .right,.predict:has([value=error]:checked) .error,.predict:has([value=other]:checked) .other{display:block}
+.switch{padding:14px 18px 0;gap:5px}.switch span{display:block;font-weight:600;font-size:14px;padding:8px 16px;color:#b9c7df;border-radius:8px}.switch :checked+span{background:#ebe6ff;color:#4125a1}
+.read:has([value=edit]:checked) .base{display:none}.read:has([value=edit]:checked) .edited{display:block}.note pre{font-size:14.5px;color:var(--purple);font-weight:630;padding:9px 12px;background:var(--wash);border-radius:7px;margin-top:16px}.note p{margin:7px 0 15px;font-size:15px}
+.bottom{margin:27px 0;padding-top:19px;border-top:1px solid var(--edge)}.bottom a{color:var(--muted)}.bottom .advance{background:#5135c7;color:white;padding-inline:25px}.advance:hover{background:#4322a7}
+footer{color:var(--muted);font-size:13px;padding:0 0 30px;flex-wrap:wrap;gap:6px 25px}footer a{font-weight:680;color:var(--purple)}footer details{border:0}footer summary{font-size:13px;gap:7px}footer p{max-width:600px}
+#topics{padding-block:30px}#topics h1{margin-bottom:27px}.directory{display:grid;gap:22px;grid-template-columns:repeat(3,1fr)}.directory section{background:var(--card);border:1px solid var(--edge);border-radius:15px;overflow:hidden}.directory h2{font-size:17px;letter-spacing:-.5px;margin:0;padding:17px;color:var(--purple);background:var(--wash)}.pick{display:grid;grid-template-columns:24px 1fr 16px;gap:7px;align-items:center;padding:12px;border-top:1px solid var(--edge);font-weight:650;font-size:14px}.pick b,.pick small{font:12px var(--mono);color:var(--muted)}.pick small{display:block;margin-top:4px}.pick:after{content:var(--tick,'→');color:var(--solved,var(--muted))}
+@media(max-width:970px){.workspace{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:15px}.directory{grid-template-columns:repeat(2,1fr)}.src{font-size:13px}.art{width:165px}.meter{gap:2px}.meter i{width:3px}.meter i:nth-child(6n+1):not(:first-child){margin-left:1px}}
+@media(max-width:805px){.workspace{grid-template-columns:100%;grid-template-rows:auto;gap:14px}.brief,.editor,.assist,.excerpts{grid-column:1;grid-row:auto}.brief{display:grid;grid-template-columns:1.4fr 1fr;gap:5px 14px;padding:0;align-items:start}.brief h2{font-size:19px;margin:0}.brief .result{grid-column:2;grid-row:1/3;padding:10px}.brief .result pre{font-size:14px}.brief .eyebrow{grid-column:1}.predict .brief{display:block}.src{font-size:16px}.meter i,.art{display:none}.intro{margin:22px 0 9px}.tools{margin-bottom:16px}.lesson,#topics{scroll-margin-top:78px}header .wrap{height:64px}.brand{font-size:18px}.theme,.topic-link{padding:8px 11px}.actions{gap:6px}.bottom{margin:18px 0}}
+@media(max-width:570px){.wrap{width:94%}.directory{grid-template-columns:1fr}.brand em,.brand svg,.topic-link svg,.line:before{display:none}.brand{font-size:17px}.actions .theme{padding:7px}.topic-link{font-size:13px;padding:8px}.meter:after{font-size:11px;margin:0}.intro h1,#topics h1{font-size:29px}.topic{font-size:13px}.modes{gap:17px}.modes span{font-size:14px}.tools>small{font-size:11px}.src{font-size:clamp(11px,3.38vw,16px);line-height:1.53;padding:14px 0}.line{padding-inline:10px}.editor{border-radius:13px}.file,.editorfoot{height:41px;padding:0 14px;font-size:12px}.brief{display:block}.brief .eyebrow{display:none}.brief h2{font-size:17px}.brief .result{margin-top:11px;display:flex;align-items:center;gap:12px}.brief .result pre{font-size:13px;margin:0}.result small{font-size:10px}.bottom a{padding-inline:8px}.bottom .advance{padding-inline:18px}.feedback{margin-bottom:4px}.note pre{font-size:13px}}
+.explain pre{margin-top:9px;font-weight:650}.meter{counter-reset:solved}
+@media(max-width:805px){.meter i{display:block;position:absolute;clip-path:inset(100%)}.art{display:block;width:120px}}
+@media(max-width:570px){.brand svg{display:block;width:23px}.brand{gap:5px}.intro{gap:6px}.art{width:82px}.intro h1{font-size:27px;text-wrap:pretty}.meter:after{font-size:11px}.gap{min-height:32px}.answers pre{font-size:13px}}
+@media(max-width:360px){.art{display:none}.brand svg{width:20px}.brand{font-size:15px}.actions{gap:4px}.modes{gap:12px}}
+@@RULES@@
+</style>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+<pattern id="dots" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".9" fill="currentColor" opacity=".19"/></pattern>
+<g id="tile" stroke="#222849" stroke-width="1.8" stroke-linejoin="round">
+  <path d="M0 26 48 1 96 26 96 40 48 65 0 40Z" fill="#8783ed"/>
+  <path d="M48 51 96 26V40L48 65Z" fill="#3c329e"/>
+  <path d="M0 26 48 1 96 26 48 51Z" fill="currentColor"/>
+  <path d="M26 26H70M48 15V37" stroke="#25254b" stroke-width="6"/>
+  <path d="M10 37V41M17 41V45M24 45V49"/>
+</g>
+<g id="grid"><rect width="220" height="110" fill="url(#dots)"/><path d="M7 64 100 15M124 98 213 51M41 6V89M180 15V102" fill="none" stroke="currentColor" stroke-dasharray="4 4" opacity=".5"/></g>
+<g id="art0"><use href="#grid"/><use href="#tile" x="25" y="31" color="#bdb6ff"/><use href="#tile" x="100" y="10" color="#ffba74"/></g>
+<g id="art1"><use href="#grid"/><use href="#tile" x="62" y="42" color="#96e6ca"/><use href="#tile" x="62" y="2" color="#bdb6ff"/></g>
+<g id="art2"><use href="#grid"/><use href="#tile" x="8" y="6" color="#ffba74"/><use href="#tile" x="77" y="37" color="#96e6ca"/></g>
+</defs></svg>
+<header><div class="wrap">
+  <a class="brand" href="#s3"><svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#5238cb" d="M20 0 39 10V30L20 40 1 30V10Z"/><path stroke="white" stroke-width="3" d="M7 20H18M12.5 14.5V25.5M22 20H33M27.5 14.5V25.5"/></svg>Workbench <em>C++23</em></a>
+  <div class="meter" aria-label="Completed exercises this session">@@TICKS@@</div>
+  <div class="actions"><a href="#topics" class="topic-link"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 1H6V6H1ZM10 1H15V6H10ZM1 10H6V15H1ZM10 10H15V15H10Z"/></svg>All topics</a>
+  <label class="theme" title="Dark mode"><input type="checkbox" id="night" aria-label="Dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3 7 7 0 0 0 21 13Z"/></svg></label></div>
+</div></header>
+<main class="wrap">
+<div id="topics" tabindex="-1"><small class="eyebrow">C++23 / 36 exercises</small><h1>Pick a problem.</h1><div class="directory">@@DIRECTORY@@</div></div>
+@@LESSONS@@
+</main>
+<footer class="wrap"><a href="#topics">All topics</a><a href="#s33">Timebox project</a><details><summary>How it works</summary><p>Complete checks one exact spelling. Predict asks about the original program. Explore shows the tested code and result. The six Timebox files work together. Progress lasts for this session. No compiler or network is needed.</p></details></footer>

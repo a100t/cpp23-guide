@@ -1,0 +1,32 @@
+3 aggregate, copy, reference
+4 const reference, parameter
+5 address, dereference, nullptr, pointer
+6 auto, range-for, structured binding
+7 class, constructor, explicit, private
+8 conversion, overload
+9 lifetime, string_view, substr
+10 span, subspan
+11 capacity, invalidation, reserve, vector
+12 make_unique, move, unique_ptr
+13 shared_ptr, weak_ptr
+14 catch, destructor, RAII, throw
+15 map, operator[]
+16 end iterator, find
+17 erase_if, predicate
+18 projection, stable_sort
+19 nullopt, optional
+20 filter, ranges::to, views
+21 capture, lambda
+22 template, typename
+23 auto parameter
+24 inheritance, override, virtual
+25 enum class, switch
+26 get_if, variant
+27 getline, istream
+28 npos
+29 from_chars
+30 expected, unexpected
+31 overflow
+32 jthread, mutex
+34 header
+38 tests

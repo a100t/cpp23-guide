@@ -1,0 +1,163 @@
+@@ 15 │ Count by key │ map / operator[] │ 16
+#include <map>
+#include <print>
+#include <string>
+
+int main() {
+    std::string votes[]{
+        "tea", "coffee", "tea"};
+    std::map<std::string, int> totals;
+
+    for (const auto& drink : votes)
+        ++totals[drink];
+
+    for (const auto& [drink, n] : totals)
+        std::println("{} {}", drink, n);
+}
+==
+coffee 1\ntea 2
+std::map<std::string, int> totals; │ The map owns its string keys. Its iteration order follows key comparison, regardless of arrival order.
+++totals[drink]; │ A missing key gets a zero-initialized integer. The subscript returns a reference to that integer, then `++` writes 1.
+const auto& [drink, n] │ The reporting pass borrows one stored pair at a time. No extra lookups are needed.
+++totals[drink]; │ totals[drink] = 1; │ coffee 1\ntea 1
+Assignment records presence. The second vote for tea is the smallest input that distinguishes counting from marking.
+@@ 16 │ Look up without inserting │ find / end │ 35
+#include <map>
+#include <print>
+#include <string>
+
+int main() {
+    std::map<std::string, int> stock{
+        {"tea", 0}};
+
+    if (auto item = stock.find("milk");
+        item != stock.end())
+        std::println("{}", item->second);
+    else
+        std::println("missing");
+
+    std::println("keys {}", stock.size());
+}
+==
+missing\nkeys 1
+auto item = stock.find("milk"); │ The `if` initializer runs once. Its iterator is in scope for the condition and both branches.
+item != stock.end() │ The end iterator means no match. Check before dereferencing; end points to no entry.
+item->second │ `first` is the key, `second` the mapped value. Read through the iterator you already found.
+"milk" │ "tea" │ 0\nkeys 1
+Zero stock and an unknown product mean different things. `stock["milk"]` would create a zero and erase that distinction.
+@@ 17 │ Delete matching rows │ erase_if │ 21
+#include <print>
+#include <vector>
+
+struct File {
+    int age;
+    bool pinned;
+};
+
+int main() {
+    std::vector<File> files{
+        {30, false}, {60, true},
+        {60, false}};
+    int limit{30};
+
+    auto expired = [limit](File f) {
+        return f.age > limit && !f.pinned;
+    };
+    auto removed =
+        std::erase_if(files, expired);
+    std::println("{} removed, {} left",
+        removed, files.size());
+}
+==
+1 removed, 2 left
+[limit] │ The predicate keeps its own threshold. Each test takes a copy of the small record.
+f.age > limit && !f.pinned │ Only old, unpinned files qualify. The two 60-day entries test both sides of the pin rule.
+std::erase_if(files, expired) │ Remove matches in a linear pass. The return value counts removals. Positions at and after the first removal can change.
+f.age > limit │ f.age >= limit │ 2 removed, 1 left
+The 30-day entry is now old enough. Boundary data makes the difference between `>` and `>=` observable.
+@@ 18 │ Rank results with ties │ stable_sort │ 19
+#include <algorithm>
+#include <functional>
+#include <print>
+#include <string>
+#include <vector>
+
+struct Player {
+    std::string name;
+    int score;
+};
+
+int main() {
+    std::vector<Player> team{
+        {"Ana", 8}, {"Bo", 3}, {"Cy", 8}};
+
+    std::ranges::stable_sort(team,
+        std::greater{}, &Player::score);
+
+    for (const auto& player : team)
+        std::print("{} ", player.name);
+}
+==
+Ana Cy Bo
+&Player::score │ A pointer to a member says which field to read from each player. This is the projection.
+std::greater{} │ Compare the projected scores in descending order. Equal scores must not beat each other.
+std::ranges::stable_sort │ Move whole records. Stability keeps Ana ahead of Cy because they tied and Ana arrived first.
+std::greater{} │ std::less{} │ Bo Ana Cy
+The tie survives. Reversing the sorted vector instead would reverse the tie too. Prefer `sort` when that order doesn’t matter.
+@@ 19 │ Return a search result │ optional │ 30
+#include <algorithm>
+#include <optional>
+#include <print>
+#include <span>
+
+struct Part { int id, price; };
+
+std::optional<int> price_of(
+    std::span<const Part> parts, int id) {
+    auto match = std::ranges::find(
+        parts, id, &Part::id);
+    if (match == parts.end())
+        return std::nullopt;
+    return match->price;
+}
+
+int main() {
+    Part parts[]{{7, 0}, {8, 50}};
+    auto price = price_of(parts, 7);
+    if (price) std::println("{}", *price);
+    else std::println("missing");
+}
+==
+0
+parts, id, &Part::id │ Scan until a part’s `id` equals the requested number. On a miss the search returns end.
+return match->price; │ Copy the price into an optional. The caller can keep the result after the parts disappear.
+if (price) │ Test presence, not the integer inside. Only dereference an engaged optional.
+price_of(parts, 7) │ price_of(parts, 9) │ missing
+Returning zero for a miss would make a free part indistinguishable from an unknown one.
+@@ 20 │ Save a filtered result │ views / ranges::to │ 9
+#include <print>
+#include <ranges>
+#include <vector>
+
+int main() {
+    std::vector costs{0, 5, 8};
+    auto paid = [](int cost) {
+        return cost > 0;
+    };
+    auto bills = costs |
+        std::views::filter(paid);
+
+    auto saved = std::ranges::to<
+        std::vector<int>>(bills);
+    costs[1] = 7;
+
+    for (int bill : saved)
+        std::print("{} ", bill);
+}
+==
+5 8
+std::views::filter(paid) │ Build a lazy selection over the existing vector. The pipe passes `costs` into the adaptor.
+std::ranges::to< │ C++23 materializes the selected values into an owning container. This traversal copies 5 and 8.
+costs[1] = 7; │ The source changes in place. The replacement still passes the filter, and the saved integers stay independent.
+int bill : saved │ int bill : bills │ 7 8
+Iterating the view reads the source again. The two names differ by ownership, even though both support a range loop.

@@ -1,0 +1,149 @@
+@@ 9 │ Keep a name or borrow it │ string_view │ 28
+#include <print>
+#include <string>
+#include <string_view>
+
+int main() {
+    std::string buffer{"Ada:12"};
+    std::string_view line{buffer};
+    auto name = line.substr(0, 3);
+    std::string saved{name};
+
+    buffer[0] = 'I';
+    std::println("{} {}", name, saved);
+}
+==
+Ida Ada
+std::string_view line{buffer}; │ The string owns the bytes. The view remembers where they start and how many there are.
+auto name = line.substr(0, 3); │ A view’s `substr` borrows. The same call on `buffer` would produce a new string.
+std::string saved{name}; │ Copy three characters now. Replacing an existing character keeps the view valid but changes what it reads.
+std::string saved{name}; │ auto saved = name; │ Ida Ida
+Both views observe the write. Returning either one after destroying `buffer` would leave a dangling view.
+@@ 10 │ Pass part of a buffer │ span │ 11
+#include <print>
+#include <span>
+#include <vector>
+
+void silence(std::span<int> audio) {
+    for (int& sample : audio)
+        sample = 0;
+}
+
+int main() {
+    std::vector samples{4, 8, 6, 2};
+    std::span track{samples};
+    silence(track.subspan(1, 2));
+    for (int sample : samples)
+        std::print("{} ", sample);
+}
+==
+4 0 0 2
+std::span<int> audio │ Pass a contiguous sequence by address and length. `span<const int>` would forbid writes to its elements.
+track.subspan(1, 2) │ Start at index 1 and take two elements. The second argument is a count, not an end index.
+int& sample │ The span itself was copied. Each reference still names an element of the original vector.
+track.subspan(1, 2) │ track.first(3) │ 0 0 0 2
+Check an external count against `size()` first. In C++23 these slicing functions require valid bounds.
+@@ 11 │ Grow a vector safely │ invalidation │ 10
+#include <print>
+#include <vector>
+
+int main() {
+    std::vector scores{7, 9};
+    auto saved = scores.size() - 1;
+    auto capacity = scores.capacity();
+
+    scores.reserve(capacity + 1);
+    scores.push_back(12);
+
+    std::println("saved {}  last {}",
+        scores.at(saved), scores.back());
+}
+==
+saved 9  last 12
+scores.size() - 1 │ Save the last index while the vector is nonempty. The index is an independent number.
+scores.reserve(capacity + 1); │ Successful growth beyond capacity reallocates. Old pointers, references, iterators and spans into the elements become invalid.
+scores.at(saved) │ Look up the position again after appending. `at` checks the bound; it cannot check identity.
+scores.push_back(12); │ scores.insert(scores.begin(), 12); │ saved 7  last 9
+Inserting at the front shifts the records. The index is valid but names a different score. Use a stable id when positions change.
+@@ 12 │ Hand off ownership │ unique_ptr / move │ 13
+#include <memory>
+#include <print>
+#include <utility>
+
+struct Job { int id; };
+using Owner = std::unique_ptr<Job>;
+
+void submit(Owner job) {
+    std::println("ran {}", job->id);
+}
+
+int main() {
+    auto draft =
+        std::make_unique<Job>(7);
+    submit(std::move(draft));
+    std::println("empty {}", !draft);
+}
+==
+ran 7\nempty true
+using Owner = std::unique_ptr<Job>; │ An alias shortens a type. The handle still has one owner and cannot be copied.
+std::move(draft) │ The cast permits a move. It doesn’t transfer anything on its own.
+void submit(Owner job) │ Initializing the by-value parameter moves the handle. This example logs the job and destroys it by the end of the call statement.
+void submit(Owner job) │ void submit(Owner&& job) │ ran 7\nempty false
+The parameter now aliases the handle. Nothing moves from it in the body. For pure inspection, take `const Job&` instead.
+@@ 13 │ Release the last owner │ shared_ptr / weak_ptr │ 21
+#include <memory>
+#include <print>
+
+struct Session { int unread{3}; };
+
+int main() {
+    auto user =
+        std::make_shared<Session>();
+    std::weak_ptr<Session> badge = user;
+    auto window = user;
+
+    user.reset();
+    if (auto live = badge.lock())
+        std::println("{}", live->unread);
+    else
+        std::println("closed");
+}
+==
+3
+auto window = user; │ Copying this handle adds an owner of the same session. The weak badge adds none.
+user.reset(); │ Release one ownership claim. The window still keeps the session alive.
+if (auto live = badge.lock()) │ Acquire ownership and check success in one step. `live` lasts through the selected branch.
+auto window = user; │ ~ │ closed
+With no window, resetting `user` destroys the session. Weak back-links also break ownership cycles.
+@@ 14 │ Clean up on every exit │ RAII / exceptions │ 32
+#include <exception>
+#include <print>
+#include <stdexcept>
+
+struct Trace {
+    Trace() { std::println("open"); }
+    ~Trace() { std::println("close"); }
+};
+
+void load(bool valid) {
+    Trace request;
+    if (!valid)
+        throw std::runtime_error("bad");
+    std::println("ready");
+}
+
+int main() {
+    try {
+        load(false);
+    }
+    catch (const std::exception& error) {
+        std::println("{}", error.what());
+    }
+}
+==
+open\nclose\nbad
+Trace request; │ Construction begins the trace. Its local scope defines who must finish it.
+~Trace() │ The destructor runs on normal return and during unwinding to this handler. File streams and lock guards use the same rule.
+catch (const std::exception& error) │ Catch by reference to preserve the derived exception. The trace has already closed.
+load(false); │ load(true); │ open\nready\nclose
+Only the successful path reaches `ready`. Both paths clean up without a separate call at each return.
