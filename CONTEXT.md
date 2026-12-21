@@ -1,6 +1,6 @@
 # C++23 guide — continuation checkpoint
 
-**V20 is the latest edition.** The reader wants the everyday language and standard library taught together. Lead with concrete idiomatic code, then explain why it works and when to choose it. Give major topics room to develop. Avoid setup tutorials, repeated comparisons with C and an emphasis on specialist tricks. Keep prior editions intact.
+**V21 is the latest edition.** The reader wants the everyday language and standard library taught together. Lead with concrete idiomatic code, then explain why it works and when to choose it. Give major topics room to develop. Avoid setup tutorials, repeated comparisons with C and an emphasis on specialist tricks. Keep prior editions intact. Use the existing project tools; the reader does not want software installed.
 
 Treat a reader’s example of missing coverage as evidence of a broader gap. Review adjacent everyday tasks independently. Check whether a programmer can actually write the code from the example: declarations and definitions, construction and use, success and failure, ownership and invalidation, inputs and outputs. Keep the front page and navigation organized by what the reader needs to do. Specific library names belong with their examples and in the index. A mention in a table is not a worked example.
 
@@ -8,6 +8,17 @@ Treat a reader’s example of missing coverage as evidence of a broader gap. Rev
 git clone https://github.com/a100t/cpp23-guide.git
 cd cpp23-guide
 ```
+
+### V21 authoring · rules and counterexamples
+
+The v20 page numbers are stable. `authoring/cpp-v21/review.txt` updates explanations, `contrasts.txt` adds 56 one-line experiments and `probes.txt` supplies 13 independent boundary programs built against the same declarations. The MinGW GCC 14.2 check covered 114 programs, 86 edits, the probes and 19 exercise pairs. The audit verifies one changed line per archived pair, output, rendered panels, 178 pages and offline interactions.
+
+```sh
+python authoring/cpp-v21/checked.py
+python authoring/cpp-v21/audit21.py
+```
+
+Selected rule checks against the C++23 working draft N4950: [list initialization](https://timsong-cpp.github.io/cppwp/n4950/dcl.init.list), [binary search partition](https://timsong-cpp.github.io/cppwp/n4950/lower.bound), [vector invalidation](https://timsong-cpp.github.io/cppwp/n4950/vector.modifiers), [string handles](https://timsong-cpp.github.io/cppwp/n4950/string.require), [optional observers](https://timsong-cpp.github.io/cppwp/n4950/optional.observe), [dispatch](https://timsong-cpp.github.io/cppwp/n4950/variant.visit) and [clock period](https://timsong-cpp.github.io/cppwp/n4950/time.clock.steady). The probes include a partitioned but unsorted array and a simulated seconds-resolution clock.
 
 ### V20 authoring · task map and daily operations
 

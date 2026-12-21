@@ -1,0 +1,54 @@
+@@ 8 │ unknown
+std::println("{}", describe(Code{503}));
+@@ 11 │ true false
+struct OnlyCopy {
+    OnlyCopy(const OnlyCopy&) = default;
+};
+std::println("{} {}", std::is_move_constructible_v<OnlyCopy>,
+             std::is_copy_constructible_v<Task>);
+@@ 20 │ 0 0 5
+int data[]{3, 4, 5};
+const std::span<int> values{data};
+values[0] = 0;
+clear(values.subspan(1, 1));
+clear(values.last(0));
+std::println("{} {} {}", data[0], data[1], data[2]);
+@@ 28 │ 2 2
+Job jobs[]{{3,'a'}, {1,'b'}, {4,'c'}, {4,'d'}, {9,'e'}, {5,'f'}};
+auto first = std::ranges::lower_bound(jobs, 4, {}, &Job::id);
+auto matches = std::ranges::equal_range(jobs, 4, {}, &Job::id);
+std::println("{} {}", first-jobs, matches.size());
+@@ 33 │ 0 2 3
+auto fields = [](std::string_view text) {
+    return std::ranges::distance(text | std::views::split(','));
+};
+std::println("{} {} {}", fields(""), fields(","), fields(",,"));
+@@ 37 │ set: false\nset: false\nunset
+show(0);
+show(false);
+show({});
+@@ 44 │ empty invalid invalid invalid -2
+std::println("{} {} {} {} {}", parse("").error(), parse(" 7").error(),
+    parse("+7").error(), parse("99999999999999999999999999").error(), parse("-2").value());
+@@ 48 │ true false true false
+Window w;
+bool a=w.take(7), b=w.take(2), c=w.take(1), d=w.take(1);
+std::println("{} {} {} {}",a,b,c,d);
+@@ 57 │ true false false
+struct Reference { int& size() const; };
+struct Mutable { int size(); };
+std::println("{} {} {}", HasSize<std::array<int,3>>, HasSize<Reference>, HasSize<Mutable>);
+@@ 85 │ true true true
+std::println("{} {} {}", !value(""), value("=").value().empty(), value("=a=b").value()=="a=b");
+@@ 86 │ [] [x] [a b]
+std::println("[{}] [{}] [{}]",trim(""),trim(" x\t"),trim("\ta b\t"));
+@@ 96 │ 0 0 2 4
+auto a=top({1,4},0);
+auto b=top({},4);
+auto c=top({1,4,4},2);
+std::println("{} {} {} {}",a.size(),b.size(),c.size(),c.at(1));
+@@ 113 │ false true
+using Seconds = std::chrono::time_point<Clock,std::chrono::seconds>;
+Seconds start{};
+auto limit=start+50ms;
+std::println("{} {}",expired(start+49ms,limit),expired(start+50ms,limit));

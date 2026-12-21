@@ -1,0 +1,56 @@
+1 │ std::vector<int> bins(3, 7); │ std::vector<int> bins{3, 7}; │ 2 3 7 │ A list of two values replaces three copies of 7. Checking just the last element would miss the difference.
+2 │ auto& first = prices.front(); │ auto first = prices.front(); │ 7 5 │ The local int increases to 7. The vector still stores 5 because the new declaration copies the element.
+3 │ auto cut = path.rfind('/'); │ auto cut = path.rfind('.'); │ src/main | cpp │ A suffix split searches for the final dot instead. This is a string operation: a dot in a directory name would also count. Use a filesystem path when that distinction matters.
+5 │ show("offline"); │ show(std::string_view{"offline"}); │ text offline │ Constructing a view first gives the text overload an exact match. It also preserves the intended choice for an empty string.
+7 │ Request r{.host = "api", .secure = false}; │ Request r{.host = "api"}; │ api 443 true │ Omission selects the default member initializer. It does not force the bool to zero.
+8 │ auto s = Code::missing; │ auto s = Code{503}; │ 503 unknown │ Direct list initialization can create a value with no named enumerator. The underlying unsigned type can represent 503. The fallback after the switch now matters.
+9 │ if (cost > cents_) return false; │ if (cost >= cents_) return false; │ false 500 │ The edit rejects an exact payment. No subtraction runs, so the unchanged balance exposes the error too.
+10 │ static int next{}; │ int next{}; │ 1 1 2 │ A fresh local starts at zero on each call. The separate inline static member still counts two constructions.
+12 │ Version next{2, 0}; │ Version next{1, 12}; │ false true │ Both members now match. Neither version comes before the other, and the generated equality operator reports true.
+13 │ Reader r; │ File r; │ close │ Constructing only the member type avoids the throwing constructor. Its destructor now runs at ordinary scope exit, with no handler involved.
+14 │ if (auto p = lookup(parts, 7)) │ if (auto p = lookup(parts, 8)) │ 3 true │ A miss returns a null pointer. The condition protects the dereference and leaves the first element untouched.
+18 │ const auto& saved = tag.get(); │ auto saved = tag.get(); │ ink │ The getter still returns a reference. This declaration makes an owning string copy, so the later assignment no longer changes what is printed.
+19 │ queue.resize(3, 9); │ queue.resize(3); │ 0 true\n3 7 0 │ With the standard allocator the two new integers are value-initialized to zero. Reserve alone would not have added them.
+20 │ clear(all.subspan(1, 2)); │ clear(all.last(2)); │ 3 4 0 0 │ Select a suffix instead of a middle interval. `last(2)` requires at least two elements; it does not clamp an excessive count.
+21 │ ++hits[event]; │ hits[event] = 1; │ 1 false │ Assignment overwrites the count on every visit. A test with only distinct keys could not distinguish the two versions.
+22 │ if (auto it = stock.find("milk"); │ if (auto it = stock.find("tea"); │ 0\nkeys 1 │ A present key with value zero is a successful lookup. The map stays the same size on both a hit and a miss.
+23 │ limits.try_emplace("test", 7); │ limits.insert_or_assign("test", 7); │ false 7 │ Both operations report no insertion. Only the second overwrites the existing value. The boolean does not report whether the mapped value changed.
+24 │ auto p = sorted.lower_bound(5); │ auto p = sorted.upper_bound(8); │ 12\n3 true │ The upper bound skips all keys equivalent to 8. With the same search key, a lower bound would stop at 8 itself.
+25 │ [](int n) { return n < 0; }); │ [](int n) { return n < -1; }); │ 0: 3 7 │ The negative one survives. The printed prefix is unchanged, but the removal count shows that the vector still has a third element.
+26 │ bool done = std::ranges::all_of( │ bool done = std::ranges::any_of( │ run 8\nall ready: true │ The unchanged label now makes a false claim. Existence of one ready job is enough for `any_of`, even though job 7 is still waiting.
+27 │ v, std::greater{}, &Job::rank); │ v, {}, &Job::rank); │ dacb │ The default comparison puts smaller ranks first. Stability keeps a before c under either ordering.
+28 │ auto p = std::ranges::lower_bound( │ auto p = std::ranges::upper_bound( │ 2 │ The upper bound points at id 8, so the equality guard skips the first print. The independent equal-range search still finds both matching jobs.
+29 │ std::begin(xs), std::end(xs), 0); │ std::begin(xs), std::end(xs), 0.0); │ 4 4.0 │ The seed is now a double. Both calculations keep the halves. The different formatting comes from the two format fields.
+30 │ [](int price) { return price - 2; }); │ [](int price) { return price / 2; }); │ 5 10 15 │ Only the mapping changes. Integer division discards a fractional part. If half units matter, change the destination type as well as the calculation.
+31 │ auto name = line.substr(0, 3); │ std::string name{line.substr(0, 3)}; │ pen │ The new string owns a copy. Editing the first character in row still changes line, but the separate name keeps the lowercase p.
+32 │ if (token.starts_with(prefix)) │ if (token.contains(prefix)) │ d=7 │ `grid=7` contains the substring at offset two. Removing three characters from the front now discards the wrong text.
+33 │ std::string_view row{"red,,blue,"}; │ std::string_view row{","}; │ [][] │ A single separator leaves an empty field on either side. An empty range with no characters would produce no fields at all.
+34 │ | v::filter(&Job::ready) │ | v::take(2) │ 2 4 │ Taking the first two jobs ignores readiness. It keeps the unready job and omits the later ready one.
+35 │ x += y; │ y += x; │ 0:4 1:6 last:8 │ The write now reaches the second array. The snapshot is still collected from the first array, which has not been changed by the loop.
+36 │ auto rest = events | v::drop(2); │ auto rest = events | v::take(2); │ 5 4 1 2 │ The second traversal now selects a prefix in original order. The first traversal still reads a reversed view.
+37 │ if (flag) │ if (flag.value_or(false)) │ unset\nset: true\nunset │ The branch now tests truth. A stored false and an absent value reach the same branch, so the old label loses information.
+38 │ int value = cached.value_or(load()); │ int value = cached ? *cached : load(); │ 0 0 │ Only one arm of the conditional runs. A cached zero is present, so the expensive operation is skipped entirely.
+39 │ job->percent += 5; │ job->percent = 5; │ true\n5 │ The successful pointer probe aliases the stored object. Assignment replaces the previous percentage instead of adding to it.
+41 │ std::visit(apply, edit); │ std::visit(Apply{}, edit); │ 0 0 0 0 │ A fresh temporary receives each update. The print observes the original object, which no call now modifies.
+43 │ if (auto x = port(70000); !x) │ if (auto x = port(65535); !x) │ 443 │ The largest valid port succeeds, so the error branch is skipped. Only the separate success print runs.
+44 │ if (ec != std::errc{} || p != end) │ if (ec != std::errc{}) │ 42 │ Checking only the error code accepts a numeric prefix. That can be useful if you preserve the remaining suffix for a second parser.
+47 │ std::println("{}", parse("0")); │ std::println("{}", parse("12px")); │ 12 │ The conversion stops before p and the positivity check passes. For a whole token, compare the consumed length with the input size too.
+48 │ bool ok = w.take(6); │ bool ok = w.take(5); │ true true │ The second request now exactly fills the window. Both calls are outside the assertion, so this also works when assertions are disabled.
+49 │ auto bill = [rate, &total](int hours) { │ auto bill = [&rate, &total](int hours) { │ 16 │ The second bill now reads the new rate of 5, adding 10 to the previous 6. Both captured objects remain alive for both calls.
+53 │ int price(const Base& plan) { │ int price(Base plan) { │ 4 │ Passing by value slices off the derived part. The virtual call now sees a Base object, so the base rate wins.
+58 │ rank(7u), rank(7.0)); │ rank(-7), rank(true)); │ 2 2 1 │ Negative seven has type int. The final argument has type bool, which satisfies `integral` but not `signed_integral`.
+59 │ send(std::forward<T>(arg)); │ send(arg); │ L\nL │ The parameter name is an lvalue expression even in the specialization taking an rvalue reference. Forwarding was what distinguished the two calls.
+60 │ constexpr int a = mode(3); │ int a = mode(3); │ 3 3 5 │ Neither local now requires constant evaluation. Constant folding by an optimizer does not change which branch an ordinary runtime call selects.
+61 │ std::getline(in, s); │ std::getline(in >> std::ws, s); │ [red fox]\n[blue] │ The manipulator consumes the pending newline and the indentation on the next line. It is not a way to discard exactly one newline.
+62 │ if (winner.empty() || score > best) { │ if (winner.empty() || score >= best) { │ Cal 9 │ The last record now wins a tie. A test with a unique highest score would miss the change in policy.
+63 │ std::println("{{{:#x}}}", 42); │ std::println("{{{:#X}}}", 42); │ A/0007/A\n{0X2A}\n[   3.50] │ The uppercase specifier changes both the hexadecimal digits and the prefix. Doubled braces around the field remain literal.
+64 │ return r.size; │ return r.out - buf; │ 4 │ Pointer subtraction measures the written prefix. Returning only that length loses the information needed to detect truncation.
+65 │ ch::floor<S>(-t).count()); │ ch::duration_cast<S>(-t).count()); │ 1500 1\n1.5\n-1 │ Truncation moves a negative fraction toward zero. Floor chooses the preceding whole second instead.
+70 │ std::launch::async, load, -1); │ std::launch::async, load, 7); │ 7 │ The same get call now yields the worker’s value. The future has been consumed in either case.
+73 │ auto fields = std::tie(major, minor); │ auto fields = std::tuple{major, minor}; │ 207 207\n2 │ Both tuples now hold saved values. Updating the original major cannot change either tuple.
+75 │ field = std::string{"seven"}; │ field = 7; │ 8\nfalse │ The last probe now finds an int. Assigning a different value of the same type still replaces the previous stored object.
+77 │ > std::tie(b.due, b.id); │ < std::tie(b.due, b.id); │ 8:2 4:9 4:3 │ The largest due time now wins. On a tie the larger id wins too, because the entire lexicographic comparison was reversed.
+79 │ std::ranges::sort(ids); │ std::ranges::reverse(ids); │ 5 0\n9 2 7 2 7 │ The reversed sequence has no adjacent equal values. Unique leaves all five elements, including repeated keys separated by other values.
+80 │ for (auto batch : ids | v::chunk(3)) { │ for (auto batch : ids | v::slide(3)) { │ [6][9][12][15][18] │ The windows now overlap and only full windows are emitted. The last sum is 5 plus 6 plus 7.
+81 │ std::invoke(field, pen) = 4; │ std::invoke(field, pen) += 4; │ 7 35 │ The result of invoking the member pointer is a writable reference. Compound assignment reads the original 3 before updating the stored price.
+84 │ index.replace_extension("idx"); │ index.replace_extension(); │ logs.tar\nout/logs.tar │ The empty replacement removes the final extension. Earlier dots remain part of the filename.
