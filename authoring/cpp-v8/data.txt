@@ -1,0 +1,225 @@
+@@ 1a │ Decode one reading │ expected / views │ 109 │ 66 Text slices │ 99 Token parsing
+#include <charconv>
+#include <expected>
+#include <print>
+#include <string_view>
+#include <system_error>
+
+using S = std::string_view;
+struct Read { S key; unsigned n; };
+
+std::expected<Read, S> parse(S line) {
+    auto k = line.find(':');
+    if (k == S::npos || k == 0)
+        return std::unexpected("key");
+    auto s = line.substr(k + 1);
+    auto end = s.data() + s.size();
+    unsigned n{};
+    auto [p, ec] = std::from_chars(
+        s.data(), end, n);
+    if (ec != std::errc{} || p != end)
+        return std::unexpected("value");
+    return Read{line.substr(0, k), n};
+}
+int main() {
+    auto r = parse("fan:12");
+    if (r) std::println("{} {}", r->key,
+                        r->n);
+    else std::println("{}", r.error());
+}
+==
+fan 12
+A sensor sends a nonempty name, a colon and an unsigned decimal count. The decoder should hand back a name and a number together, or say which part failed. It never needs to copy the name.
+Follow both boundaries
+Walk `fan:12` from the left. The delimiter fixes the end of the key. The converter tells us where it stopped on the right. These are independent checks.
+if (k == S::npos || k == 0) │ Reject a missing colon or an empty key before computing `k + 1`. Even a line ending in a colon now has a valid suffix position. The empty suffix will fail number conversion.
+if (ec != std::errc{} || p != end) │ A conversion error includes overflow. Success with the wrong endpoint means some bytes remain. Both paths produce `value`; the caller cannot mistake an invalid count for zero.
+return Read{line.substr(0, k), n}; │ Construct the aggregate inside a successful result. The integer is independent. The key still views the original line, which is a literal in this program.
+A reusable receive buffer changes the ownership question. Process the key before refilling the buffer or copy it into the destination table. Returning the result by value does not copy the bytes it views.
+"fan:12" │ "fan:12V" │ value
+The converter can read 12, but `p` points at `V`. Without the endpoint check, a change in units on the wire could silently pass validation.
+Next boundary. │ A table retaining the key should own it. The next example shows how to defer the string construction until a key is missing.
+@@ 2a │ Keep only new keys │ transparent lookup │ 131 │ 53 Lazy insertion │ 22 Borrowed text
+#include <functional>
+#include <map>
+#include <print>
+#include <string>
+#include <string_view>
+
+using Table = std::map<
+    std::string, unsigned, std::less<>>;
+
+int main() {
+    Table counts;
+    auto add = [&](std::string_view k,
+                   unsigned n) {
+        auto it = counts.find(k);
+        if (it == counts.end())
+            counts.emplace(k, n);
+        else it->second += n;
+    };
+    std::string buf{"fan"};
+    add(buf, 12);
+    buf[0] = 'p';
+    add(buf, 4);
+    for (const auto& [k, n] : counts)
+        std::println("{} {}", k, n);
+}
+==
+fan 12\npan 4
+Two readings arrive through the same three characters of scratch storage. The table keeps both names even though the caller overwrites the first byte. Lookup and storage use different types.
+Find the ownership boundary
+The map stores strings. Its comparator can also compare a string with a string view. A search can therefore borrow even when an insertion must own.
+auto it = counts.find(k); │ The transparent comparator enables this lookup without first building a `std::string`. On a hit the existing mapped integer is updated directly.
+counts.emplace(k, n); │ On a miss the map constructs its own pair. Direct construction lets the stored string initialize from the view. This is where the characters become independent of the caller’s buffer.
+buf[0] = 'p'; │ The first stored key stays `fan`. The next lookup sees `pan`, so the two counts appear on separate lines in key order.
+A miss here can search the tree twice. For mostly new keys, building a string up front and using `try_emplace` may be a better trade. The small totals in this example fit; a long-running counter also needs an overflow policy.
+buf[0] = 'p'; │ buf[0] = 'f'; │ fan 16
+The same key arrives twice. Only the first call constructs a stored string. The second contributes 4 through the iterator, leaving one entry.
+Next boundary. │ The table owns its keys. A report that outlives the table needs to make its own ownership decision when selecting a winner.
+@@ 3a │ Return the busiest sensor │ projection │ 128 │ 73 Projections │ 83 Optional values
+#include <algorithm>
+#include <map>
+#include <optional>
+#include <print>
+#include <string>
+
+using Counts = std::map<std::string, int>;
+
+std::optional<std::string>
+winner(const Counts& table) {
+    using Pair = Counts::value_type;
+    auto it = std::ranges::max_element(
+        table, {}, &Pair::second);
+    if (it == table.end())
+        return std::nullopt;
+    return it->first;
+}
+
+int main() {
+    auto key = winner({{"fan", 12},
+                       {"pan", 12}});
+    std::println("{}", key.value_or("-"));
+}
+==
+fan
+The highest count wins. Break ties by choosing the first name in key order. The input exists only for the call, so returning a view or a map iterator would leave the report with no live table.
+Use two different orders
+The map visits entries by name. The algorithm compares them by count. The order of traversal still matters when the comparison sees a tie.
+using Pair = Counts::value_type; │ Use the container’s own element type. Its key is const and its second field holds the count. This avoids accidentally describing a different pair type.
+table, {}, &Pair::second │ The empty braces select the default comparison. The member pointer projects each entry to its count. `max_element` keeps the first maximum, so `fan` beats `pan` on equal counts.
+return it->first; │ After the end check, copy just the winning key into an optional string. The temporary table can die at the end of the call statement. The next print still owns the name.
+An unordered map would lose the deterministic key-order tie break. Either use an ordered input or put the tie rule into the comparison explicitly.
+"pan", 12 │ "pan", 13 │ pan
+With different counts the traversal order no longer decides the result. The later entry strictly beats the first.
+Empty input. │ The optional separates an empty table from a valid empty key. The display chooses a dash, but that convention does not leak into the selection API.
+@@ 4a │ Retire an old callback │ weak_ptr / epoch │ 42 │ 62 Captures │ 43 Owner groups
+#include <memory>
+#include <print>
+
+struct Screen {
+    int version{};
+    int value{};
+};
+
+int main() {
+    auto p = std::make_shared<Screen>();
+    auto show = [w = std::weak_ptr{p},
+                 v = p->version](int n) {
+        auto live = w.lock();
+        if (!live) return "gone";
+        if (live->version != v)
+            return "stale";
+        live->value = n;
+        return "shown";
+    };
+    std::println("{}", show(4));
+    ++p->version;
+    std::println("{}", show(8));
+    p.reset();
+    std::println("{}", show(9));
+}
+==
+shown\nstale\ngone
+A delayed response may be too late even when its screen still exists. One check answers whether the screen is alive. The other asks whether this response still belongs to the current request.
+Two reasons to skip a write
+The lambda captures a weak handle and a snapshot of version zero. It runs only on the event thread in this example. The three calls exercise three distinct states.
+auto live = w.lock(); │ On the first call the screen exists. The local strong handle keeps it alive during the update, but the closure does not keep it alive between calls.
+if (live->version != v) │ Incrementing the screen’s version invalidates the old request. The second call can still acquire ownership, but returns `stale` before writing 8.
+p.reset(); │ The local handles from earlier calls are gone. Dropping the last owner destroys the screen. The final lock fails, so no field is accessed.
+The version is a logical lifetime. A real request id must not be reused while an old response can still arrive. A weak handle protects object lifetime, not concurrent reads and writes of its fields.
+++p->version; │ p->version = 0; │ shown\nshown\ngone
+The second response now matches the recorded version and writes 8. Destruction still prevents the third update. The two checks answer independent questions.
+Next boundary. │ The callback belongs to a queue. Decide whether work added during a dispatch belongs to the current batch or the next one.
+@@ 5a │ Freeze one dispatch batch │ move_only_function │ 67 │ 27 Exchange │ 61 Closure state
+#include <functional>
+#include <print>
+#include <utility>
+#include <vector>
+
+using Task = std::move_only_function<
+    void()>;
+using Queue = std::vector<Task>;
+
+void tick(Queue& pending) {
+    auto batch = std::exchange(
+        pending, Queue{});
+    for (auto& run : batch) run();
+}
+
+int main() {
+    Queue q;
+    q.emplace_back([&q] {
+        std::print("A");
+        q.emplace_back([] {
+            std::print("B");
+        });
+    });
+    tick(q);
+    std::print("|");
+    tick(q);
+}
+==
+A|B
+A job schedules another job while it runs. The bar separates two dispatches. The policy says each dispatch handles only the work present when it started.
+Draw the two vectors
+Before the call there is one vector holding A. On entry, transfer its contents to a local vector and install a fresh empty queue at the original address.
+std::exchange(\n    pending, Queue{}) │ The returned value owns the old batch. The caller’s vector object still exists, now empty. The lambda’s reference to that object still denotes the live pending queue.
+for (auto& run : batch) run(); │ The loop traverses the detached batch. A can grow the pending queue without invalidating the iterators of this loop. All stored targets are nonempty, as required for these calls.
+q.emplace_back([] │ A constructs B in the pending vector. The current batch ends after A. The next call to `tick` transfers B and invokes it.
+Iterating the pending vector directly would make appends unsafe even with spare capacity: the saved end iterator would be invalidated. The exchange also specifies exactly when new work becomes eligible.
+std::print("|"); │ tick(q); │ AB
+There are now three dispatches. The extra middle call consumes B and the last finds an empty queue. No separator is printed.
+Failure policy. │ If a target throws, the remaining local batch is destroyed during unwinding. A queue promising retries must explicitly preserve unfinished work.
+@@ 6a │ Clean a subscriber list │ erase_if / weak │ 42 │ 51 Erasing │ 43 Shared owners
+#include <memory>
+#include <print>
+#include <vector>
+
+int main() {
+    auto a = std::make_shared<int>(2);
+    auto b = std::make_shared<int>(5);
+    std::vector<std::weak_ptr<int>> subs{
+        a, b, a};
+    a.reset();
+    auto gone = std::erase_if(subs,
+        [](const auto& w) {
+            return w.expired();
+        });
+    int sum{};
+    for (const auto& w : subs)
+        if (auto p = w.lock()) sum += *p;
+    std::println("{} {}", gone, sum);
+}
+==
+2 5
+Three subscriptions point at two objects. Removing one owner drops two registrations. The first printed number counts removed entries, while the second sums values delivered through surviving subscriptions.
+Separate entries from owners
+Each subscription is weak. The vector deliberately permits the same subscriber to register more than once. It never decides how long the subscriber lives.
+a, b, a │ The first and third weak handles identify the same ownership group. Resetting `a` expires both. There is still one owner of the other integer.
+return w.expired(); │ The predicate selects expired registrations without acquiring strong ownership. `erase_if` removes them and returns the number erased. The scan is linear in registrations.
+if (auto p = w.lock()) sum += *p; │ Acquire a strong handle for the actual use. A previous observation that a weak pointer was live is not a guarantee it will still be live later.
+This single-threaded example has no competing removals. In a concurrent dispatcher, acquiring ownership does not synchronize the container or the subscriber’s mutable data.
+a.reset(); │ b.reset(); │ 1 4
+Only the middle entry expires. The other two each deliver the integer 2. A system promising one delivery per object needs an explicit deduplication policy.
+Which identity? │ Two smart pointers may share an ownership group while exposing different addresses. Decide whether a subscription belongs to an owner, a particular subobject or a registration id.

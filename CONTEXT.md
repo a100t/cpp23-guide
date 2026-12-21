@@ -1,11 +1,25 @@
 # C++23 guide — continuation checkpoint
 
-**V7 is complete.** See [README](README.md) for the release files. All paths below are relative to the repository root.
+**V8 is complete.** See [README](README.md) for the release files. All paths below are relative to the repository root.
 
 ```sh
 git clone https://github.com/a100t/cpp23-guide.git
 cd cpp23-guide
 ```
+
+### V8 authoring
+
+The first 242 pages keep v7 page numbers. Page 243 is the workshop hub, then pp. 244–255 contain the four three-step routes. Edit `authoring/cpp-v8/data.txt` and `pipelines.txt`. The `1a`–`12a` ids determine workshop order. The related lesson and both links to earlier rules use **v5 numbers** mapped by `cpp-v6/guide.py`. Build from the root using the Python, GCC, Typst and font setup below. Reuse the v7 Python dependencies and browser setup.
+
+```sh
+python authoring/cpp-v8/workshop.py
+python authoring/cpp-v6/quality.py 8
+python authoring/cpp-v6/buildcheck.py 8
+python authoring/cpp-v7/test_practice.py 8
+python authoring/cpp-v8/test_workshop.py
+```
+
+V8 passed 438 working variants on MinGW GCC 14.2: 195 originals, 163 edits, 32 repairs and 48 review variants. Another 32 edits produced the expected diagnostics. The ZIP and offline deck include all 470 C++ files. The PDF has 255 pages, 267 bookmarks and 4,269 internal link regions. The core audit checks the first 183 lessons; the workshop audit checks the last 12. Linux ASan/UBSan verification remains outstanding. Use `workshop.py` and `buildcheck.py 8` on Linux in a clean working copy for that run; the former regenerates the v8 distribution.
 
 ### V7 authoring
 
@@ -54,6 +68,8 @@ Without `--final`, assembly renders a preview in `authoring/cpp-v6/`. To check j
 | v4 | `cpp23-v4.typ`, `cpp23-v4.pdf` | 153 pages, 135 programs, 405 excerpts, 135 edits |
 | v5 | `cpp23-v5.typ`, `cpp23-v5.pdf`, `cpp23-v5-examples.zip` | 186 pages, 159 programs, 477 excerpts, 159 edits, 32 repairs, 12 cases |
 | v6 | `cpp23-v6.typ`, `cpp23-v6.pdf`, `cpp23-v6-examples.zip` | 217 pages, 183 programs, 12 code reviews, 204 A–Z entries |
+| v7 | `cpp23-v7.typ`, `cpp23-v7.pdf`, `cpp23-v7.html`, `cpp23-v7-examples.zip` | 242 pages, 24 predictions and an offline deck |
+| v8 | `cpp23-v8.typ`, `cpp23-v8.pdf`, `cpp23-v8.html`, `cpp23-v8-examples.zip` | 255 pages, 195 programs, 585 excerpts, 4 workshops |
 
 V4 was verified with GCC 14.2 and matching libstdc++: 135 base programs, 103 successful edits, 31 intentional compiler rejections and 1 intentional linker failure. GCC, sanitizer and CMake examples, `-DNDEBUG` behavior and five overload outcomes were checked. PDF QA found 165 bookmarks, 1,690 internal link regions, 4 external destinations and minimum sizes of 11.56 pt for programs and 12.59 pt for excerpts.
 

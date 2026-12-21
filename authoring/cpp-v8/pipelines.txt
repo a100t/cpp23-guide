@@ -1,0 +1,211 @@
+@@ 7a │ Recover per-step changes │ pairwise_transform │ 77 │ 78 Zip views │ 82 Lazy work
+#include <print>
+#include <ranges>
+
+int main() {
+    int samples[]{10, 14, 13, 19};
+    auto change = [](int a, int b) {
+        return b - a;
+    };
+    auto steps = samples |
+        std::views::pairwise_transform(
+            change);
+    samples[1] = 15;
+    for (int d : steps)
+        std::print("{} ", d);
+}
+==
+5 -2 6
+The source holds cumulative readings. The report needs the signed change between neighbors. Four readings give three intervals, and revising one interior sample changes two of those intervals.
+Expand two adjacent calls
+In C++23 `pairwise_transform` is the two-element form of `adjacent_transform`. Picture the arguments as neighboring positions rather than two independent input arrays.
+return b - a; │ The earlier sample is the first argument. Subtract it from the later one so a falling reading produces a negative change. The sample values here keep every subtraction representable.
+samples[1] = 15; │ No differences were stored when the view was created. The first two calls now see `(10, 15)` and `(15, 13)`. Updating an existing integer leaves all positions valid.
+for (int d : steps) │ The last call subtracts 13 from 19. There is no call with 19 as the first argument because it has no successor. Empty and single-element sources produce no differences.
+As a check, the three changes add up to 9. The two interior readings cancel in the sum, leaving the final reading minus the initial one. That check alone cannot detect a wrong interior reading.
+samples[1] = 15; │ samples[1] = 12; │ 2 1 6
+The dip disappears and the first two differences change. The endpoint difference stays 9. Record the individual changes when a local reversal matters.
+Next boundary. │ To combine each change with a weight from another range, establish that both inputs describe the same number of intervals.
+@@ 8a │ Reject a short weight list │ zip / expected │ 78 │ 84 Expected │ 75 Seed type
+#include <expected>
+#include <print>
+#include <ranges>
+#include <span>
+#include <string_view>
+
+using Input = std::span<const int>;
+using Score = std::expected<
+    long long, std::string_view>;
+
+Score score(Input x, Input weight) {
+    if (x.size() != weight.size())
+        return std::unexpected("length");
+    long long total{};
+    for (auto [a, b] :
+         std::views::zip(x, weight))
+        total += 1LL * a * b;
+    return total;
+}
+int main() {
+    int x[]{5, -2, 6};
+    int w[]{2, 3, 4};
+    auto r = score(x, w);
+    if (r) std::println("{}", *r);
+    else std::println("{}", r.error());
+}
+==
+28
+Weight the three changes by 2, 3 and 4. The result should include every interval or report a shape error. The range adaptor would happily compute a partial answer if one list ended early.
+Prove the lengths first
+The spans borrow arrays in `main`. Their sizes are available without traversing them. Checking those sizes strengthens the contract of the loop.
+if (x.size() != weight.size()) │ Stop before the first multiplication on a mismatch. A zero total is still a legitimate success, including for two empty inputs, so it cannot double as the error marker.
+std::views::zip(x, weight) │ Each iteration pairs elements at the same position. The shortest input controls the end. After the check, exhausting either one means both are exhausted.
+total += 1LL * a * b; │ Starting with a long long literal widens the first multiplication. The contributions are 10, −6 and 24. A wide destination alone would not change the type of an earlier int multiplication.
+These inputs fit in the intermediate and final types. Widening does not prove arbitrary products and sums fit. A general scoring API needs bounds or checked arithmetic in addition to the shape check.
+int w[]{2, 3, 4}; │ int w[]{2, 3}; │ length
+The missing weight causes failure. Without the check, zip would have stopped after two products and returned a plausible 4 while omitting the largest contribution.
+Next boundary. │ If a weight applies to a whole interval of samples, decide whether incomplete windows are legal before choosing a range adaptor.
+@@ 9a │ Find the busiest window │ slide / fold_left │ 75 │ 77 Range pipelines │ 128 Max element
+#include <algorithm>
+#include <functional>
+#include <print>
+#include <ranges>
+
+int main() {
+    int work[]{4, 1, 5, 3, 2};
+    auto windows = work |
+        std::views::slide(3);
+    auto sum = [](auto part) {
+        return std::ranges::fold_left(
+            part, 0, std::plus{});
+    };
+    auto totals = windows |
+        std::views::transform(sum);
+    if (!totals.empty())
+        std::println("{}",
+            std::ranges::max(totals));
+}
+==
+10
+Find the largest sum over three consecutive samples. The first and third windows tie. We need the value only, so there is no tie-breaking rule about positions.
+Write out the windows
+Five samples allow three complete windows of width three. Their contents are `(4, 1, 5)`, `(1, 5, 3)` and `(5, 3, 2)`. Their sums are 10, 9 and 10.
+std::views::slide(3) │ Each start advances by one position. A window shorter than three is never produced. Unlike `chunk`, adjacent windows overlap. The requested width must be positive.
+part, 0, std::plus{} │ Fold just this window. The integer seed is sufficient for these small counts. Each call starts again at zero, even when the current window shares elements with the last one.
+if (!totals.empty()) │ `ranges::max` needs at least one element. The view over this array can test emptiness without consuming a window. If the input is shorter than the width, nothing is printed.
+Views avoid materializing a table of windows. They do not turn these repeated sums into a rolling sum. For N samples and width W, the folds alone do W additions per full window. A running total could remove the outgoing sample and add the incoming one.
+slide(3) │ slide(2) │ 8
+The four pair sums become 5, 6, 8 and 5. The maximum now belongs to the pair `(5, 3)`. No scalar in the reduction changed; the grouping changed.
+When to store a result. │ A second traversal can repeat the fold. Materialize the totals if several later passes need them and the extra storage is worthwhile.
+@@ 10a │ Claim a bounded slot │ compare_exchange │ 126 │ 124 Atomic updates │ 118 Joining
+#include <atomic>
+#include <print>
+#include <thread>
+
+bool claim(std::atomic<int>& left) {
+    int seen = left.load();
+    while (seen > 0) {
+        if (left.compare_exchange_weak(
+                seen, seen - 1))
+            return true;
+    }
+    return false;
+}
+int main() {
+    std::atomic<int> slots{1};
+    bool a{}, b{};
+    {
+        std::jthread x{[&] {
+            a = claim(slots);
+        }};
+        std::jthread y{[&] {
+            b = claim(slots);
+        }};
+    }
+    std::println("{} {}", a + b,
+                 slots.load());
+}
+==
+1 0
+Two callers compete for one slot. Which caller wins is unspecified. The number of winners and the remaining capacity are deterministic. The test prints those invariants rather than depending on a schedule.
+Imagine both read one
+The first load gives a candidate value. It grants no rights. Each caller has a private `seen`, but both operations refer to the same atomic counter.
+while (seen > 0) │ A zero observation means the caller must stop. Checking the local value is sufficient only because the update must also confirm that the shared counter still matches it.
+left.compare_exchange_weak(\n    seen, seen - 1) │ If the comparison succeeds, the decrement is one atomic operation. On failure the expected argument receives the observed value. A weak operation can also fail spuriously, so the loop tests again.
+a + b │ Each worker writes a different boolean. Both destructors join before the read. Addition promotes the two booleans to integers, counting successful calls independently of worker identity.
+A separate positive check followed by an unconditional atomic decrement could oversubscribe. Atomic operations individually prevent data races on the counter; the conditional update enforces the higher-level invariant.
+slots{1} │ slots{3} │ 2 1
+Both calls now succeed, leaving one slot. A caller that loses its first comparison can still retry with the updated positive count.
+Next boundary. │ A successful claim is a reservation. Delivering the job’s result to another thread requires a separate communication mechanism.
+@@ 11a │ Deliver one result safely │ promise / future │ 123 │ 118 Worker lifetime │ 84 Typed failure
+#include <expected>
+#include <future>
+#include <print>
+#include <thread>
+#include <utility>
+
+using Reply = std::expected<int, int>;
+
+int main() {
+    std::promise<Reply> tx;
+    auto rx = tx.get_future();
+    std::jthread worker{
+        [p = std::move(tx)](int n)
+        mutable {
+            if (n < 0)
+                p.set_value(
+                    std::unexpected(400));
+            else p.set_value(n * 2);
+        }, 6};
+    auto r = rx.get();
+    if (r) std::println("ok {}", *r);
+    else std::println("bad {}",
+                      r.error());
+}
+==
+ok 12
+A worker owns the sending end of a one-shot channel. The main thread keeps the receiving end. An invalid input is an ordinary job result, so the channel can work correctly even when the job fails.
+Separate delivery from success
+The promise and future share a state. The value stored in that state is itself a tagged result. Waiting for readiness and checking engagement answer different questions.
+auto rx = tx.get_future(); │ Obtain the receiving handle before transferring the promise. It stays connected to the same shared state even after the sender moves into the closure.
+p = std::move(tx) │ The initializer transfers the promise into the worker. The lambda is mutable so its body can call the nonconst setter. The original promise is no longer the sender.
+auto r = rx.get(); │ Wait for readiness and take the result once. An ordinary successful reply holds 12. A reply carrying an error is still a delivered value. The future is consumed by this call.
+An exception escaping a thread function would terminate the process. A promise does not automatically catch it. A worker that can throw should catch the exception and report it through the channel, or use an abstraction that does so.
+}, 6}; │ }, -1}; │ bad 400
+The worker sends a failed `expected`. Retrieving it does not throw merely because the result is disengaged. The caller checks the tag before reading the error code.
+Next boundary. │ Use one future per independent result. Keep any borrowed inputs alive until all work using them has finished.
+@@ 12a │ Join two borrowed slices │ async / span │ 123 │ 23 Span bounds │ 75 Fold seed
+#include <future>
+#include <numeric>
+#include <print>
+#include <span>
+
+using Part = std::span<const int>;
+long long sum(Part p) {
+    return std::accumulate(
+        p.begin(), p.end(), 0LL);
+}
+
+int main() {
+    int jobs[]{2, 3, 5, 7, 11};
+    Part all{jobs};
+    auto cut = all.size() / 2;
+    auto left = std::async(
+        std::launch::async, sum,
+        all.first(cut));
+    auto right = sum(all.subspan(cut));
+    std::println("{} {}", right,
+                 left.get() + right);
+}
+==
+23 28
+Compute a subtotal in the caller while another task sums the prefix. The total should not depend on where the work was split. Printing the right subtotal too makes the partition visible.
+Prove coverage before speed
+For five jobs the initial cut is 2. The left interval contains positions 0 and 1. The right interval starts at 2 and ends just past 4. There is neither a gap nor an overlap.
+all.first(cut) │ The task receives a copy of a small read-only span. Copying it does not copy the array. The explicit launch policy requests asynchronous execution rather than deferring the call until `get`.
+auto right = sum(all.subspan(cut)); │ The same boundary starts the second slice. It contributes `5 + 7 + 11`. The caller computes that result before asking for the first one.
+left.get() + right │ Retrieval waits if needed and adds the remaining 5. The local array is alive throughout the task. Both reductions use a long long seed, and all sums in this example fit.
+The small input makes the ownership and arithmetic easy to check. Starting a thread for five additions is a poor performance trade. In a real workload measure task startup, memory bandwidth and the sequential baseline.
+all.size() / 2 │ all.size() │ 0 28
+The left slice takes every job. The right slice starts at the end, so its fold returns the seed zero. The combined total remains 28, testing an empty partition without a special branch.
+Changing the reduction. │ Integer addition here is exact. With floating-point samples, a different partition changes grouping and can change the rounded answer even when coverage is correct.
