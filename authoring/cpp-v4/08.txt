@@ -1,0 +1,98 @@
+@80 Three states, two questions
+`show(false)` first constructs an optional containing a boolean. Only afterward does the body ask a second question, this time of the optional itself. There are two distinct conversions involved; read them in order.
+Argument | `false` is a perfectly good payload. The converting constructor stores it and marks the optional engaged. Nothing here requests an empty optional.
+Condition | Contextual conversion to `bool` invokes the optional’s explicit operator. It checks whether a payload exists. Both calls with a boolean enter this branch.
+Access | Dereference only inside the successful branch. The formatter now receives the actual boolean. For `nullopt` this expression is skipped entirely.
+When an interface distinguishes an inherited setting from an explicit “off”, replacing the optional with a plain boolean destroys information. Collapse the states only when computing the effective choice, for example with `flag.value_or(parent)`.
+if (flag) -> if (flag.value_or(false)) -> unset\nset: true\nunset
+Both an absent setting and an explicit false now take the `else` path. The printed word `unset` is therefore misleading for the first call, even though the dereference stays safe.
+
+@81 Read the result as a choice
+`Port` here is an alias for an entire result type. The first template argument describes a successful result. The second describes a failure. The object contains one of those alternatives, with a tag to distinguish them.
+Failure | For 70000 the upper-bound check succeeds. `unexpected` marks its argument as the error. The result stores a view of the string literal `range`.
+Test | The boolean conversion asks whether there’s a successful value. The negation selects the error branch, where `error()` is valid.
+Success | 443 is in range. `return n` initializes the unsigned alternative. `value()` gives access to that integer while the result temporary still lives.
+Calling `value()` on failure throws `std::bad_expected_access` carrying the error. Dereferencing with `*` instead requires success in advance. Neither operation turns an error into a number. Returning an error explicitly lets the caller choose how to handle it.
+port(70000) -> port(65535) -> 443
+The boundary is inclusive. The first result now contains 65535, so the guarded print is skipped. Only the separate successful call prints 443.
+
+@82 The parse has two results
+`from_chars` works on a pair of pointers. The second pointer marks the first byte outside the input. There’s no need for a terminator. The parser can recognize a valid number even when the entire token is not a number.
+End | For `42ms`, the end pointer is four characters past the start. The earlier empty check avoids forming this range for an empty view.
+Parse | The two digits form 42. Parsing stops at `m`. The returned error code indicates success, and `p` points at that unconsumed character.
+Policy | The caller requires the entire token. The pointer is two characters short of the end, so the function reports `tail` despite having read a valid prefix.
+An invalid starting character and a number outside the destination type’s range give different error codes. This wrapper intentionally merges those into `number`. To accept a unit suffix, inspect the remainder starting at `p` instead of discarding it.
+parse("42ms") -> parse(" 42") -> number
+The integer overload doesn’t skip leading whitespace. It can’t start a number at the first character, so the error-code branch runs before the tail check.
+
+@83 The error skips later calls
+Both alternatives in `R` are integers. The result’s tag, not the sign or magnitude of the integer, distinguishes success from failure. `std::unexpected(n)` deliberately chooses the error alternative.
+First step | `half(12)` holds success 6. `half(10)` holds success 5. The next operation is attempted in both cases.
+Second step | `and_then` calls `half` again on a success. It returns that new result directly. The outcomes are success 3 and failure 5.
+Label | `transform` calls the lambda only on success. It wraps the returned string as a success. The error 5 passes through without string conversion.
+Read the final type as `expected<string, int>` in namespace `std`. A callback that already returns an expected result belongs in `and_then`; using `transform` with such a callback would nest that result inside another success alternative.
+label(10) -> label(11) -> 3 / error 11
+Eleven fails the first division. Neither the second division nor the text conversion runs for it. The error is now the original 11.
+
+@84 When is the fallback run?
+`cache` already holds zero, which counts as a hit. The surprising part is that `load` still runs once. Both member calls need an argument, but they are passed quite different things.
+Eager | Before `value_or` can be entered, the expression `load()` runs. It increments `calls` and supplies 7. The engaged optional selects zero instead.
+Lazy | The argument to `or_else` is an object with a call operator. Constructing this closure doesn’t run its body. The engaged optional bypasses the call.
+Results | `a` is an integer. `b` is still an optional. `*b` reads its contained zero and the final counter shows the one discarded load.
+The empty capture-default spelling `[&]` permits implicit reference captures of needed locals. Here the outer loader refers to `calls`, and the recovery closure refers to `load`. Both objects live long enough for these synchronous calls.
+std::optional<int> cache{0}; -> std::optional<int> cache; -> 7 7 2
+Both lookups now miss. Neither assigns a value back into the original optional, so the second request also has to recover. The trace becomes `7 7 2`.
+
+@85 Preserve the exception type
+`Invalid` is an alias for `std::invalid_argument`, a class derived indirectly from `std::exception`. A handler can refer to a base part of the thrown object without changing what type was originally thrown.
+Throw | The exception object carries the message `bad id`. The nearest matching handler accepts a const reference to its base.
+Inspect | Virtual dispatch on `e.what()` uses the exception’s implementation to retrieve the message. No copy of the base is needed.
+Rethrow | A bare `throw;` reactivates the currently handled exception. Search continues outside this handler. The handler in `main` still matches `Invalid`.
+`throw e;` has an operand. It would initialize a new exception object using the static type of `e`, slicing to the base. The more specific outer handler would then miss it. With no other matching handler this program would terminate.
+throw; -> return; -> bad id
+The inner handler now treats the problem as resolved and returns from `read`. The caller’s handler is never entered, so only `bad id` appears.
+
+@86 Find the first visible write
+The strong exception guarantee here means that if replacement fails, the caller’s vector keeps its previous contents. To verify it, locate the first operation that could alter those contents and inspect every potential failure before it.
+Prepare | `dst` aliases the existing vector. `next` is a separate vector, built before the function body starts. Failure to allocate it cannot change `dst` here.
+Validate | Inspect 1 and then −1. Throw on the second element. Unwinding destroys the candidate vector. The caller still owns its original 7.
+Commit | The next call passes validation. With these allocators `swap` exchanges the vectors’ storage without moving individual integers. `next` now owns the old contents.
+The order matters more than the presence of a catch block. A catch can report a failure, but it can’t infer how to undo an arbitrary sequence of writes. Here destruction of the by-value parameter also disposes of the replaced storage on success.
+replace(v, {1, -1}); -> replace(v, {1, 0}); -> now 2
+The first replacement now succeeds, so the handler doesn’t print. The second call replaces the intermediate vector and the only output is `now 2`.
+
+@87 Prove the update is bounded
+The private counter starts at zero. Assume it lies between zero and eight on entry. The subtraction in the guard is then safe. If the guard allows an update, the new count is guaranteed to remain in that same interval.
+Guard | With six requested and eight free, `6 > 8` is false. The function continues. Later, with two free, `3 > 2` causes an ordinary failure return.
+Update | Only the first call reaches this statement. It changes the counter to six. This operation must take place in every build.
+Check | The comparison verifies the invariant after the change. Removing the check removes no update and no input validation.
+Why compare with the remaining space? Computing `used_ + n` first could wrap in unsigned arithmetic for a sufficiently large request. Starting from a valid state, `cap - used_` is representable, and the guard proves the eventual sum cannot overflow.
+w.take(3) -> w.take(2) -> true true
+The second request now exactly fills the window. The guard uses `>` rather than `>=`, so equality is accepted. The assertion permits eight and both calls return true.
+
+@88 Two kinds of path operation
+The code uses two independent inputs. `file` is a path assembled from components. The later size query deliberately receives an empty path, not the path in `file`. No sample file is required to reproduce the result.
+Compose | `operator/=` appends the filename component using path rules. Nothing is opened, created or checked on disk.
+Inspect | `extension()` examines the last component. The returned path contains `.txt`, including the leading dot. `string()` supplies text for formatting.
+Query | The overload taking `ec` asks the filesystem for metadata. Failure sets `ec`. The returned size must not be treated as a measurement on this path.
+`error_code` carries a numeric code and its category. Its boolean conversion tests for a nonzero error. Two calls separated by an `exists` check could still see different files; the result of the operation you actually need is the one to inspect.
+"items.txt" -> "items.tar.gz" -> .gz\nno size
+Only the final extension is returned, so the first line becomes `.gz`. The size query still uses the empty path and still fails here.
+
+@89 Three tests for an index
+The integer −1 is mathematically less than the number of elements. That fact alone is insufficient for indexing. The program separates numerical comparison, representability in a destination type and membership in a particular range.
+Compare | `cmp_less` accounts for the different signedness of the operands. It can answer true without first turning −1 into a huge unsigned value.
+Convert? | The vector’s size type is unsigned. `in_range` asks whether conversion would preserve the number. For −1 it returns false.
+Index? | Only a representable value reaches the cast. The separate comparison then checks this vector’s current size. Equality with the size would still be out of bounds.
+`static_cast` spells out a conversion; it does not certify that a value is in range. Converting −1 to an unsigned type gives its largest value. A later comparison could then answer a different question from the one the author intended.
+int i = -1; -> int i = 2; -> false\ntrue
+Two is representable but equals this vector’s size. The two tests print `false` and `true`. The last guard blocks the read, so there is no third line.
+
+@90 Prove the product fits first
+`U` can represent integers up to 4,294,967,295. For a positive width, the largest valid count is that limit divided by the width, rounded down. The comparison can therefore reject an oversized request without ever forming its product.
+Width 8 | The safe count limit is 536,870,911. One million fits, so the function returns an engaged optional holding 8,000,000.
+Width 8000 | The safe count limit is only 536,870. One million exceeds it. The function returns an empty optional before multiplying.
+Width zero | Built-in `&&` short-circuits. The division is skipped when width is zero. The multiplication then gives zero, a valid result.
+Storing a product into a wider destination afterward doesn’t widen the multiplication. The operand types and their promotions determine how the arithmetic is performed. Either select an adequate type before multiplying or check the bound first as here.
+8'000 -> 0 -> 8000000 true
+The second request now has a valid zero-byte result. `has_value()` reports true even though its contained number is zero.

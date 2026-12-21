@@ -1,0 +1,98 @@
+@91 Deduction comes before conversion
+Treat each occurrence of `T` in a parameter type as a possible source of evidence. Deducing a function template argument is a pattern-matching step. It doesn’t normally search for a common arithmetic type that could hold both inputs.
+Signature | If both parameters participate, `3.5` suggests `double` and `4` suggests `int`. There is no single deduction that agrees with both.
+Explicit | Writing `<double>` fixes the template argument. The parameter types are now both `double`. Ordinary argument conversion can turn 4 into 4.0.
+One source | `type_identity_t<T>` expands to the same type as `T`, but through a nested type that blocks deduction here. Only the first argument chooses `T`.
+The alias controls where information flows. It is useful for a fallback, a limit or another argument meant to adapt to a primary value. That conversion can still lose information if, for example, the first parameter fixes an integer type.
+larger<double>(3.5, 4) -> larger(3.5, 4) -> !deduced conflicting types
+Deduction now gets incompatible answers. The error occurs before the body is instantiated. Changing the comparison in the body cannot fix it.
+
+@92 A number inside a type
+Class template argument deduction lets an initializer determine a specialization. For `std::array`, a deduction guide takes the first argument’s type, requires the other arguments to deduce the same type, and counts the positions. Both the type and count become template arguments.
+First array | Two integers give `std::array<int, 2>`. There’s no runtime size argument to a constructor here. The two integers initialize the array’s elements.
+Second array | Three integers give `std::array<int, 3>`. The type check succeeds because the bounds differ, even though the elements have the same type.
+Function | Match the parameter against each array. One specialization of `head` gets `N = 2` and the other gets `N = 3`. Both pass the assertion.
+The parameter borrows the whole array. `front()` gives access to its first element, but plain `auto` return deduction produces an integer value here. If the bound were zero, the compile-time assertion would reject this use before any read could occur.
+std::array a{1, 2}; -> std::array a{1, 2u}; -> !deduction failed
+`unsigned int` and `int` are different types. This deduction guide doesn’t choose between them. Spelling `std::array<unsigned, 2>` explicitly would give both initializers a destination type.
+
+@93 Match a pattern in a type
+`IsPtr` is a class template, not a function. Requesting `IsPtr<T>` selects a class definition. Its base supplies a static constant named `value`, which the variable template `pointer_v` exposes as a boolean.
+Default | The primary definition accepts any type and inherits `false`. For `int` there’s no more specific matching definition.
+Pattern | The partial specialization asks whether some `U` makes `U*` match. For a pointer to const int, choose `U = const int`. This definition inherits `true`.
+Outside | In `int* const` the const applies to the pointer itself. There’s no `U` you can put before `*` that adds that outer qualification.
+Read `::value` as an ordinary qualified lookup into the selected class. The angle brackets on `pointer_v` select an instance of a variable template. There’s no `()` because reading a compile-time boolean doesn’t require a call.
+IsPtr<T>::value -> IsPtr<std::remove_cv_t<T>>::value -> false true\ntrue
+Strip top-level const or volatile before matching. The last argument becomes `int*`, so the pointer pattern now matches it. The const on the pointee in the earlier test survives.
+
+@94 Two bodies from one definition
+Imagine generating a body for each call. The question inside `requires` is whether `x.size()` is well-formed for this particular parameter. The name `x` has a type by then, even though there’s no runtime value to examine.
+Test | The expression is valid for a const string. For an integer it would try to select a member of a nonclass type, so the requirement is false.
+String | Only the first return participates. Its type is the string’s size type. When called, the function reads the length of `abc`, giving 3.
+Integer | Only the fallback participates. The valid body simply returns the integer 1. There is no compiled call to `27.size()`.
+This is stronger than optimizing a branch whose condition happens to be constant. The discarded dependent statement needn’t be instantiated. The two specializations can even deduce different return types because deduction happens separately for each.
+if constexpr -> if -> !error:
+An ordinary `if` makes both returns participate. The integer specialization now tries to call `size`, and the string specialization also has incompatible deduced return types.
+
+@95 Separate the clause and the test
+Read the outer `requires` as “make this function available only if the following condition holds.” The inner `requires` builds that condition. Its braces contain a list of checks, not a function body to execute.
+Parameter | Introduce a hypothetical `const T&` named `t` for the checks. This probes the same access path the real function will have through `x`.
+Type | Require that the qualified name denotes a type. A string provides `value_type`, its character type. No value of that type has to be constructed.
+Expression | Check that `t.empty()` exists and cannot throw according to its declaration. Then apply `same_as<bool>` to its expression type, including reference information.
+The arrow acts like an extra template argument inserted at the front: for a result of type `R`, read `std::same_as<R, bool>`. A proxy convertible to `bool` wouldn’t pass. Only after these checks succeed does the actual function call evaluate `x.empty()`.
+std::same_as<bool> -> std::same_as<int> -> !constraints not satisfied
+The method still exists and can be called without throwing. Its `bool` result fails the new exact type requirement. That eliminates the candidate before its body is needed.
+
+@96 How constraints break a tie
+`Number auto` is shorthand for a deduced parameter constrained by `Number`. Both functions use the same ordinary argument pattern. If both are viable there’s no conversion advantage. The compiler must compare their constraints.
+Base | `Number` includes integral types. `kind(-1)` deduces `int`. The signed type fails the extra unsigned test, so the only viable function returns 1.
+Refinement | `Natural` explicitly includes `Number<T>` and another condition. For `1u` both pass, and the shared requirement lets the compiler recognize the refinement.
+Surprise | The classification is about the type, not the mathematical value. `bool` is integral and is not signed. It satisfies the unsigned concept, so `kind(true)` returns 2.
+Constraint ordering uses shared atomic requirements and rules for their combination. It isn’t a general theorem prover. Reusing a named concept preserves the identity of the underlying requirement. Two independently written but logically equivalent tests needn’t do that.
+kind(1u) -> kind(1) -> 1 1 2
+The positive value is identical. Removing the suffix gives it signed type `int`. Only `Number` now accepts it, so the middle answer changes to 1.
+
+@97 Parse now, check again later
+The compiler must parse the definition of `get` before it knows what class `B` represents. Some names depend on the specialization. The author supplies just enough information to decide which grammar to use.
+Type | `typename` announces that `B::value_type` starts a declaration. `x` is the variable being declared. For `Box` its type becomes `int`.
+Template | After an expression of dependent type, `template` tells the parser that the next name can be followed by a template argument list. The argument here is `int`.
+Substitute | At `get(Box{})`, check both claims. `Box` provides the alias and a const member template. `read<int>` initializes an integer from 7.
+The two uses of `template` serve different purposes. `template<class U>` introduces a parameter for a declaration. `b.template` introduces no parameter at all. It tells the parser how to interpret a use of an existing member.
+b.template read<int>() -> b.read<int>() -> !expected primary-expression
+Without the hint the parser can take `<` as a comparison. The resulting error may point at `int` or `>`, a few tokens after the missing keyword.
+
+@98 Derive forward one call at a time
+Here `T&&` can bind to either kind of argument because `T` is deduced for this call. The crucial extra information is stored in `T` itself. Conceptually, `forward<T>(x)` requests a cast to `T&&` after reference collapsing.
+Lvalue | `relay(n)` deduces `T = int&`. Substituting gives an lvalue reference combined with an rvalue reference. It collapses to `int&`. Both calls see lvalues.
+Literal | `relay(2)` deduces `T = int`. The parameter type is `int&&`. The expression naming `x` is still an lvalue, so the first call prints L.
+Forward | Cast the second occurrence back to `int&&` for the literal call. That expression is an xvalue. It selects the overload returning R.
+`forward` can recover the lvalue versus rvalue distinction without preserving every detail. The original literal was a prvalue; the forwarded expression identifies the now materialized integer. Both can bind to the same rvalue-reference overload here.
+std::forward<T>(x) -> std::move(x) -> L R\nL R
+`move` unconditionally requests an xvalue. The first call now also reports `L R`, giving a downstream operation permission to consume the caller’s named integer.
+
+@99 Read the pattern beside the dots
+The three arguments do not need one common type. A parameter pack names a sequence of template arguments, and a related function parameter pack supplies one local parameter for each. Here the types are `int`, `std::string_view` and `bool`.
+Declare | Repeat the pattern `const T&` for each type. Think of three read-only parameters, each with its own type. No homogeneous array is formed.
+Count | `sizeof...(T)` counts entries in the type pack. It returns three regardless of the number of bytes occupied by any argument.
+Fold | Apply the pattern `emit(xs)` to each parameter. The comma operator sequences the resulting calls, so the brackets appear in argument order.
+The lambda is generic: its `auto` parameter is itself deduced anew for each call. The comma here is an operator joining expressions, not just punctuation separating arguments. That’s why this fold can impose a definite execution order on the calls.
+report(7, word, true); -> report(word, 7); -> count 2\n[ok][7]
+There are now two template arguments in the new order. The same body produces `count 2` and `[ok][7]` without a hand-written overload for that combination.
+
+@100 Why a template can beat copy
+Direct initialization with braces considers explicit constructors. With `a` as the input, there are two interesting candidates before applying the constraint: a conventional copy and a specialization of the forwarding constructor.
+Copy | The copy parameter is `const Tag&`. It can bind to `a`, but adds a read-only qualification to the access path.
+Forward | For a mutable lvalue the template deduces `T = Tag&`. Reference collapsing gives a `Tag&` parameter. This binding would win before a nontemplate tie-breaker.
+Exclude | Remove reference and top-level qualifiers from the deduced type before comparing with `Tag`. It matches, so the negated constraint disables this candidate.
+For `Tag c{42}` the normalized type is `int`, so the forwarding constructor remains available. Excluding the class itself avoids this hijack. A real wrapper can also constrain the constructor to types that can initialize its actual stored member.
+std::remove_cvref_t<T> -> T -> other\nother
+Now `Tag&` compares unequal to `Tag`. The constraint mistakenly allows the forwarding constructor for `a`. Both constructions print `other`.
+
+@101 Forward the containing object
+`this Self&& self` is a deduced object parameter. The call before the dot supplies the object. The name `self` inside the body is an lvalue expression even when the original object was a temporary.
+Mutable | For `b.get()`, `Self` is `Box&`. Giving the field the same access category yields `int&`. The caller can assign through it and change `b.n` to 7.
+Propagation | `forward_like<Self>` applies the model type’s constness and reference category to the field here. A const lvalue box therefore yields `const int&`.
+Temporary | The unevaluated call on `Box{}` deduces `Self = Box` and returns `int&&`. A const rvalue would give `const int&&`, completing the four cases.
+`decltype(auto)` preserves that reference type at the return boundary. It does not keep the enclosing object alive. `auto n = Box{}.get();` copies while the box lives. Saving the returned reference instead would leave it dangling after the declaration.
+decltype(auto) get -> auto get -> !lvalue required
+Plain `auto` strips the reference. Assignment to the resulting integer value is ill-formed, and the assertion expecting `int&&` fails too.

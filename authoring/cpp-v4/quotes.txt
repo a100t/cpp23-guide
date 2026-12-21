@@ -1,0 +1,135 @@
+0 r += "!"; │ r = b; │ b += "?";
+1 auto result = marked(word); │ edit(s); │ return s;
+2 pos != stop │ *pos += 1; │ ++pos
+3 for (auto [name, n] : jobs) │ ++n; │ for (auto& [name, n] : jobs)
+4 std::string host{"localhost"}; │ .port = 80 │ return tls ? "https" : "http";
+5 std::vector<int> a(3, 7); │ std::vector<int> b{3, 7}; │ std::vector<int> d{3};
+6 auto a = file; │ auto& b = file; │ auto p = &file;
+7 ++*ptr; │ const int* reader = h.ptr; │ int* const writer = h.ptr;
+8 for (int n : values) │ if (n < 0) return n; │ if (auto r = first_bad(samples); r)
+9 route("ready") │ Text route(bool) │ Text route(Text)
+10 auto s = Code::missing; │ using enum Code; │ case missing: return "absent";
+11 int limit{5}; │ ::limit │ cap(12)
+12 v.reserve(6); │ v.push_back(n * n); │ int n = v[i];
+13 using Field = decltype(r.id); │ using Access = decltype((r.id)); │ using Moved = decltype(std::move(r));
+14 pick(i); pick(j); │ pick(4); │ int&& r = 3;
+15 inspect(std::move(job)); │ take(std::move(job)); │ std::println("empty {}", !job);
+16 auto t = issue(); │ return Ticket{42}; │ explicit Ticket(int n) : id(n) {}
+17 return j.id; │ return (j.id); │ access(j) = 9;
+18 const S& label = S{"debug"}; │ std::min(S{"zebra"}, S{"alpha"}) │ const auto& low = std::min(a, b);
+19 auto owned = file.substr(0, 4); │ auto view = path.substr(0, 4); │ std::println("{}", view.data());
+20 mute(samples.subspan<1, 2>()); │ pair[1] = 0 │ pair[0] = pair[1] = 0;
+21 char tag[] = "v23"; │ auto p = tag; │ auto a = std::to_array(tag);
+22 const auto& a = e.get(); │ auto b = Entry{"sent"}.get(); │ return std::move(text);
+23 auto row = line(); │ body(row) │ char c : body(row)
+24 auto a = std::move(slot); │ slot = "two"; │ std::exchange(slot, std::nullopt)
+25 Level a; │ Level() : Level(50) {} │ Level b{130};
+26 Part('X') │ Part first{'A'}; │ next('Y')
+27 if (!first_) │ first_ = text_.at(0); │ return *first_;
+28 b.rows[0] = 7; │ *b.epoch = 2; │ a = b;
+29 ~Row() = default; │ Row b = std::move(a); │ F(const F&)
+30 b = std::move(a); │ operator=(Lease&&) │ operator=(const Lease&) = delete;
+31 if (h) │ bool ok{h}; │ !std::is_convertible_v<Handle, bool>
+32 operator+(Vec a, const Vec& b) │ a += b; │ return *this;
+33 int major, minor; │ auto v = builds.begin()->first; │ v == Version{1, 9}
+34 using std::swap; │ friend void swap(Tab& a, Tab& b) │ swap(a, b);
+35 static Key root(); │ return {0}; │ p.get(k)
+36 Reader r; │ throw std::runtime_error("bad"); │ ~File() { std::println("close"); }
+37 jobs.front() │ Job* watch = jobs.front().get(); │ jobs.reserve(jobs.capacity() + 1);
+38 void operator()(Slot* s) const noexcept │ Lease hold{&slot}; │ s->busy = false;
+39 if (auto live = w.lock()) │ p.reset(); │ std::println("closed");
+40 std::shared_ptr<int> id{d, &d->id}; │ std::shared_ptr<int> n{d, &d->count}; │ d.reset();
+41 virtual void write(int) = 0; │ s->write(7); │ virtual ~Sink() = default;
+42 Event copy = c; │ const Event& ref = c; │ copy.code(), ref.code()
+43 A{}.put(1) │ using Base::put; │ B{}.put(1)
+44 int run() const { return step(); } │ return n * 3; │ t.step()
+45 using S = const Seekable; │ position(Source{}) │ position(Seekable{})
+46 std::unique_ptr<Impl> p_; │ struct Meter::Impl { int n{7}; }; │ Meter::~Meter() = default;
+47 v.reserve(8); │ v.resize(3, 4); v.push_back(7); │ v.resize(2);
+48 else ++it; │ it = v.erase(it); │ if (*it == 0)
+49 ++it->second; │ m.contains("blue") │ int n = m["blue"];
+50 m.try_emplace(3, 7); │ load() │ m.try_emplace(3, load())
+51 std::set<int> sorted{8, 3, 3, 12}; │ auto p = sorted.lower_bound(5); │ seen.contains(3)
+52 auto node = m.extract(1); │ auto r = m.insert(std::move(node)); │ r.node.key() = 3;
+53 jobs, 4, {}, &Job::id │ std::ranges::lower_bound │ std::ranges::equal_range
+54 auto bit = flags[0]; │ bool value = flags[0]; │ bit = false;
+55 s.remove_prefix(2); │ auto i = s.find('='); │ s.substr(i + 1)
+56 {1:04} │ {{{:#x}}} │ {:>7.{}f}
+57 in >> count │ std::getline(in, s); │ while (std::getline(in, s))
+58 [limit](int x) │ [&limit](int x) │ [n = limit]() mutable
+59 Notice{"saved", 3}.later() │ [message = text] │ f();
+60 this auto const& self │ return self(s.substr(1)); │ if (!s.starts_with('/')) return s;
+61 using Op = int (*)(int); │ [](int n) { return n + 1; } │ value = f(value);
+62 r.*key = 7; │ p->*key │ (r.*fn)(2)
+63 int a = once(next); │ int b = once(next); │ int c = once(std::ref(next));
+64 [p = std::make_unique<int>(n)] │ std::move_only_function<int()> │ if (task)
+65 if (auto p = std::get_if<int>(&v)) │ v.emplace<std::string>(3, 'x'); │ std::get<1>(v)
+66 struct Cases : F... │ using F::operator()...; │ std::visit(show, v);
+67 x = 3; │ std::apply(pack, refs) │ std::tie(x, std::ignore) = copy;
+68 std::bind_back(clamp, 0, 100) │ std::bind_front(clamp, 42, 0) │ return std::clamp(x, lo, hi);
+69 std::counted_iterator{data, 3} │ std::ranges::find(part, 2) │ it == end
+70 &Job::rank │ std::greater{} │ std::ranges::stable_sort
+71 [](int n) { return 2 * n; } │ std::back_inserter(dst) │ *out = 0;
+72 std::begin(xs), std::end(xs), 0 │ xs, 0, std::plus{} │ std::println("{} {:.1f}", a, b);
+73 std::remove(v.begin(), v.end(), 0) │ v.erase(last, v.end()); │ auto tail = std::ranges::unique(v);
+74 v::filter(even) │ v::transform(square) │ v::take(2)
+75 auto [x, y] : v::zip(a, b) │ x += y; │ std::ranges::to<std::vector>()
+76 "", "tea" │ "tea", "", "rice" │ "rice", ""
+77 auto p = r::find(std::span{a}, 7); │ r::find(std::vector{4, 7}, 7) │ std::same_as<Bad, r::dangling>
+78 auto xs = r::istream_view<int>{in}; │ static_assert(!r::forward_range<X>); │ auto v = r::to<std::vector>(xs);
+79 for (auto s : names) │ if (s.empty()) continue; │ labels.emplace_back(s);
+80 show(false); │ if (flag) │ std::println("set: {}", *flag);
+81 return std::unexpected("range"); │ if (auto x = port(70000); !x) │ port(443).value()
+82 auto end = s.data() + s.size(); │ std::from_chars(s.data(), end, n) │ if (p != end)
+83 half(n) │ .and_then(half) │ .transform([](int x)
+84 int a = cache.value_or(load()); │ cache.or_else([&] │ a, *b, calls
+85 throw Invalid("bad id"); │ std::println("{}", e.what()); │ throw;
+86 void replace(Rows& dst, Rows next) │ if (n < 0) throw Error("negative"); │ dst.swap(next);
+87 if (n > cap - used_) │ used_ += n; │ assert(used_ <= cap);
+88 file /= "items.txt"; │ file.extension().string() │ auto n = fs::file_size("", ec);
+89 std::cmp_less(i, v.size()) │ std::in_range<Size>(i) │ if (k < v.size())
+90 bytes(1'000'000, 8) │ bytes(1'000'000, 8'000) │ if (width && n > max / width)
+91 T larger(T a, T b) │ larger<double>(3.5, 4) │ std::type_identity_t<T> n
+92 std::array a{1, 2}; │ std::array b{1, 2, 3}; │ auto head(const std::array<T, N>& a)
+93 struct IsPtr : std::false_type {}; │ struct IsPtr<U*> : std::true_type {}; │ pointer_v<int* const>
+94 requires { x.size(); } │ return x.size(); │ return 1;
+95 requires requires(const T& t) │ typename T::value_type; │ { t.empty() } noexcept\n    -> std::same_as<bool>;
+96 concept Number = std::integral<T>; │ concept Natural = Number<T> │ kind(true)
+97 typename B::value_type x │ b.template read<int>(); │ get(Box{})
+98 relay(n); │ relay(2); │ route(std::forward<T>(x))
+99 void report(const T&... xs) │ sizeof...(T) │ (emit(xs), ...);
+100 Tag(const Tag&) │ explicit Tag(T&&) │ std::remove_cvref_t<T>, Tag
+101 b.get() = 7; │ std::forward_like<Self>(self.n) │ using R = decltype(Box{}.get());
+102 extern int used; │ int api::used = 1; │ return limit - used;
+103 static int next{}; │ int id{serial()}; │ inline static int made{};
+104 #x │ (x) │ __VA_OPT__(,)
+105 constexpr int a = mode(3); │ int b = mode(3); │ constinit int hits = square(2);
+106 auto m = bit(read) | bit(write); │ m &= ~bit(write); │ bool ok = (m & bit(read)) != 0;
+107 Bytes raw{0x12, 0x34}; │ auto n = std::bit_cast<U>(raw); │ n = std::byteswap(n);
+108 struct Counter : Twice<Counter> │ D& self = static_cast<D&>(*this); │ self.step(); self.step();
+109 std::is_integral_v<T> │ rank(T) { return 1; } │ int score(std::integral auto)
+110 const int& view = n; │ int& ref = const_cast<int&>(view); │ std::as_bytes(std::span{&n, 1})
+111 create(std::out_ptr(p)); │ *dst = new int{42}; │ std::println("{}", *p);
+112 auto seq = ids(3); │ co_yield i; │ if (n == 1) break;
+113 auto t = 1s + 500ms; │ auto a = ch::duration_cast<S>(t); │ ch::floor<S>(-t).count()
+114 auto end = t + 200ms; │ left(end, t + 80ms) │ if (now >= end) return D::zero();
+115 std::jthread worker{[&result] │ result = 6 * 7; │ std::println("{}", result);
+116 text_ = "done"; │ std::lock_guard guard{m_}; │ return text_;
+117 if (&from == &to) return false; │ std::scoped_lock lock{from.m, to.m}; │ --from.count; ++to.count;
+118 value = 7; │ cv.wait(lock, [&] { return value; }); │ int copy = value;
+119 std::jthread worker{work}; │ cv.wait(lock, st, [&] {\n    return ready;\n}) │ worker.request_stop();
+120 std::launch::async, load, -1 │ if (id < 0) throw Bad("id"); │ int n = result.get();
+121 std::atomic<int> hits{}; │ hits.fetch_add(1, memory_order_relaxed) │ hits.load()
+122 payload = 42; │ ready.store(true,\n    std::memory_order_release); │ ready.wait(false,\n    std::memory_order_acquire);
+123 top.compare_exchange_strong(seen, 9) │ seen < 9 │ !top.compare_exchange_weak(seen, 9)
+124 User a{n}; │ : name(std::move(s)) {} │ User b{std::move(n)};
+125 jobs, {}, &Job::rank │ if (p == jobs.end()) return {}; │ return p->id;
+126 const Pair& a = *it; │ const auto& b = *it; │ it->second = 8;
+127 Entry(Entry&&) noexcept(false) │ Entry b{std::move_if_noexcept(a)}; │ Entry c{std::move(a)};
+128 std::less<> │ auto key = path.substr(0, 3); │ counts.find(key)
+129 [](char* p, auto n) noexcept │ std::to_chars(p, p + n, 255, 16) │ return ec == std::errc{} ? q - p : 0;
+130 pm::monotonic_buffer_resource arena{\n    buffer, sizeof buffer}; │ pm::vector<pm::string> names{&arena}; │ names.emplace_back(40, 'a');
+131 auto mid = v.begin() + v.size() / 2; │ std::ranges::nth_element(v, mid); │ std::max_element(v.begin(), mid)
+132 todo.emplace_back(7); │ done.splice(done.end(), todo, it); │ p == &done.front()
+133 return std::tie(j.due, j.id); │ std::ranges::sort(jobs, {}, key); │ for (auto [due, id] : jobs)
+134 explicit Port(unsigned n) : n_(n) {} │ if (n == 0 || n > 65535) │ return Port{n};

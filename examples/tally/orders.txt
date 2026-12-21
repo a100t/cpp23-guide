@@ -1,0 +1,5 @@
+tea 4
+pear 3
+tea 2
+rice 6
+pear 3x

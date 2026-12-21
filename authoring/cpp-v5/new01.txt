@@ -1,0 +1,274 @@
+@@ 1a │ What empty braces do │ value-init │ 28
+#include <print>
+
+struct Stats {
+    int hits;
+    int misses{2};
+    Stats() = default;
+};
+
+int main() {
+    Stats a{};
+    Stats b;
+    b.hits = 9;
+    std::println("{} {}", a.hits,
+                 a.misses);
+    std::println("{} {}", b.hits,
+                 b.misses);
+}
+==
+0 2\n9 2
+Why did only one member need an explicit write before the prints? `Stats` has a default constructor, but it gives `hits` no initializer. The two declarations take different paths to that same constructor.
+Find the zeroing step
+Distinguish *user-declared* from *user-provided*. The first asks whether the author declared a function. The second also considers how it was defined. This distinction matters even when the constructor body would be empty.
+Stats() = default; │ This constructor is user-declared, so `Stats` is not an aggregate. It is defaulted on its first declaration, so it is not user-provided. Both facts matter to the next line.
+Stats a{}; │ Empty braces here request value-initialization. The selected default constructor is not user-provided, so zero-initialization comes first. The constructor then applies the member initializer for `misses`. The result is 0 and 2.
+Stats b; │ Default-initialization calls the constructor without that preliminary zeroing. `misses` still gets 2. For this automatic object, `hits` has an indeterminate value until the assignment writes 9. Reading it as an integer before then would be undefined behavior.
+Replacing `= default` with an empty body `{}` makes this constructor user-provided. In that version even `Stats a{};` wouldn’t initialize `hits`. Put the default on the member itself if every construction path needs it.
+int hits; │ int hits{5}; │ 5 2\n9 2
+The constructor now initializes `hits` to 5 in both objects. The explicit write to `b` still replaces its 5 with 9. Nothing about braces prevents a default member initializer from supplying a nonzero value.
+Static storage. │ An object with static storage duration has additional initialization rules. Don’t infer the initial state of a local automatic variable from a similar global.
+@@ 1b │ Which counter gets the write? │ ?: and auto& │ 6 │ 9 Deduction │ 16 Expressions
+#include <print>
+
+struct Counts {
+    int ok{};
+    int retry{};
+};
+
+int record(Counts& c, int status) {
+    auto& slot = status < 500
+        ? c.ok : c.retry;
+    return ++slot;
+}
+
+int main() {
+    Counts c;
+    int codes[]{200, 503, 200};
+    for (int n : codes)
+        std::print("{} ", record(c, n));
+    auto [good, late] = c;
+    std::println("| {} {}", good, late);
+}
+==
+1 1 2 | 2 1
+The first two numbers are both 1, but they come from different counters. The conditional expression selects an *object* here. The reference declaration gives that object a temporary name for the rest of the call.
+Which side supplies an lvalue?
+Trace the third request. At entry the two fields already hold 1. Knowing only the selected number isn’t enough to predict the final print. We need to know whether the selected expression still designates a field.
+status < 500\n    ? c.ok : c.retry │ Both alternatives are lvalues of the same type, `int`. The result is an lvalue too. Only the selected alternative is evaluated. For 200, that result denotes `c.ok`.
+return ++slot; │ The prefix increment writes the selected field and yields the updated integer as an lvalue. The function returns `int`, so the caller receives a value, not permission to modify that field again.
+auto [good, late] = c; │ After three calls the stored counts are 2 and 1. The structured binding takes a snapshot of the whole `Counts`. Later writes to `c` wouldn’t update these two names.
+Changing just one alternative to `0` would make this conditional produce a value instead. The `auto&` declaration would stop compiling. That failure can be useful: it catches a change that would make the counter update ineffective.
+auto& slot │ auto slot │ 1 1 1 | 0 0
+The function still returns a plausible positive number. Each call increments a fresh copy of zero, so the final snapshot exposes the bug. A test checking only the return value of the first call would miss it.
+Policy versus machinery. │ This simplified rule assumes the only inputs are successes and retryable server failures. The language determines *where* the increment lands; the application determines *which* codes belong together.
+@@ 2a │ A member keeps its owner alive │ subobject │ 21
+#include <print>
+#include <string>
+
+struct Tag {
+    int id;
+    std::string text;
+    ~Tag() { std::print("-{} ", id); }
+};
+
+int main() {
+    const auto& a = Tag{1, "A"}.text;
+    auto b = Tag{2, "B"}.text;
+    std::print("{} {} ", a, b);
+}
+==
+-2 A B -1
+The destructor reports the identity of the enclosing `Tag`, not the possibly moved-from contents of its string. Tag 2 dies before the print. Tag 1 survives until the closing brace, even though the reference names only its `text` member.
+Trace the source of the reference
+An expression like `temporary.member` can designate a subobject of the temporary. The language recognizes certain ways of reaching that subobject when deciding whether a local reference extends a lifetime.
+const auto& a = Tag{1, "A"}.text; │ The temporary materializes so the member can be designated. The reference binds directly to that member. The lifetime of the *complete* temporary is extended to the lifetime of the local reference.
+auto b = Tag{2, "B"}.text; │ Plain `auto` makes `b` a string. The member of this temporary is an xvalue, so the string can move into `b`. No reference extends the enclosing `Tag` lifetime. The semicolon is followed by the first destructor trace.
+~Tag() { std::print("-{} ", id); } │ At the end of `main`, the independent string `b` is destroyed silently. The extended temporary is then destroyed and its body prints `-1`. Its members are destroyed after the body.
+Replacing `.text` with `.get()` returning a reference would put a function call in this path. The caller would not get this lifetime extension just because the function returned the same member. That version needs a named owner or a value result.
+const auto& a │ auto a │ -1 -2 A B
+Both declarations now construct independent strings. The two `Tag` objects die at their respective semicolons. Their destruction order changes even though the last two letters remain the same.
+Two separate moves. │ The selected operation here is a move of a string *member*. The user-declared `Tag` destructor can suppress an implicit move of the entire `Tag` without preventing this operation.
+@@ 2b │ Copy a parsed header safely │ derived views │ 25 │ 22 String slices │ 31 Member copies
+#include <print>
+#include <string>
+#include <string_view>
+
+struct Header {
+    std::string line;
+
+    std::string_view key() const & {
+        auto end = line.find(':');
+        return std::string_view{line}
+            .substr(0, end);
+    }
+    std::string_view key() const &&
+        = delete;
+};
+
+int main() {
+    Header a{"host: api"};
+    auto old = a.key();
+    Header b = a;
+    a.line[0] = 'H';
+    std::println("{} {}", old, b.key());
+}
+==
+Host host
+The copy owns its own line. The earlier view still observes the original. This works because the class stores only the owning string and derives a view when asked. It has no pointer member that the generated copy constructor could accidentally leave aimed at the original.
+Draw the two character buffers
+After the copy there are two `host: api` strings. There is only one saved view. Put its arrow into the first string before following the write to `a.line[0]`.
+std::string_view{line}\n    .substr(0, end) │ Find the delimiter in the owner, then take a view of the preceding characters. If the colon is absent, `npos` as a count means take all remaining characters. This function chooses to treat a bare line as a key.
+std::string_view key() const &&\n    = delete; │ The deleted overload is a better match for a temporary than the `const &` overload. It rejects an easy way to save a view into a dying header. A named header can still be destroyed while a view exists.
+Header b = a; │ Copy the string into `b`. The old view is unrelated to that copy. Replacing one character in `a` keeps the view valid, so `old` reads `Host`. Calling `b.key()` starts from `b.line` and reads `host`.
+For expensive parsing, save an offset and a length instead of a pointer into your own string. Copies can then reconstruct the view relative to their own storage. Mutating the text may still require recomputing those offsets.
+auto old = a.key(); │ std::string old{a.key()}; │ host host
+The explicit string construction takes a snapshot at the call. Even if the original line later changed length or moved into another allocation, the saved text would still be usable.
+Check the receiver. │ Writing `line.substr(...)` here instead would create an owning temporary. Returning a view into that temporary would lose the characters on return.
+@@ 3a │ Two indices, one operation │ operator[] │ 25
+#include <print>
+
+struct Grid {
+    int cells[2][3]{};
+
+    int& operator[](int r, int c) {
+        return cells[r][c];
+    }
+    int operator[](int r, int c) const {
+        return cells[r][c];
+    }
+};
+
+int main() {
+    Grid g;
+    auto& cell = g[1, 2];
+    cell = 8;
+    const Grid& view = g;
+    int old = view[1, 2];
+    g[1, 2] += 3;
+    std::println("{} {}", old, cell);
+}
+==
+8 11
+In C++23 an overloaded subscript may take several arguments. Here one pair of brackets supplies the row and column to a single member call. Inside that call, two ordinary subscripts index a built-in array of arrays.
+Expand the brackets first
+For this class, read `g[1, 2]` as `g.operator[](1, 2)`. The object to the left participates in overload resolution. The caller doesn’t select the overload by asking for a reference on the left of the declaration.
+auto& cell = g[1, 2]; │ A mutable object prefers the nonconst member here. That member returns `int&`. The local alias designates the last integer in the second row. Assigning 8 reaches the grid.
+int old = view[1, 2]; │ The reference `view` exposes a const grid. Only the const overload is viable. This version returns a small value by copy, so `old` will not follow subsequent writes.
+g[1, 2] += 3; │ The result of the mutable subscript is an lvalue. The compound assignment reads and writes that element, and `cell` observes the new value 11.
+The built-in storage still needs two valid indices. Neither the operator syntax nor the return type checks the coordinates. In older code, `grid[r][c]` usually means the first operation returned an intermediate row or a proxy with a subscript of its own.
+auto& cell │ auto cell │ 0 8
+The first write now changes only a local integer. The grid still holds zero at the const read. The compound assignment eventually changes the grid to 3, but the print reads the local 8.
+Older syntax. │ In older language modes a comma inside a single subscript could be a comma expression, discarding the left value. Don’t read old `a[i, j]` as two-dimensional indexing without checking the language mode and type.
+@@ 3b │ Roll back an unfinished row │ scope guard │ 89 │ 29 Destruction │ 39 Unwinding
+#include <print>
+#include <vector>
+
+class Pending {
+    std::vector<int>& rows;
+    bool keep{};
+public:
+    Pending(std::vector<int>& r, int n)
+        : rows(r) { rows.push_back(n); }
+    Pending(const Pending&) = delete;
+    void commit() { keep = true; }
+    ~Pending() {
+        if (!keep) rows.pop_back();
+    }
+};
+
+void add(std::vector<int>& v, int n) {
+    Pending row{v, n};
+    if (n < 0) return;
+    row.commit();
+}
+
+int main() {
+    std::vector<int> v{5};
+    add(v, -1);
+    add(v, 7);
+    std::println("{} {}", v.size(),
+                 v.back());
+}
+==
+2 7
+The negative row is appended, then removed. The positive row survives. The local object represents a responsibility: unless this particular append is committed, undo it on scope exit. Follow the two exits from `add` separately.
+Who owns the rollback?
+The vector reference is a borrow. The guard owns the duty to remove the last row. Its invariant is narrow: the vector must outlive it and nobody may remove or reorder that last row while the guard is active.
+Pending row{v, n}; │ A successful constructor leaves the new value at the back. If `push_back` itself throws for this vector of integers, construction fails, the vector retains its old values and no `Pending` destructor runs.
+if (n < 0) return; │ On the first call the vector briefly holds `[5, -1]`. Leaving the function destroys `row` before returning to `main`. The flag is false, so `pop_back` restores the old sequence. A later exception before commit would take the same cleanup path.
+void commit() { keep = true; } │ The second call appends 7. Commit changes only a flag. The destructor still runs but skips the removal. The caller sees `[5, 7]`.
+Deleting the copy constructor prevents two guards from assuming the same cleanup duty. The class also gets no implicit move constructor here. Rollback restores the *values*, not necessarily capacity or iterators invalidated by the append.
+row.commit(); │ ~ │ 1 5
+Both appends are now provisional. Scope exit undoes both, including the successful-looking call with 7. In this tiny example checking `n` before appending would be simpler; the guard becomes useful when later work can fail.
+Cleanup must be reliable. │ A destructor used during unwinding should not let another exception escape. Here the guard removes a live integer and performs no allocation in its destructor.
+@@ 4a │ Dispatch during construction │ virtual calls │ 44
+#include <print>
+
+struct Device {
+    Device() { report(); }
+    virtual ~Device() { report(); }
+    virtual void report() {
+        std::print("base ");
+    }
+};
+
+struct Disk : Device {
+    int id{7};
+    void report() override {
+        std::print("{} ", id);
+    }
+};
+
+int main() {
+    Disk disk;
+    Device& d = disk;
+    d.report();
+}
+==
+base 7 base
+All three calls are virtual calls on the same complete object or its base part. The first and last occur while the base class is running its own construction or destruction. At those times the derived implementation is not the one selected.
+Trace which part is ready
+Start at `Disk disk;`. Before the integer member of `Disk` is initialized, its `Device` base must be constructed. At the other end of the scope the order reverses.
+Device() { report(); } │ During the base constructor, virtual calls on this object dispatch within the class currently under construction. The call selects `Device::report`. It cannot rely on the disk’s still-uninitialized `id`.
+d.report(); │ Construction has completed. The reference exposes the base interface, but the complete object is a `Disk`. Its override reads the initialized member and prints 7.
+virtual ~Device() { report(); } │ The implicit `Disk` destructor has already finished its derived work by the time this body runs. Virtual dispatch from the base destructor again selects the base implementation.
+This is why a base constructor is a poor place for a “configure the subclass” hook. A factory can construct the complete object first and only then call a virtual operation. A pure virtual call on the object under construction or destruction is not a usable fallback.
+d.report(); │ d.Device::report(); │ base base base
+The explicit class qualification suppresses virtual dispatch at that call. This time even the fully constructed disk runs the base implementation. The other two calls follow the same construction and destruction rules as before.
+Separate questions. │ A virtual destructor allows destruction through a base pointer to reach the derived destructor. It does not make virtual calls *inside* the base destructor dispatch back into the destroyed derived part.
+@@ 4b │ Keep a request for a callback │ shared_from_this │ 42 │ 40 Owning handles │ 62 Captures
+#include <memory>
+#include <print>
+
+struct Request :
+  std::enable_shared_from_this<Request> {
+    int id{7};
+
+    auto later() {
+        return [me = shared_from_this()] {
+            std::println("{} {}",
+                me->id, me.use_count());
+        };
+    }
+    ~Request() { std::println("done"); }
+};
+
+int main() {
+    auto p = std::make_shared<Request>();
+    auto run = p->later();
+    p.reset();
+    run();
+}
+==
+7 1\ndone
+The callback runs after the caller drops its handle. Its capture shares ownership of the original request. The object survives the reset and dies only when the callback itself is destroyed.
+Where does the second owner come from?
+`this` is a pointer to the object, not a pointer to its ownership bookkeeping. The public `enable_shared_from_this` base lets the first suitable shared owner establish a connection to its ownership group. In this program `make_shared` has completed before that connection is used.
+me = shared_from_this() │ Obtain another `shared_ptr` in the existing group and store it in the closure. The callback now owns a handle rather than just borrowing `this`. The local `p` and the closure both keep the request alive.
+p.reset(); │ Drop the caller’s ownership. The closure is still in scope, so the object is not destroyed. Constructing an independent `shared_ptr<Request>(this)` would have created a second group trying to delete the same object.
+run(); │ The callback reads id 7 and sees one strong owner in this single-threaded trace. Calling the closure doesn’t release its capture. On scope exit the closure’s destruction drops that last owner, causing `done` to print.
+Calling `shared_from_this()` too early, for example in this object’s constructor, would find no established owner and throw `std::bad_weak_ptr`. An automatic `Request` with no shared owner would have the same problem.
+p.reset(); │ ~ │ 7 2\ndone
+The caller now retains its handle through the call. The closure is destroyed before `p`, so the count is two during the call and cleanup occurs when `p` dies. The last line alone would not reveal which owner released the request.
+Where is the callback stored? │ If the request itself kept this closure, the strong capture could keep the request alive indefinitely. A weak capture lets a queued operation observe cancellation instead.

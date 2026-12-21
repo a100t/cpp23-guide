@@ -1,0 +1,98 @@
+@25 Follow the constructor call
+There are two entrances to `Level` but only one place that writes the initial value of `n_`. Read the part after the colon before reading the body. The braces at the end are empty because all the work is already done.
+`Level a;` | Default initialization selects the constructor with no arguments. It delegates to the other constructor on this very object.
+`Level(50)` | The target takes an unsigned value. The literal `100u` is unsigned too, so `min` can deduce a single argument type.
+`Level b` | Direct list initialization admits the explicit constructor. 130 converts exactly. The member takes the smaller of 130 and 100.
+`min` returns a reference to one of its arguments, which might be the temporary `100u`. That is safe here because `n_` is a value. It receives its integer before the initializer finishes. Storing the reference would be a different design.
+Level b{130}; -> Level b = 130; -> !conversion
+Copy initialization would need an implicit conversion from an integer. `explicit` excludes that route. The `=` here is part of a declaration, so no assignment operator is involved.
+
+@26 Unpack the three subobjects
+`Unit : Part` means that a `Unit` contains a base subobject of type `Part`. It also has two named members of that same type. Track which constructor argument reaches each of the three objects.
+Base | `Part('X')` initializes the inherited part. Its constructor first sets `id`, then prints `+X`.
+`first` | The constructor lists no replacement for this member’s initializer. `{'A'}` therefore supplies the argument. The trace gains `+A`.
+`next` | `next('Y')` overrides `{'B'}`. Only one constructor runs for this member. There is no `+B` followed by an assignment.
+On scope exit, the body of the implicitly provided `Unit` destructor has no work. Its automatic cleanup still runs. The last member goes first, then the first member, then the base. This makes it possible for later members to depend on earlier ones during teardown too.
+, next('Y') -> ~ -> +X+A+B-B-A-X
+The default member initializer now applies. Both the construction and destruction markers change, giving `+X+A+B-B-A-X`.
+
+@27 Two meanings of constancy
+The public value of a `Label` is its text. Whether the first character has already been looked up is private bookkeeping. C++ doesn’t infer this distinction. The class author has to grant permission to update that particular member.
+First call | The default-constructed optional is empty. Its boolean test fails, so `!first_` is true.
+Fill | `at(0)` checks the position and returns access to `r`. Assignment constructs a character inside the empty optional.
+Next call | The optional now contains a character. Skip the lookup and return a copy of the cached character, even for a const `Label`.
+If a setter later changed `text_`, it would also have to invalidate or update the cache. `mutable` grants write access but maintains no relationship between the members. Nor does it serialize two threads trying to fill the cache for the first time.
+mutable std::optional -> std::optional -> !no match
+The assignment inside `first() const` fails. Through this object the optional is now const, and its assignment operators need a mutable destination.
+
+@28 What does each member copy?
+The compiler-generated copy constructor initializes each member of `b` from its counterpart in `a`. To predict what that means, follow each member’s own copy constructor. The outer class has no single “deep” or “shallow” setting.
+`rows` | A second vector gets its own integer initialized to 3. Writing 7 through `b` leaves the first vector’s integer at 3.
+`epoch` | A second handle shares ownership of the same integer. Writing 2 through `b` is observable through `a`.
+`a = b` | The destination already exists. Member assignment replaces the contents of `a.rows` and assigns the shared handle.
+The difference between `Snapshot b = a;` and `a = b;` matters for cost. The first builds a new vector. The second can reuse existing capacity. Both have to produce equal element values, regardless of how much storage they reuse.
+Snapshot b = a; -> Snapshot& b = a; -> 7 2\n7
+There is now just one snapshot. Both writes reach it, giving `7 2` on the first line. The final assignment is to itself.
+
+@29 Why the trait says true
+Read `is_move_constructible_v<Row>` as a question about an expression: could a `Row` be initialized from a `Row` rvalue? It doesn’t count move constructors. An available copy constructor can make that expression legal.
+Declaration | `~Row() = default` asks for the usual destructor implementation. The destructor is still user-declared, suppressing implicit move construction.
+Candidate | An implicit copy constructor taking `const Row&` remains available. That reference can bind to the xvalue from `std::move(a)`.
+Member | Copying `Row` copies its `F`. The source member is seen through a const lvalue. `F(const F&)` prints `copy`.
+`[[maybe_unused]]` tells the compiler that `b` is intentionally unused. Its construction still runs. If `f` owned a noncopyable resource, there might be no usable fallback: a defaulted destructor can turn an apparently movable wrapper into an immovable one.
+~Row() = default; -> ~ -> move
+Without the declaration the compiler can generate the move constructor. It initializes `f` from an xvalue, and `F(F&&)` prints `move`.
+
+@30 Assignment has a destination
+`Lease a, b;` creates two objects. Their default constructors initialize the pointer members as empty handles. After the next line `a` owns an integer. At the transfer point `b` has already been constructed.
+`operator=` | The call is effectively `b.operator=(std::move(a))`. The return type `Lease&` lets the assignment expression denote its destination.
+`= default` | Generate memberwise move assignment. The handle in `b` takes over the integer. Its old resource, if any, would be released.
+`= delete` | Keep a function declared but forbid using it. This makes the failed operation explicit when a caller attempts to duplicate a lease.
+The “five” are construction and assignment for copy and move, plus destruction. The declared destructor suppresses implicit moves. With no special declarations, the member alone would give the desired policy.
+b = std::move(a); -> b = a; -> !deleted
+The expression `a` is an lvalue. The move assignment parameter cannot bind to it. The best match is the deleted copy assignment operator, so the compiler rejects the line.
+
+@31 A conversion with no name
+`operator bool()` is a conversion function. The destination type after `operator` tells you what it returns. There’s no separate return type before the name and no explicit argument; it inspects the object on which it is invoked.
+`if (h)` | A condition performs a contextual conversion to bool. It considers the explicit operator. Zero is a valid id because the test is `>= 0`.
+`bool ok{h}` | Direct initialization can also select the explicit conversion function. The new boolean stores the result.
+The trait | `is_convertible_v` asks about an implicit conversion. This operator is explicit, so the trait is false and the negated assertion passes.
+Why restrict such a useful conversion? With an implicit conversion to bool, a handle could also participate in arithmetic via promotion of the resulting boolean to an integer. A truth test doesn’t mean that adding two handles makes sense.
+bool ok{h}; -> bool ok = h; -> !cannot convert
+This is ordinary copy initialization. The explicit conversion is unavailable here, although the preceding `if` still works. `static_cast<bool>(h)` would request it directly.
+
+@32 Expand the operator calls
+`a + b` finds a nonmember function declared as a friend inside `Vec`. Its first parameter happens to have the same name as the caller’s variable. Give that parameter a different name, `tmp`, while tracing the call.
+On entry | Copy the left operand into `tmp`, initially `(1, 2)`. The right parameter is a const reference to `(3, 4)`.
+`tmp += b` | This calls `tmp.operator+=(b)`. Inside that member, `this` points to `tmp`; unqualified `x` and `y` refer to its coordinates.
+Return | `*this` denotes the modified object. The reference result of `+=` is ignored here. The outer `+` returns the updated vector by value.
+The two result types express two distinct contracts. Callers of `+=` already have a destination. Callers of `+` expect an independent sum. Taking the left operand by value also lets a temporary serve as working storage without first copying a named source.
+auto c = a + b; -> auto c = (a += b); -> 4 4 6
+This time the destination really is the caller’s `a`. Plain `auto` then copies the returned lvalue into `c`. The first number changes from 1 to 4.
+
+@33 Stop at the first difference
+A defaulted three-way comparison compares corresponding subobjects in order. For integers its result describes less, equal or greater. The compiler can use a comparison against zero on that result to implement a requested `<` comparison.
+First field | Compare 1 with 2. Since 1 is less, version 1.9 comes before 2.0. The 9 never gets compared with 0 for this pair.
+Map order | The map’s default comparison uses that ordering. `begin()` denotes the least key, regardless of insertion order.
+Equality | Defaulting `<=>` here also supplies `==`. Equality requires both fields to compare equal, so the last test succeeds.
+An ordered map uses its comparator to decide whether two keys are equivalent: neither must precede the other. It doesn’t call `==` for this decision. If a custom comparator inspected only the major field, 1.2 and 1.9 would occupy one key position.
+int major, minor; -> int minor, major; -> 9.1\ntrue
+The least key still has first field 1, now `minor`, and second field 9, now `major`. It prints `9.1`. The same reordered aggregate initialization on both sides keeps equality true.
+
+@34 Find the hidden friend
+There are two steps before any exchange happens. Lookup gathers possible functions named `swap`. Overload resolution then compares the ways of calling those functions with the given arguments.
+Ordinary | `using std::swap;` puts the standard overloads in reach. The generic template can exchange movable `Tab` objects.
+By argument | Both arguments are `ui::Tab`. Argument-dependent lookup also finds the friend defined in `Tab`, even without a separate visible declaration.
+Ranking | Both can take the two references directly. With equally good conversions here, the nontemplate friend wins. It swaps the two integers.
+The friend is a nonmember. Neither argument becomes `this`. Inside it, the qualified call `std::swap(a.n, b.n)` asks the standard library to handle the members. This is why old generic code often has a using-declaration immediately before an unqualified call.
+swap(a, b); -> std::swap(a, b); -> .
+Qualification bypasses the hidden friend. The generic template can move these simple objects, so the result is still `2 1`. Equal output doesn’t prove the same overload ran.
+
+@35 Two uses of Pool::
+Read the out-of-class definition in two pieces. `Pool::Key` identifies the result type. `Pool::root` identifies the function being defined. Both names belong to the class, but only one denotes something you can call.
+`root()` | A static member function needs no `Pool` instance. Its declaration inside the class supplies the `static` specifier, which isn’t repeated outside.
+`return {0}` | The declared result type supplies the context for the list. Construct a `Key` whose unsigned `slot` is zero.
+`p.get(k)` | The nonstatic member has a particular pool. `values` means `this->values` and the key selects its first integer.
+A nested class isn’t automatically attached to an instance of its enclosing class. This key carries a number, not a pointer back to `p`. Another pool would accept it too. Nor is the index validated: public aggregate initialization permits `Pool::Key{99}`.
+return {0}; -> return {1}; -> 9
+`root` now selects the second slot, so `get` returns 9. A larger slot would require a checked interface before indexing this two-element array.

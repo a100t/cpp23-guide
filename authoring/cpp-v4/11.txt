@@ -1,0 +1,98 @@
+@113 Count ticks with their units
+`std::chrono::duration` has a representation type and a period expressing seconds per tick. The literal suffix determines a duration type. One tick of `1s` means a whole second, while one tick of `500ms` means one thousandth of a second.
+Addition | Use a common tick small enough to express both periods exactly. Here 1 second becomes 1000 milliseconds. Adding 500 gives 1500 ticks, still with a millisecond unit.
+Conversion | Converting to integral seconds divides by 1000 and truncates. The result holds one whole second. The floating duration `b` instead expresses the same original time as 1.5 seconds.
+Negative | For −1.5 seconds the greatest whole second no greater than the input is −2. That’s the meaning of `floor`, regardless of the sign.
+Calling `count()` removes unit information from the type. The bare numbers 1500 and 1.5 don’t say that they measure the same duration. Keep the duration type through the calculation and extract a count only after choosing the unit needed at the boundary.
+ch::floor<S>(-t) -> ch::duration_cast<S>(-t) -> 1500 1\n1.5\n-1
+Truncation heads toward zero. For this negative input that changes the last line from −2 to −1. For the positive input both rules would give 1.
+
+@114 A point is not a duration
+`Clock::now()` reads a position on a particular clock’s timeline. A `time_point` encodes the clock as part of its type and stores a duration from that clock’s epoch. You can measure a gap without knowing the calendar date of the epoch.
+Set | Add 200 milliseconds to the starting point. The result is a point on the same clock, not a request to sleep for that duration.
+Before | The supplied observation is 80 milliseconds after the start. Subtract it from the deadline. The common starting point cancels, leaving 120 milliseconds.
+After | The second observation is 10 milliseconds late. The guard returns the additive zero of the time point’s duration type instead of a negative remaining budget.
+`Time::duration` is a nested type. `typename` tells the template parser how to read that dependent name. A real retry loop would pass a fresh observation on each attempt while keeping `end` fixed. Recomputing `end` each time would restart the budget.
+t + 80ms -> t + 90ms -> false\ntrue
+The first remainder is now 110 milliseconds. The comparison still expects 120, so it prints false. The already expired observation still returns zero.
+
+@115 Put the join on the timeline
+The program must establish two things: the integer has to survive the write, and the print must observe the completed write. The first is a lifetime question. The second requires ordering between threads. Here the nested scope supplies both.
+Start | The closure captures `result` by reference. Its copy in the worker still reaches the integer in `main`. The worker can begin before the creating thread reaches the next statement.
+Write | The worker stores 42. This is its only access to the integer. The creator has no competing read inside the inner block.
+Read | The inner block has ended. Destruction of the joinable worker waited for thread completion. Only after that synchronization does the creator read the integer.
+The phrase *happens before* describes an ordering guaranteed by program sequencing and synchronization. Simply expecting one thread to be faster than another supplies no such ordering. A different schedule must still give a safe result.
+[&result] -> [result] -> !read-only
+The closure now owns a copy. Its default call operator cannot modify that copy. Adding `mutable` would permit writing the copy, but even a successful join wouldn’t copy that result back into `main`.
+
+@116 The return happens under lock
+The sample calls the two methods sequentially, so you can predict the value exactly. Now consider the boundary a second thread would see. The lock protects access to the stored string. The result must remain usable after that protection ends.
+Writer | Constructing the named guard acquires `m_`. The assignment runs while the guard exists. Leaving `finish` destroys the guard and releases the mutex.
+Reader | Locking the same mutex excludes the writer. The const method can lock because the mutex member is `mutable`. The text itself is still accessed as const.
+Result | Construct the returned string from `text_` before destroying function locals. A later writer may change `text_` without affecting the caller’s independent result.
+Returning a view or reference would only protect the act of finding the text. The caller could later read its characters while a writer replaced them. If the copy itself throws, unwinding still destroys the guard, so the mutex isn’t left locked.
+s.finish(); -> ~ -> idle
+The reader still locks and returns a snapshot. With no update before the read, it copies the initial contents `idle`. Mutual exclusion doesn’t imply an update has happened.
+
+@117 Account for both locks
+One logical transfer consists of a test and two writes. If the initial total is one, a reader using the same locking protocol should be able to see `(1, 0)` or `(0, 1)`, never the intermediate `(0, 0)`.
+Identity | Two references can designate the same bin. Compare addresses before locking, so a self-transfer never tries to acquire one nonrecursive mutex twice.
+Acquire | The named guard obtains both locks using a deadlock-avoidance algorithm. Only after construction completes does the code inspect `from.count`.
+Transfer | A zero count takes an early return. Otherwise subtract one, then add one. The guard still exists between the two updates and releases both locks on either return path.
+If callers locked the source first and then the destination separately, opposite transfers could each hold a lock the other needs. Constructing a single guard with both mutexes avoids relying on which bin happens to be the source.
+take(a, b); -> take(a, a); -> 1 0
+Both parameters bind to `a`. The identity guard rejects the call before locking. Neither count changes and the print shows `1 0`.
+
+@118 A notification can arrive early
+The mutex protects `value`. The condition variable is a place to wait for another opportunity to inspect it. A notification needn’t be saved for a future waiter because the state change itself persists.
+Writer first | The writer stores 7 while holding the mutex. If it finishes before the reader even starts waiting, the reader later locks and sees a nonzero value.
+Reader first | The reader finds zero. Waiting releases the lock and enters the wait atomically with respect to notification. Now the writer can acquire the mutex, change the state and notify.
+Resume | The reader reacquires the lock and tests again. An early or spurious wake-up with zero just leads back to waiting. On success, copy the integer before unlocking.
+This protocol uses zero to mean “no message”. Publishing a legitimate zero would leave the predicate false and could make the program wait forever. To carry every integer, keep readiness separately, for example in an optional’s engagement flag.
+return value; -> return value == 7; -> .
+The predicate now asks for this particular message instead of any nonzero one. The producer stores 7 in both schedules, so either route still reaches the print.
+
+@119 What a stop request changes
+The thread handle can request cancellation through a shared stop state. The token given to `work` lets the worker observe that state. The important part is that the blocking operation understands the token too.
+Start | `jthread` detects a callable that can take a token and supplies one when starting it. The lambda’s reference captures provide access to the mutex, condition variable and flag.
+Wait | `condition_variable_any` has an overload accepting the token. This wait can finish when `ready` becomes true or when cancellation is requested. It returns with the lock held.
+Request | The request can precede the wait or arrive during it. In both cases the final predicate is false. `ok` is false, so the worker unlocks and prints `stopped`.
+An ordinary wait with no stop-aware protocol wouldn’t be forced to return by a stop request. The subsequent join could then wait forever. Passing the token to the blocking operation is what connects the cancellation request to this waiting worker.
+bool ready{}; -> bool ready{true}; -> ~
+The predicate is already satisfied. Even if stop has been requested, the final test returns true. The worker takes no error branch and nothing is printed.
+
+@120 Two separate call stacks
+A `try` block in one thread can’t directly catch an exception unwinding through a different thread’s stack. Here `async` and the future cooperate: one records the outcome in shared state and the other retrieves it.
+Launch | The asynchronous operation calls `load` with −1. `main` receives a future representing the eventual integer result, even if the task has already finished.
+Throw | The worker constructs `Bad` with the message `id`. The asynchronous facility captures the exception and makes the shared result ready with that exception instead of an integer.
+Retrieve | `get()` waits for readiness if necessary. It rethrows on the calling thread, so initialization of `n` fails inside the local `try` and its matching handler runs.
+An ordinary `future` has a single retrieval. Calling `get()` consumes the shared-state association even when retrieval rethrows. For repeated observers use a shared future, whose interface and result lifetimes differ.
+std::launch::async -> std::launch::deferred -> .
+`get()` now starts the deferred call on the waiting thread. The exception reaches the same handler. Identical output doesn’t imply concurrent execution.
+
+@121 Follow two competing increments
+Imagine the counter is 17 and both workers are about to update it. Separate loads could both return 17. Both workers could then store 18. There would be no data race on the atomic itself, yet one increment would be lost.
+Shared object | Each copy of `record` refers to the same atomic. Neither thread is incrementing a private counter. The counter starts at zero.
+Update | A read–modify–write takes the immediately preceding value in this atomic’s modification order. If one addition takes 17 to 18, the next takes 18 to 19.
+Observe | Both loops finish and the two handles join before this load. All 200 additions have taken effect. The order in which the workers contributed them doesn’t matter.
+Relaxed ordering still gives atomicity and a modification order for this object. It doesn’t make another object’s contents ready just because the count changed. If the consumer must read a separate payload, an ordering argument such as the one on @122 is needed.
+i < 100 -> i < 50 -> 100
+There’s one loop definition shared by two workers. Halving its iteration bound removes 50 additions from each worker, leaving a final count of 100.
+
+@122 Prove the payload read is safe
+The worker is joined only after the print, so joining cannot justify this earlier read. The proof needs a different path from the ordinary write to the ordinary read. The atomic flag supplies that path.
+Producer | Write the integer before publishing the flag. Program order places the payload write before the release store in this thread.
+Flag | The release store is the only operation that writes true. A waiting load that observes this true with acquire ordering synchronizes with that store.
+Consumer | `wait` returns after observing a value different from false. The following print is sequenced after that observation. Combining the three steps orders the payload write before its read.
+Why notify as well? A blocked waiter may need waking to check the flag again. If the producer ran first, the initial check already sees true and no saved notification is needed. Waking and publishing the data solve different problems.
+ready.notify_one(); -> ready.notify_all(); -> .
+There is only one consumer. Waking all eligible waiters gives the same answer. The proof still depends on the store and the observing load, not on how many threads are woken.
+
+@123 Two outputs from one attempt
+Read the call as “I expect `top` to equal `seen`. If that is still true, replace it with 9. Otherwise tell me what you observed.” The expected argument is an input and, on failure, an output.
+First attempt | The atomic holds 7 but the expected value is 4. The strong comparison fails. It leaves `top` at 7, writes 7 into `seen` and returns false.
+Loop guard | The newly observed 7 is less than 9. The left side of `&&` is true, so the program tries an update using that same 7 as its expectation.
+Retry | A successful attempt stores 9 and returns true. The negation ends the loop. On a weak failure the body can repeat, using the observation supplied by the failed call.
+This pattern is useful for raising a maximum without lowering it. If another thread had already raised the value past 9, the comparison could fail and update `seen` to that larger number. The next guard would stop the loop rather than overwrite it.
+int seen{4}; -> int seen{7}; -> true 7\n9
+The strong operation now succeeds immediately. Success leaves `seen` at 7. The next attempted change therefore compares against stale 7, observes 9, and exits on the next guard.

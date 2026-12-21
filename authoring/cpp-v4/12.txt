@@ -1,0 +1,98 @@
+@124 Count two construction sites
+Each call initializes a parameter of type `std::string` and then a member of the same type. They are distinct destinations. Decide which constructor initializes each one by looking at its immediate source expression.
+First call | `n` names a live string. Initializing `s` from that lvalue copies the string. The caller can still use the original text for the next call.
+Member | The expression `s` would be an lvalue. Casting it to an xvalue lets the member’s constructor reuse its state. The parameter has no further job to do.
+Second call | The caller is finished with `n`, so it gives the same permission at the outer boundary. The parameter moves from `n`, then the member moves from the parameter.
+A move isn’t a promise of zero byte copies. Short strings often store characters within the object. A destination can’t keep a pointer into a parameter that’s about to die. Moving such a string can involve copying its small inline buffer.
+name(std::move(s)) -> name(s) -> .
+The printed strings still agree. Now each member is copy-constructed from the parameter. Even the caller that supplied an expiring string pays for a copy at the inner boundary.
+
+@125 Separate the search from its result
+The algorithm needs a way to inspect records while the input lives. The caller needs only a number it can use afterward. Read `best_id` in two halves: the search returns a position and the wrapper turns that position into an independent answer.
+Compare | Project each job to its rank. The first rank 4 becomes the current best. The second 4 doesn’t beat it. The final 1 is smaller. The winning position still refers to id 7.
+Empty | With no jobs, the returned position equals the boundary. `return {};` initializes a disengaged optional. The code never tries to access a nonexistent record.
+Success | Read the winning id while the span is valid. The optional constructs its own integer. Destroying the array later cannot change this result.
+The first caller uses `value()` because the sample array is known to be nonempty. The second asks only about presence. If equal ranks were meant to favor smaller ids, that decision would need to become part of the ordering; it’s not implicit in `max_element`.
+{8, 4} -> {8, 5} -> 8\nfalse
+The second record now strictly beats the first. The result changes to 8. Notice that the function returns the id, not the winning rank 5 or the position 1.
+
+@126 Why const reference can copy
+Write out the two types side by side. The map’s key is const *inside* the pair type. The alias `Pair` uses a nonconst key. Applying const to the whole pair doesn’t turn one class template specialization into the other.
+Written type | The element can’t bind directly to `const Pair&`. A converting pair constructor initializes a temporary `Pair` from its two fields. The reference binds to that temporary.
+Deduced type | Here deduction preserves the actual pair specialization. The new reference binds to the map element itself. Only the outer access path is made read-only.
+Mutation | The iterator provides a mutable path to the mapped integer. Writing 8 changes what `b` sees. The independent integer in the temporary observed through `a` is still 7.
+This is why a reference alone doesn’t prove an operation avoided copying. Check whether a conversion is needed *before* the binding. For a complex record that conversion could involve allocation, or fail entirely if a field cannot be copied.
+std::pair<int, int> -> std::pair<const int, int> -> 8 8\ntrue
+The alias now names the exact element type. Both references bind directly to the same pair. Both see 8 after the update, and the address comparison still reports true.
+
+@127 A choice before construction
+Imagine moving a collection to a larger buffer. If the fifth move throws, the first four sources may already have lost their values. Copying can keep the entire original collection usable until all destination objects have been constructed.
+Promise | `noexcept(false)` makes move construction potentially throwing. The library uses this declared property. It doesn’t inspect a particular run to see whether a throw happened.
+Conditional | A copy constructor is available. Since the move could throw, `move_if_noexcept` supplies a const lvalue. The constructor of `b` therefore copies.
+Unconditional | The cast in the initialization of `c` produces an xvalue regardless of the exception specification. The move overload is preferred and prints `move`.
+If copying were unavailable, the utility would offer an rvalue even for a potentially throwing move. It chooses which kind of reference to supply, not whether the destination operation is guaranteed to succeed. A copy itself can also throw.
+noexcept(false) -> noexcept -> move\nmove
+The move is now declared nonthrowing, so both initializations select it. This example’s constructor logs: if output were to throw through the new promise, the program would terminate.
+
+@128 Compare without constructing a key
+The table stores `std::string` objects. The search argument is a `std::string_view`. The map doesn’t need to turn that view into a stored key merely to discover whether an equivalent one already exists.
+Comparator | The empty angle brackets select the transparent `std::less` specialization. Its comparison can accept operands of different types, so the map can offer templated lookup.
+Slice | The key covers only the first three characters of `lib/io`. The following character is a slash, not a terminator. A length-aware comparison still sees exactly `lib`.
+Find | Compare that slice with the owning key. Neither compares less than the other, so the iterator locates the pair. The mapped integer is 7.
+The search borrows the characters only for the duration of the call. The map doesn’t save the view, and the returned iterator belongs to the map. A map storing views as keys would have a much stronger requirement: stable backing text for each stored key.
+std::less<> -> std::less<std::string> -> !no matching
+The comparator now expects strings. The heterogeneous overload is unavailable and a view doesn’t implicitly convert to `std::string`. An explicit conversion would restore the call at the cost of constructing a key.
+
+@129 The callback returns a length
+The number 16 appears twice for unrelated reasons. The outer call requests space for sixteen characters. The last argument of `to_chars` specifies base sixteen. Neither number says how many characters the final string will contain.
+Buffer | The callback receives a writable pointer and a count. Use only the provided range. Newly exposed character positions must be written before their values are used.
+Conversion | 255 is fifteen groups of sixteen plus fifteen. The two hexadecimal digits are `f` and `f`. The returned pointer `q` is two positions past `p`.
+Commit | Check the error code before using the length. On success subtract the two pointers to count written characters. Returning 2 tells the string which prefix to retain.
+There’s no append of a separate formatted string. The callback writes into storage supplied by the destination. On a too-small range the conversion would report an error. Returning zero in that case deliberately discards any partial contents.
+255, 16 -> 255, 2 -> 11111111 8
+Only the radix changes. The sixteen-character buffer can hold the eight binary digits of 255. The returned difference is now eight and the final size agrees.
+
+@130 Follow each allocation request
+There are three layers: the memory resource supplies storage, the vector constructs string objects in that storage, and each string may need storage for characters. The allocator type determines whether a request at each layer can reach this resource.
+Resource | The arena starts with the local byte buffer. It can advance through that buffer, allowing for alignment, then acquire larger blocks upstream if required.
+Vector | The vector’s polymorphic allocator refers to the arena. `reserve(2)` requests room for two string objects before either string exists.
+Element | Construction passes a compatible allocator to the new `pmr::string`. Its own character allocations use the same resource. The comparison inspects this association directly.
+`true` proves which resource the string uses, not that every byte came from the initial buffer. The arena could have obtained upstream storage. At scope exit the strings and vector are destroyed before the arena, which in turn goes away before the local bytes.
+names.reserve(2); -> ~ -> .
+The allocator relationship is unchanged. Growth can now require another vector buffer. The arena won’t reclaim the old buffer individually, so peak space can increase even though the result still prints true.
+
+@131 Select the two middle values
+Sort the six numbers on paper solely to identify the targets: `1, 3, 4, 7, 8, 9`. With zero-based indexing the central positions are 2 and 3. The program needs their values but has no use for a complete ordering.
+Position | Integer division gives 3. Adding this count to `begin()` produces an iterator to the fourth position. It doesn’t yet say what value belongs there.
+Partition | `nth_element` puts 7 at that position. The three positions before it contain 1, 3 and 4 in some order. The last two contain 8 and 9.
+Lower middle | The largest value in the first three positions must be 4. `max_element` examines that half-open prefix, excluding the already selected 7.
+Why not read `*(mid - 1)`? Its position lies in the correct partition, but no promise makes it the largest element there. A particular implementation might happen to put 4 there. Relying on that would make correctness depend on an unspecified order.
+9, 4, 7, 1, 3, 8 -> 9, 4, 7, 1, 3 -> upper 4
+With five elements the sole middle rank is 2, whose value is 4. The even-size branch is skipped, so only `upper 4` is printed.
+
+@132 The node keeps its identity
+Imagine a list node as links surrounding a live `Job`. The iterator identifies that node, while the saved pointer addresses the job inside it. Transferring the node changes its neighbors and its list membership without ending the lifetime of its value.
+Create | Construct the job from an integer directly inside `todo`. No temporary job needs to be copied or moved into place.
+Relink | The first argument supplies the destination position: just before the end of `done`. The second names the source list. The third selects a single existing node.
+Verify | The old iterator still reaches id 7, but traversal from it now follows `done`. The address of the new first job equals the pointer saved in `todo`.
+This operation requires equal allocators so that a list can eventually deallocate a node acquired by the other list. Constant-time transfer also relies on already knowing the position. A linear search to find a particular id could dominate the cost.
+todo.emplace_back(7); -> todo.push_back(Job{7}); -> !deleted
+This constructs a temporary job and asks the list to construct another from it. There’s no usable move constructor and copying is deleted. Direct construction avoids that requirement.
+
+@133 Compare one field at a time
+The projection turns each job into a tuple of references. The sort uses its default comparison on those tuples. A lexicographic comparison uses a later field only when the earlier fields fail to distinguish the records.
+Key | `std::tie` borrows the two members of a live record. The first tuple position has higher priority, so the order of arguments is part of the policy.
+Deadline | Compare `(3, 1)` with `(2, 8)`. The second job has the earlier deadline. Its larger id cannot undo that decision.
+Tie | Between `(2, 8)` and `(2, 5)` the deadlines agree. Compare the ids next. Job 5 comes before job 8, producing the first two printed records.
+The projection is evaluated on records as sorting needs keys. The algorithm rearranges complete records; the returned references are for comparison, not a separate array of permanently attached keys. Records with identical keys have no guaranteed relative order under this sort.
+std::tie(j.due, j.id) -> std::tie(j.id, j.due) -> 3:1 2:5 2:8
+The smaller id now takes priority. The print loop still lists deadline first, so the leading record is `3:1`. Reading the output field order alone wouldn’t tell you the sorting policy.
+
+@134 Where the guarantee begins
+There are two different types at this boundary. An `unsigned` can represent many numbers that are invalid in this application. A `Port` represents only accepted values. The factory converts between those domains and makes rejection explicit.
+Restrict | The constructor appears before `public:` in a class. Clients cannot use it to bypass validation. Declaring it also means there’s no automatically supplied default constructor.
+Check | `make` is a static member. It can use private declarations without needing an existing port. Zero and numbers above 65535 take the error path before any `Port` is built.
+Construct | For 443 the factory directly initializes a `Port`. The returned `expected` holds that value. `p->get()` reaches the public observer only after the success check.
+The invariant applies to this application’s chosen range; it is not a universal networking rule. Input parsing still has a job: check a signed or wider input before narrowing it to `unsigned`. The factory can only validate the number it receives.
+int main() { -> int main() { Port invalid{0}; -> !private
+Direct construction fails at the access check. To inspect failure in the original program, keep the result of `make`: it represents either a validated port or the error, not an invalid port.

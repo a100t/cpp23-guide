@@ -1,0 +1,277 @@
+@@ 5a │ Count bytes, not glyphs │ sv / char8_t │ 22
+#include <print>
+#include <string_view>
+
+using namespace std::string_view_literals;
+
+int main() {
+    auto raw = "A\0B"sv;
+    std::string_view prefix{raw.data()};
+    auto accent = u8"\u00e9"sv;
+
+    std::println("{} {}", raw.size(),
+                 prefix.size());
+    std::println("{}", accent.size());
+}
+==
+3 1\n2
+The literal for `raw` has four array elements: `A`, a zero byte, `B`, and the terminating zero. One view keeps the three data bytes. A second view of that same storage reports only one. The third view measures a UTF-8 encoding.
+Who supplied the length?
+The suffix `sv` calls a standard literal operator. The using-directive brings that suffix into scope. The operator gets a pointer and a length directly from the literal, including any embedded zero and excluding the final terminator.
+auto raw = "A\0B"sv; │ This deduces `std::string_view`. It stores the length 3. Reading `raw[2]` would give `B`, despite the zero immediately before it. No scan for a terminator was necessary.
+std::string_view prefix{raw.data()}; │ This constructor gets only a character pointer. It must discover the length, so the first zero ends its search. The pointer still points at the original `A`. It was the size information that got lost.
+auto accent = u8"\u00e9"sv; │ The `u8` prefix requests UTF-8 and gives the literal elements type `char8_t`. This suffix therefore returns `std::u8string_view`. The code point U+00E9, é, needs two UTF-8 code units.
+`size()` measures elements of the view’s character type. A UTF-8 character can need multiple elements, and a single displayed symbol can combine several code points. Cutting a byte range at an arbitrary index can split an encoding sequence.
+u8"\u00e9"sv │ u8"e\u0301"sv │ 3 1\n3
+Here the accent is a separate combining code point after an ordinary `e`. One byte plus two gives three. A reader may see the same letter, but these sequences have different lengths and different bytes.
+Passing a slice. │ `data()` alone is appropriate only when the consumer’s termination contract is satisfied. To preserve embedded zeros, use an interface accepting a count too.
+@@ 5b │ Pick the next queued job │ priority_queue │ 73 │ 36 Field ordering │ 70 Tuple keys
+#include <print>
+#include <queue>
+#include <tuple>
+#include <vector>
+
+struct Job { int time, id; };
+struct Later {
+    bool operator()(Job a, Job b) const {
+        return std::tie(a.time, a.id)
+             > std::tie(b.time, b.id);
+    }
+};
+
+int main() {
+    using Bag = std::vector<Job>;
+    std::priority_queue<
+        Job, Bag, Later> q;
+    q.push({8, 2});
+    q.push({4, 9});
+    q.push({4, 3});
+
+    while (!q.empty()) {
+        auto j = q.top();
+        q.pop();
+        std::print("{}:{} ",
+                   j.time, j.id);
+    }
+}
+==
+4:3 4:9 8:2
+The queue should serve the earliest time first, with the smaller id breaking a tie. The comparison uses `>`, which can look backward. Start from the contract of `top()` rather than the spelling of a sorting predicate.
+Which job loses a comparison?
+For this adaptor, if `comp(a, b)` is true, `a` ranks below `b` for removal. With ordinary `less` the largest key rises to the top. Here we deliberately give the later job lower priority.
+std::tie(a.time, a.id)\n    > std::tie(b.time, b.id) │ Compare `(8,2)` with `(4,9)`. The result is true, so the job at time 8 loses. Between `(4,9)` and `(4,3)` the time ties and id 9 loses. The first winner is `(4,3)`.
+auto j = q.top(); │ `top()` returns a const reference into the underlying container. Plain `auto` makes a small independent copy before the next operation can rearrange or erase the stored element.
+q.pop(); │ Remove the current winner and restore the heap property. The adaptor returns no value from `pop`. The earlier copy lets the print safely describe the removed job. The next winner is `(4,9)`.
+The heap maintains enough order to find one winner, not a sorted array. Looking at the top takes constant time. Restoring heap order after a push or pop takes logarithmically many comparisons; a vector growth allocation can add a separate cost.
+> std::tie(b.time, b.id) │ < std::tie(b.time, b.id) │ 8:2 4:9 4:3
+The largest tuple now wins. Both the primary ordering and the tie-break reverse. To reverse only one field, compare times first and use a separate rule on equal times.
+Why these references are safe. │ The tuple references here borrow the comparator’s local parameters only until the boolean result is computed. Returning those tuples themselves would let the references escape.
+@@ 6a │ Decode an old bind expression │ placeholders │ 71
+#include <functional>
+#include <print>
+
+int advance_by(int& n, int step) {
+    n += step;
+    return n;
+}
+
+int main() {
+    using std::placeholders::_1;
+    int n{2};
+    auto a = std::bind(advance_by, n, _1);
+    auto b = std::bind(
+        advance_by, std::ref(n), _1);
+
+    int x = a(3);
+    int y = b(4);
+    int z = a(1);
+    std::println("{} {} {} {}",
+                 x, y, z, n);
+}
+==
+5 6 6 6
+Both callables invoke a function that requires `int&`. That parameter type guarantees a writable argument, but it doesn’t say *which* integer the binder supplies. Trace the values stored when each binder is created.
+Fill in the placeholder
+The `_1` refers to the first argument of the *later call*. Its position in the binding expression tells the wrapper where to put that argument. Here the first argument of the later call becomes the second parameter of `advance_by`.
+std::bind(advance_by, n, _1) │ The ordinary bound argument is stored by value after decay. Calling the nonconst wrapper supplies its own stored integer as an lvalue. The first call advances that copy from 2 to 5.
+advance_by, std::ref(n), _1 │ A reference wrapper has special treatment. The binder unwraps it to the original integer. `b(4)` therefore advances the `n` in `main` from 2 to 6, independently of `a`.
+int z = a(1); │ The first binder is reused, not reconstructed. Its internal integer was left at 5. Adding one brings it to 6. The two integers now agree even though they occupy different storage.
+The lambda equivalent of `a` is `[n](int k) mutable { return advance_by(n, k); }`. For `b`, use `[&n](int k) { return advance_by(n, k); }`. The capture syntax exposes the lifetime and copy decisions at the beginning of the expression.
+advance_by, n, _1 │ advance_by, std::ref(n), _1 │ 5 9 10 10
+Both wrappers now update the same variable. The additions occur in separate statements, so their order is fixed: 2 becomes 5, then 9, then 10.
+More than one placeholder. │ `std::bind(f, _2, _1)` sends the second incoming argument to the first parameter. For fixing only a prefix or suffix, `bind_front` or `bind_back` avoids the placeholder mapping.
+@@ 6b │ Replay a stream of edits │ visit / state │ 69 │ 66 Callable copies │ 68 Variant state
+#include <print>
+#include <variant>
+
+struct Add { int amount; };
+struct Reset {};
+using Edit = std::variant<Add, Reset>;
+
+struct Apply {
+    int total{};
+    void operator()(Add x) {
+        total += x.amount;
+    }
+    void operator()(Reset) { total = 0; }
+};
+
+int main() {
+    Edit log[]{Add{3}, Reset{}, Add{7}};
+    Apply state;
+    for (const auto& e : log) {
+        std::visit(state, e);
+        std::print("{} ", state.total);
+    }
+}
+==
+3 0 7
+The variant chooses which operation to run. The visitor remembers the running total. These roles belong to separate objects: each iteration reads a different edit but invokes the same mutable `Apply`.
+Translate one visit into a call
+`state(x)` is another spelling for invoking `state.operator()(x)` here. Once the active alternative is known, the regular overload rules select the handler that accepts its type.
+using Edit = std::variant<Add, Reset>; │ Each element stores one command. `Reset` carries no number; its type alone conveys the operation. The active alternative can vary at runtime while the set of possible types is fixed at compilation.
+std::visit(state, e); │ The first call behaves like `state(Add{3})`. The visitor is supplied as an lvalue and forwarded as one, so the handler modifies the existing `state`. Const access to `e` doesn’t make the visitor const.
+void operator()(Reset) { total = 0; } │ The second element selects this overload, whose unnamed parameter needs no inspection. It replaces 3 with 0. The third element then adds 7 to that same member.
+Both handlers return `void`. The observable result is in the visitor, not in the return value of `visit`. When a library accepts a function object, check whether it forwards it, copies it, or returns a modified instance. That decision changes where accumulated state is visible.
+std::visit(state, e); │ std::visit(Apply{state}, e); │ 0 0 0
+Each call now uses a temporary copy initialized from the persistent visitor. The handler updates that copy. It is destroyed at the semicolon and the following print reads the untouched original.
+Adding a command. │ A new alternative also needs a viable visitor call. A catch-all overload can make the program compile but can hide a missing operation. An explicit handler keeps each new command visible.
+@@ 7a │ Split without copying text │ views::split │ 58
+#include <print>
+#include <ranges>
+#include <string_view>
+
+int main() {
+    std::string_view row{"red,,blue,"};
+    for (auto part :
+         row | std::views::split(',')) {
+        std::string_view field{part};
+        std::print("[{}]", field);
+    }
+}
+==
+[red][][blue][]
+The delimiter characters disappear but the empty fields remain. The outer view produces ranges of characters, one range per field. No owning string is needed for a field because the original characters outlive every iteration.
+Trace the gaps, including the last
+Number the characters from zero. The commas occupy positions 3, 4 and 9. A field runs from the previous boundary up to the next delimiter, excluding the delimiter itself.
+row | std::views::split(',') │ This constructs a view of subranges. Traversal searches for the next comma. The first field covers positions 0 through 2. After skipping the comma at 3, the next comma is already at position 4, giving an empty range.
+std::string_view field{part}; │ Here each part is a contiguous, sized range of characters. C++23’s explicit range constructor can take it directly. The resulting string view uses the range’s length. It needs no zero at the field boundary.
+std::print("[{}]", field); │ The brackets make absence of characters observable. The next four letters spell `blue`. The delimiter at the very end produces one more empty field before traversal finishes.
+`auto part` copies a description of the character interval, not the characters. This technique depends on properties of the underlying range. A filtered sequence of individual characters, for example, need not have contiguous storage.
+"red,,blue," │ "red,,blue" │ [red][][blue]
+Remove the final delimiter and the final empty range disappears. The two adjacent delimiters are still present, so the empty middle field survives.
+Lifetime check. │ A vector of these views could outlive the loop. Its elements would still need the backing text. The literal here is safe; a local string returned through borrowed fields would require a different owner.
+@@ 7b │ Find missing deliveries │ set_difference │ 76 │ 56 Key comparison │ 74 Output iterators
+#include <algorithm>
+#include <iterator>
+#include <print>
+#include <vector>
+
+int main() {
+    std::vector need{7, 2, 7, 9, 4};
+    std::vector got{7, 4, 4, 2};
+    std::ranges::sort(need);
+    std::ranges::sort(got);
+
+    std::vector<int> missing;
+    std::ranges::set_difference(
+        need, got,
+        std::back_inserter(missing));
+
+    for (int id : missing)
+        std::print("{} ", id);
+}
+==
+7 9
+Two items with id 7 were requested but only one arrived. A membership test would miss the shortage. The sorted-range algorithm matches one occurrence at a time and emits unmatched entries from the *first* input.
+Walk two sorted sequences
+After sorting, the requests are `[2, 4, 7, 7, 9]` and the deliveries are `[2, 4, 4, 7]`. Picture a finger on the first unprocessed entry in each sequence.
+std::ranges::sort(got); │ Both ranges must be ordered by the same comparison used for the difference. Once sorted, an item behind a cursor can’t be needed to match a smaller item later. The 2s and the first pair of 4s cancel.
+need, got │ The next delivery is a surplus 4. It precedes the current request 7, so advance only the delivery cursor. The next two 7s match. There are no more deliveries to cover the remaining 7 and 9.
+std::back_inserter(missing) │ The output adaptor appends those two unmatched requests. The destination starts empty and is separate from both input ranges. It need not be pre-sized.
+For each key the output count is the first count minus the second, floored at zero. The merge pass is linear in the two input sizes. If data is not already sorted, the two sorts may dominate the work. Removing duplicates first would change the question.
+need, got │ got, need │ 4
+The direction now asks which deliveries were surplus. One copy of 4 has no matching request. The two missing requests from the first run are irrelevant in this direction.
+What counts as a match? │ The ordering determines equivalence: neither key precedes the other. For records, the ranges overload can project a different key field from each input before comparing.
+@@ 8a │ Success without a payload │ expected<void> │ 86
+#include <expected>
+#include <print>
+
+using Status = std::expected<void, int>;
+
+Status check(bool online) {
+    if (!online)
+        return std::unexpected(503);
+    return {};
+}
+
+int main() {
+    int writes{};
+    auto send = [&]() -> Status {
+        ++writes;
+        return {};
+    };
+    auto a = check(false).and_then(send);
+    auto b = check(true).and_then(send);
+    std::println("{} {} {}", a.error(),
+                 b.has_value(), writes);
+}
+==
+503 true 1
+There is no successful value to return from `check`, but there is a useful failure code. `std::expected<void, int>` models exactly those states. A successful operation supplies no argument to its continuation.
+What does an empty list mean?
+First look at the declared return type. The braces in `return {};` initialize an object of that type. The same tokens mean different things in a function returning an optional, a vector or this status type.
+return std::unexpected(503); │ Construct a failure. `and_then` sees the error, skips the callback and produces another failed status with code 503. It is valid to inspect `a.error()` because this input is known to take that path.
+auto send = [&]() -> Status │ The callback accepts no parameters. It increments the outside integer and returns another status. Its explicit trailing return type gives `return {};` a concrete type to initialize.
+auto b = check(true).and_then(send); │ This call starts with a successful status. The continuation is invoked once, with no payload to unpack. Its returned status becomes `b`, which reports success. The write counter confirms only one invocation.
+`std::optional<int>{}` represents absence. A default-constructed `std::expected<void, int>` represents success. A default-constructed `std::expected<int, int>` even has a successful integer value, initialized to zero. The empty list is not a universal failure signal.
+check(true).and_then(send) │ check(false).and_then(send) │ 503 false 0
+The second continuation is skipped as well. Testing `b.has_value()` is safe in either state and now reports false. No write happened.
+Choosing the return type. │ Use `and_then` for another fallible operation. `transform` wraps an ordinary callback result as a success instead. Even a callback returning `void` can be used that way.
+@@ 8b │ Validate a timeout option │ parse / chain │ 85 │ 85 Token parsing │ 86 Error chains
+#include <charconv>
+#include <expected>
+#include <print>
+#include <string_view>
+#include <system_error>
+
+using S = std::string_view;
+using R = std::expected<unsigned, S>;
+
+R number(S s) {
+    if (s.empty())
+        return std::unexpected("empty");
+    unsigned n{};
+    auto end = s.data() + s.size();
+    auto [p, ec] = std::from_chars(
+        s.data(), end, n);
+    if (ec != std::errc{} || p != end)
+        return std::unexpected("syntax");
+    return n;
+}
+R timeout(unsigned n) {
+    if (n > 60)
+        return std::unexpected("limit");
+    return n * 1000u;
+}
+int main() {
+    S args[]{"5", "5s", "61", ""};
+    for (S s : args) {
+        auto r = number(s)
+            .and_then(timeout);
+        if (r) std::print("{} ", *r);
+        else std::print("{} ", r.error());
+    }
+}
+==
+5000 syntax limit empty
+The input is seconds written as unsigned decimal digits. The output is milliseconds. Before multiplying, the parser must establish that all the text belongs to a representable number, then the application must accept the number of seconds.
+Which stage rejected the input?
+Both stages return the same result type. The success value changes units at the second stage. The error is a view of a literal, so it doesn’t rely on the input view surviving.
+if (ec != std::errc{} || p != end) │ For `5s`, the number parser obtains 5 successfully but stops at `s`. The second test rejects the leftover character. An input too large for `unsigned` takes the first test. This wrapper groups both as `syntax`.
+if (n > 60) │ The input `61` is a perfectly valid number. The application rejects it here. A successful value is at most 60, so even the minimum standard range of `unsigned` can represent the product 60000.
+.and_then(timeout) │ Only `5` and `61` reach this stage. It returns success 5000 for the first and error `limit` for the second. The other errors pass through, including the empty input detected before any pointer arithmetic.
+If different units are a recurring source of mistakes, make the second stage return a duration type. `and_then` can change the success type while keeping the same error type. That lets a caller see the unit without inspecting the implementation.
+"5", "5s", "61", "" │ "0", "05", "60", "-1" │ 0 5000 60000 syntax
+Zero is an engaged result. The leading zero in `05` does not imply octal here. Sixty is accepted at the boundary. The unsigned overload doesn’t recognize the minus sign as part of its number.
+Error policy. │ To distinguish an out-of-range integer from malformed digits, inspect `std::errc::result_out_of_range` separately. This program deliberately has a different word for a representable number rejected by the application.

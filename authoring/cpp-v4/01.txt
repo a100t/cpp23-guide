@@ -1,0 +1,98 @@
+@3 The pair behind the names
+The map stores one element of type `std::pair<const std::string, int>`. The first part is a key that determines where the element belongs in the ordered map. The second part is ordinary mutable data.
+First loop | Think `auto entry = *it;`. The hidden `entry` is a new pair, initialized from the current element.
+`++n` | The name `n` designates the copy’s second member. It becomes 4, then the copy dies at the end of this iteration.
+Second loop | Think `auto& entry = *it;`. Now `n` designates the integer in the map. The update survives the loop.
+There aren’t two separate deductions for `name` and `n`. The declaration first establishes a single object or reference, then binds names to its parts. That’s why moving the `&` inside the brackets isn’t a way to request just one reference.
+auto [name, n] -> auto& [name, n] -> 4\n5
+Both passes now write to the stored count. The second starts at 4 and leaves 5. The key is still read-only in both passes.
+
+@4 Defaults fill the gaps
+The braces here specify the initial state of an aggregate. The language can match initializers to its members directly. No call to a constructor with parameters named `port` and `tls` is taking place.
+`host` | No designator supplies it. Its in-class initializer constructs a string containing `localhost`.
+`port` | The explicit 80 takes the place of the default 443. The object doesn’t start at 443 and then get assigned 80.
+`tls` | In `tls ? "https" : "http"`, the condition is false. The expression after the colon supplies the result, `"http"`.
+`scheme` is a member function, not stored configuration. Its `const` qualifies the object it can operate on. The two string literals live for the entire program. Here the function’s deduced return type is `const char*`; returning the selected pointer is safe.
+.port = 80, .tls = false -> .tls = false, .port = 80 -> !designator order
+The compiler rejects the reversal. Designated initializers must follow the declaration order, even when their names make the intended match obvious.
+
+@5 Why a list wins first
+The vector has several constructors with the same name. Overload resolution chooses among them. Parentheses present ordinary arguments. For this class, nonempty braces first present the whole list to constructors accepting an initializer list.
+`a(3, 7)` | The count-and-value constructor accepts a count of three and a value of seven. Think `[7, 7, 7]`.
+`b{3, 7}` | Two integers fit the element type. The list constructor wins the first round. Think `[3, 7]`.
+`d{3}` | This is a one-element list. The count constructor never gets a chance to reinterpret that 3 as a size.
+`std::initializer_list<int>` is a small handle to an array of const integers. The vector creates its own elements from them. For a move-only type, a const element usually can’t supply the mutable rvalue reference its move constructor expects.
+b{3, 7} -> b{3, 7.5} -> !narrowing
+The list constructor still wins. Converting the double to `int` would narrow. The compiler rejects the program instead of retrying the count constructor.
+
+@6 Peel off one layer
+`const` restricts a particular part of a type. To deduce `auto`, match the initializer against the pattern on the left. The important question is whether you are creating a value, binding an alias or copying an address.
+`auto a` | A new string has independent state. The source being read-only doesn’t require the new string to be read-only.
+`auto& b` | The initializer is a const string. The deduced part must include `const` for this reference to bind.
+`auto p` | `&file` produces a pointer value. Copying it doesn’t copy the target or remove restrictions on accessing it.
+`using S = std::string;` is an alias, so `S` and `std::string` are interchangeable here. In each `static_assert`, `decltype` inspects a declaration and `same_as` compares types. A value that could *convert* to the desired type isn’t enough.
+auto a = file; -> const auto a = file; -> !static assertion failed
+The first check now compares `const S` with `S`. The copy is still independent, but the new declaration makes it read-only.
+
+@7 Const is about an access path
+Draw two objects: a `Handle` and an integer. The first contains a pointer whose value is the address of the second. Making the handle const restricts its own members. The integer isn’t a subobject of the handle.
+`++*ptr` | Read the pointer, follow it, then increment the integer. The pointer value itself never changes.
+`reader` | `const int*` allows another address to be stored in the pointer. Writing an integer through it is forbidden.
+`writer` | `int* const` fixes the address. The integer at that address is writable. It changes from 7 to 9.
+The final read through `reader` sees 9. A read-only pointer is not a snapshot. Another permitted access path may have updated the same object. This also explains how a method marked `const` can still have externally observable effects.
+*writer += 2; -> *reader += 2; -> !read-only
+The target is a mutable integer, but the expression on the left now has type `const int`. That path can’t be used to modify it.
+
+@8 What the return type buys you
+`std::span<const int>` carries access to a sequence and its length. The array supplies both when the call constructs the span. The function needn’t know whether the elements originated in an array or another contiguous container.
+`int n` | Each iteration copies a single integer. The first two are nonnegative. On the third iteration the test succeeds.
+`return n` | The declared result is an optional. Its converting constructor builds an engaged result containing a copy of −4.
+`if (…; r)` | Test engagement. Only the selected branch dereferences `r`. The local optional survives until the whole `if` ends.
+The result answers “what was the first bad value?” It doesn’t identify the element. Changing `*r` would modify only the stored copy. To let a caller repair the sample, a function could return the position instead, with a contract about which sequence it indexes.
+n < 0 -> n <= 0 -> 0
+Zero is now the first match. The test of `r` succeeds even though testing the contained integer itself would be false.
+
+@9 Follow both conversion paths
+Overloads form a set of candidates. For each one the compiler needs an acceptable conversion for every argument. It ranks those conversions by language rules, without looking at the functions’ bodies or their meanings.
+`"ready"` | The expression denotes an array of six const characters: five letters and a terminating zero.
+To `bool` | Array-to-pointer conversion produces the address of the first character. That address is non-null, so the argument becomes true.
+To `Text` | `Text` aliases a class. Its constructor from a character pointer supplies a user-defined conversion, even though it’s a standard library class.
+The boolean path wins because it only needs standard conversions. With `Text{"ready"}`, construction happens before the overload contest. The resulting view is already the right type. Its characters are still in the literal; no owning string has been created.
+route("ready") -> route("") -> .
+The first answer is still `flag`. An empty literal holds a terminator at a valid address. Converting the pointer to `bool` doesn’t inspect that character.
+
+@10 A type and its named values
+The declaration does two jobs. It defines a type distinct from `unsigned` and gives two particular values names. The names are convenient for a switch; they do not describe every value representable by this fixed underlying type.
+`Code::missing` | The initializer has type `Code`, so `s` does too. Its underlying value is 404.
+`using enum` | Makes `missing` and `ok` available inside `describe`. It neither changes `s` nor affects lookup in `main`.
+`return` | Each matching case exits the function, so there is no fallthrough. With no match, execution resumes after the switch.
+The integer conversion at the output boundary is explicit. If the underlying type changes, `to_underlying` follows that declaration. In the opposite direction, converting an integer to the enum doesn’t check whether a named enumerator exists.
+auto s = Code::missing; -> auto s = static_cast<Code>(500); -> 500 unknown
+500 fits the underlying type but matches neither case. The numeric output preserves it and the final return supplies the description.
+
+@11 Names have a search origin
+Scope is a property of the source. A namespace groups declarations. A function body introduces another scope inside its surrounding one. The compiler resolves each occurrence of `limit` at the place where it is written.
+`limit` | In `main` the nearest declaration is the local variable with value 5. The search needn’t continue outward.
+`::limit` | The leading scope operator bypasses local scopes and selects the global constant with value 3.
+`cap(12)` | The using-declaration brings in `cap`. Its body was defined in `api::v2`, where the nearest `limit` is 8.
+`Id` is just another spelling of `unsigned`. The argument 12 converts to that type. `cap` evaluates `x < limit ? x : limit`: the condition is false, so the function returns its own namespace’s limit. A caller’s local names don’t become visible inside the callee.
+int limit{5}; -> int limit{42}; -> 42 3 8
+Only the first result follows the edit. Even if the optimizer inlines `cap`, the lookup inside it stays the same.
+
+@12 What the loop remembers
+An ordinary range-for evaluates the range expression once, obtains begin and end positions and compares the current position against that saved boundary. It doesn’t ask the vector for a new end after every iteration.
+Start | The vector holds three elements. `reserve(6)` makes room for at least six but creates no new elements.
+First append | The fourth slot becomes a live integer. The old end is invalid, even if existing element addresses haven’t changed.
+Index loop | `count` is an independent number. The index visits 0, 1 and 2. Each `v[i]` uses the vector’s current storage.
+Storing the original count does two jobs: it puts the append operations outside the set of inputs, and it removes any dependence on a saved iterator. The later range-for is safe because it traverses a vector that is no longer growing.
+v.reserve(6); -> ~ -> .
+The values printed are identical. Growth may move the buffer, but no address or iterator is carried across an append here.
+
+@13 A member versus an expression
+The special `decltype` rule is easiest to see by asking two questions. What type did the author write in the class? What could I actually do with this particular occurrence of the member?
+`r.id` | The declaration inside `Row` says `int id;`. The unparenthesized member access selects the declaration rule.
+`(r.id)` | Now ask about the expression. It designates a particular integer, reached through a const object. The answer is `const int&`.
+`std::move(r)` | The cast changes the value category but keeps constness. The xvalue rule yields `const Row&&`.
+Parentheses don’t change which integer the member access denotes at runtime. They change which compile-time question `decltype` answers. No move constructor is called here. An *unevaluated operand* is still checked for validity even though it isn’t executed.
+decltype((r.id)) -> decltype(r.id) -> !static assertion failed
+`Access` is now `int`, like `Field`. The second check catches the lost reference and const qualification.

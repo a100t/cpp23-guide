@@ -1,0 +1,98 @@
+@47 Count live elements only
+Let the vector keep two numbers in your mental model: how many elements it manages and how many it could hold before another allocation is needed. An index is valid only when it is less than the first number.
+Reserve | Capacity becomes at least 8. Size stays zero. Even if a buffer exists, the vector offers no element at index zero.
+Grow | `resize(3, 4)` appends three copies of 4. `push_back(7)` constructs one more integer. The sequence is now `[4, 4, 4, 7]`.
+Shrink | `resize(2)` removes a suffix, leaving just the two leading fours as the live sequence. `back()` now refers to the second 4.
+Reducing the size doesn’t give the capacity back. This is useful for buffers that are cleared and reused. It also explains why reading an old index can appear to work in a debugger: memory can still be present even though the vector contract forbids the access.
+v.resize(2); -> v.resize(6); -> 0 true\n6 0
+This overload grows the sequence by two default-inserted elements. With this allocator the new integers are zero. The last line becomes `6 0`.
+
+@48 Don’t skip the replacement
+Start with `[3, 0, 0, 7, -1]`. Erasing from the middle closes a gap by shifting the following elements left. The iterator passed to `erase` is invalidated. The function supplies a fresh one for the next decision.
+Index 0 | Keep 3. This path advances the iterator explicitly. The loop header has no automatic increment.
+Index 1 | Erase the first zero. The vector now contains `[3, 0, 7, -1]`. The returned iterator points at the second zero, now at index 1.
+Index 1 again | Erase that zero too. The returned iterator now points at 7. Keep 7 and −1, reaching the current end.
+Repeated middle erasures can move the same survivors many times. `std::erase_if` on a vector instead compacts the survivors and erases the leftover tail. Its return value counts only its own removals, hence 1 for the negative element.
+if (*it == 0) -> if (*it <= 0) -> 0: 3 7
+The manual loop now removes −1 as well. Erasing the last element returns the new end. The second pass removes nothing and reports zero.
+
+@49 The price of a missing key
+The element type in this map is a pair. `first` holds the const key. `second` holds the writable count. Different access functions make different promises about what happens when a key has no pair.
+`find` | The iterator names the pair for `red`. `it->second` means `(*it).second`. Incrementing changes the stored 4 to 5.
+`contains` | Ask only whether `blue` exists. No pair is created, so this prints false and the map still contains one element.
+`[]` | Missing `blue` causes insertion. The new integer is value-initialized to zero. The operator returns `int&`, from which `n` takes a copy.
+Even a right-hand use of `[]` can allocate and change the container. That’s why a const map has no such overload. If absence is an error, `at` expresses that requirement and throws `std::out_of_range` instead of inventing a value.
+int n = m["blue"]; -> int n = m["red"]; -> false\n5 5 1
+The key is already present, so no new element is constructed. `n` receives the updated count 5 and the map keeps its size of one.
+
+@50 Separate argument evaluation
+There are two places work can occur: preparing arguments in the caller and constructing an element inside the map. `try_emplace` can avoid the second. It has no chance to cancel work already done by the caller.
+First call | Key 3 is absent. Construct `Item` in the new entry from 7. Its constructor prints `build`.
+Before retry | Evaluate `load()` to form the second argument. This prints `load` and supplies the integer 9 to the call.
+Inside retry | Key 3 exists. Return an iterator to its entry and `false`. No new `Item` is built, and the old integer remains 7.
+Passing `std::move(x)` as a constructor argument differs from calling an expensive factory. The cast itself doesn’t consume `x`. If the key already exists, this operation needn’t move from that argument. A factory, in contrast, has already run.
+try_emplace(3, load()) -> try_emplace(4, load()) -> build load build true 9
+A fresh key requires construction. The trace is `build load build true 9`: the second constructor runs after `load`, using its result.
+
+@51 Two definitions of a search
+One container answers an ordering question: where could 5 go? The other tests membership: is 3 present? Their structures support different operations.
+Ordered set | Insertion leaves one instance of each key. Traversal gives 3, 8, 12. The member `lower_bound` searches for the first key not less than 5.
+Candidate | The result is 8. The search succeeded in finding a boundary even though the requested value wasn’t present.
+Hash set | A hash selects a bucket. Equality distinguishes candidate keys there. Equivalent keys must have equal hashes; unequal keys may collide.
+`reserve(64)` requests enough buckets for that many elements at the current maximum load factor. It inserts nothing. A hash lookup is constant time on average and linear in the worst case. The ordered set’s member search is logarithmic.
+lower_bound(5) -> lower_bound(13) -> 3 true
+Every key is less than 13. The search returns `end()` and the guard suppresses the first print. Only `3 true` remains.
+
+@52 Ownership on a collision
+Keys in the map are const because their values determine their positions in the ordering. A node handle temporarily owns an element outside that ordering. The detached key is safe to edit.
+Extract | Remove `(1, 9)` from the map. The handle now owns it. The map still contains `(2, 4)`.
+Retry as 2 | Insertion fails. `position` points at the existing `(2, 4)`. The rejected `(2, 9)` travels back in `r.node`.
+Retry as 3 | Edit the returned handle and move it into the map. The new entry has key 3 and retains the original mapped value 9.
+Why save the whole result? If a collision occurs and you discard the result, its node handle is destroyed at the end of the statement. The rejected element is destroyed with it. Passing a handle with `std::move` doesn’t give automatic rollback.
+node.key() = 2; -> node.key() = 3; -> saved 9
+The first insertion succeeds. The collision branch is skipped and only `saved 9` is printed. The map still contains its original key 2.
+
+@53 Search a column of records
+Read `&Job::id` as a rule for turning a record into a search key. The algorithm applies this *projection* to elements as needed. No temporary array of keys needs to be allocated.
+Keys | Viewed through the projection the array reads `[2, 4, 4, 8]`. The `{}` argument requests the default less-than comparison.
+Lower bound | The first key that isn’t less than 4 is at index 1. The iterator still points at a whole `Job`, so its tag is available.
+Equal range | Stop at the first key greater than 4, index 3. The half-open interval from index 1 up to 3 contains two records.
+Binary search relies on the elements being partitioned appropriately for the comparison. Sorting by the projected key establishes that property for all search keys. Sorting by tag alone would not generally do so. Check the end before dereferencing a boundary.
+{4, 'c'} -> {5, 'c'} -> b\n1
+The order is still valid and the first match is still `b`. The upper boundary moves left by one because 5 is already greater than 4. The matching range now has size 1.
+
+@54 A value that behaves like a bit
+A machine address usually selects at least a byte. A packed bit may share that byte with several neighbors. To expose assignment syntax, the container can return a proxy holding enough information to find and update one bit.
+`auto bit` | Deduction preserves the proxy class. Think of a word address plus a mask. The object is a value, yet still knows where to write.
+`bool value` | The requested type forces conversion. The proxy reads its bit and produces an ordinary independent true value.
+`bit = false` | The proxy’s assignment operator clears the selected bit. It isn’t just storing a boolean inside a local variable.
+The range-for can bind `auto&&` to each temporary proxy. Using `auto&` would demand an lvalue, while using `bool` would update only a copy. Packing also means writes to neighboring logical elements can touch the same physical word.
+bool value = flags[0]; -> auto value = bool(flags[0]); -> .
+The explicit conversion happens before deduction. `value` is still a snapshot, so the first two results remain `false true`.
+
+@55 Track the start and length
+Treat each view as a starting position plus a count. The input literal has seven visible characters. `split` receives a copy of that description, so changing its start doesn’t change the caller’s text.
+Skip | Confirm the prefix before removing two characters. The local window now covers `user=` and has length five.
+Find | Search inside the adjusted window. The equals sign is at relative position 4. The first slice takes four characters from position zero.
+Suffix | The other slice starts at 4 + 1, exactly the end. This is legal and yields a present field containing zero characters.
+`return {};` on the failure path initializes an empty optional. That differs from returning a pair of empty views, which would be a successful parse of `=`. The caller tests presence before using `->` to reach the pair.
+split("--user=") -> split("--user") -> ~
+The delimiter is absent. `find` returns `npos`, the optional stays empty and the program prints nothing. No invalid suffix position is computed.
+
+@56 Parse the braces in layers
+For each replacement field, first decide which argument it consumes. Then read the part after the colon as instructions for formatting that argument. Punctuation outside a field normally goes straight to the result.
+`{1:04}` | Choose argument 1, the second argument after the pattern. Pad its decimal digits with zeros to a minimum width of four.
+`{{{:#x}}}` | The outer pairs `{{` and `}}` each supply one literal brace. The middle field formats 42 in lowercase hexadecimal with the `0x` prefix.
+`{:>7.{}f}` | Format the first value as fixed-point. The nested field takes 2 from the next argument as precision. Right-align the four characters `3.50` in seven columns.
+`std::format` gives you a string to keep. `println` sends formatted text to the output and adds a newline. Width is a minimum: a long value isn’t silently cut off to make it fit.
+{1:04} -> {1:02} -> A/07/A\n{0x2a}\n[   3.50]
+The integer now needs just one leading zero. The first line becomes `A/07/A`. The indexed field `{0}` still selects the same string twice.
+
+@57 Follow the input cursor
+Extraction and line reading implement different grammars. `>>` for an integer normally skips leading whitespace, then consumes a number. `getline` reads from the current position until a delimiter, including any leading spaces as data.
+After `>>` | The integer is 2. The next character is the newline terminating its line. The stream is still usable.
+First line | `getline` finds its delimiter immediately. It consumes the newline and stores no characters. The read counts as a success.
+Loop | The next call stores two spaces and `red fox`. The following call stores `blue`. A final attempt finds no characters and stops the loop.
+`while (std::getline(in, s))` tests the stream after the attempted read. A last line can be delivered even when reading it discovers end-of-file. Testing `eof()` in advance cannot tell you whether the next extraction will succeed.
+^1:std::getline(in, s); -> std::getline(in >> std::ws, s); -> [red fox]\n[blue]
+`std::ws` consumes the newline and both leading spaces before the first line read. There are now two outputs, `[red fox]` and `[blue]`.

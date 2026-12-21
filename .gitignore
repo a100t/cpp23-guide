@@ -1,0 +1,24 @@
+# Local environments and build products
+/.venv/
+__pycache__/
+*.pyc
+**/build/
+**/a.out
+/examples/demo
+/examples/scale/demo
+/examples/tally/tally
+/examples/tally/check
+/examples/tally/totals.txt
+
+# Keep sources and the in-progress v5 snapshot, not compiler/test caches.
+/authoring/*/tests/
+/authoring/*/compile/
+/authoring/*/p[0-9]*.png
+/authoring/cpp-v4/draft.*
+/authoring/cpp-v4/gcc/
+/authoring/cpp-v4/*.deb
+/authoring/cpp-v4/*.whl
+/authoring/cpp-v4/*.dist-info/
+/authoring/cpp-v4/cmake/
+/authoring/cpp-v4/pymupdf*/
+/authoring/cpp-v4/fitz/

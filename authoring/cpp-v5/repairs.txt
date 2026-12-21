@@ -1,0 +1,223 @@
+7 Designator order
+designator order for field 'Endpoint::port' does not match declaration order
+.tls = false, .port = 80
+.host = "lab", .port = 80, .tls = false
+http://lab:80
+Scan the members from top to bottom. Each designator can advance that cursor but can’t move it backward. Supplying all three in order is legal. If the host should stay at its default, omit the first entry.
+
+8 Narrowing an element
+narrowing conversion of '7.5e+0' from 'double' to 'int'
+std::vector<int> b{3, 7.5};
+std::vector<double> b{3, 7.5};
+=
+The digits `7.5e+0` are the compiler’s spelling of 7.5. Keep the fraction by changing the element type. The constant 3 is exactly representable as a double. The size still prints 2 because changing an element type doesn’t change the number of initializers.
+
+9 A const copy
+static assertion failed
+decltype(a), S>
+decltype(a), const S>
+~const S · const S& · const S*
+If the copy really should be read-only, the assertion is the stale part. Fix the expected type and keep the reference and pointer checks. An assertion that compares only the unqualified types would stop detecting this change.
+
+10 Read-only destination
+assignment of read-only location '* reader'
+*reader += 2;
+*writer = *reader + 2;
+=
+Separate the read and the write. Reading through `reader` is fine. Assign through `writer`, which points to the very same integer but permits mutation. There’s no reason to remove constness with a cast.
+
+16 Expression or declaration?
+_Tp = int; _Up = const int&
+Access, const int&>
+Access, int>
+~int · int · const Row&&
+Read the diagnostic’s two template arguments as actual and expected here. Without parentheses the test measures the declaration again. This revised check documents that result; restore the parentheses to check access through a const object.
+
+19 Returning a named local
+use of deleted function 'Ticket::Ticket(Ticket&&)'
+Ticket(Ticket&&) = delete;
+Ticket(Ticket&&) = default;
+=
+When the class may move, allow the generated memberwise move. Now a named return has a valid fallback, even if elision is disabled. If identity must be fixed at construction, keep the move deleted and return the original prvalue instead.
+
+20 Assigning through a call
+lvalue required as left operand of assignment
+decltype(auto) access(Job& j)
+int& access(Job& j)
+=
+Make the writable alias part of the signature. With an explicit `int&`, the expression `j.id` binds directly to the return reference. Parentheses no longer choose the contract. The caller still has to keep `j` alive.
+
+23 Static and dynamic bounds
+could not convert
+mute(samples.subspan(1, 2));
+mute(std::span<int, 2>{\n    samples.subspan(1, 2)});
+=
+The explicit constructor accepts a dynamic span. It requires the actual size to be two; it isn’t a runtime validator. Here the selected slice has exactly that length. With external input, check the length first or keep the parameter dynamic.
+
+24 Losing an array bound
+no matching function for call to 'extent(char*&)'
+auto p = tag;
+auto& p = tag;
+=
+Fix the declaration where the information was lost. `p` now aliases the array, so `extent(p)` can recover the bound. In the diagnostic `char*&` described an lvalue pointer argument. It did not mean the pointed-to array still had a known length.
+
+28 Explicit construction
+conversion from 'int' to non-scalar type 'Level' requested
+Level b = 130;
+Level b = Level{130};
+=
+The right side is already a `Level`. Its direct initialization can select the explicit constructor; the same-type prvalue then initializes `b` directly. This explains why the `=` token alone doesn’t tell you whether a copy occurs.
+
+30 Writing inside a const call
+no match for 'operator='
+    std::optional<char> first_;\npublic:\n    char first() const {\n        if (!first_)\n            first_ = text_.at(0);\n        return *first_;\n    }
+public:\n    char first() const {\n        return text_.at(0);\n    }
+=
+Replace the cache member and accessor together. For a single character the direct query already does constant work. It needs no writable cache and introduces no race between concurrent readers. For an expensive cache, plan synchronization before granting mutation.
+
+33 Copying a unique owner
+use of deleted function 'Lease& Lease::operator=(const Lease&)'
+b = a;
+b.id.swap(a.id);
+=
+Here `b.id` is empty. Swapping transfers the live handle to `b` and leaves `a` empty. That detail matters: if `b` already owned something, `a` would receive it. Move assignment would instead release the old destination resource.
+
+34 An explicit conversion
+cannot convert 'Handle' to 'bool' in initialization
+bool ok = h;
+bool ok = static_cast<bool>(h);
+=
+Request the conversion explicitly on the right. It produces an ordinary `bool`, so the following initialization needs no implicit conversion from `Handle`. Keep the operator explicit to restrict all other call sites.
+
+44 An override that misses
+marked 'override', but does not override
+virtual void write(int) = 0;
+virtual void write(long) = 0;
+=
+Now the base and derived signatures agree on `long`. The call can convert the integer argument 7 to `long`; matching an override could not use that conversion. This changes the base contract for every implementation. For a fixed interface, correct the derived method instead.
+
+49 An incomplete field
+field 'p_' has incomplete type 'Meter::Impl'
+Impl p_;
+std::shared_ptr<Impl> p_;
+=
+The handle has a known size. Here the existing `make_unique` result can transfer ownership into a shared handle. This is a design change: copying a `Meter` can now share its state. Keep the original unique owner when sharing would be wrong.
+
+64 A capture in a pointer table
+cannot convert 'main()::<lambda(int)>' to 'Op'
+[k = 1](int n) { return n + k; }
+[](int n) {\n    constexpr int k = 1;\n    return n + k;\n}
+=
+If the increment is always one, it can be a local constant. The lambda now needs no captured state and can convert to the required pointer. For a different runtime increment in each entry, change the table’s element type to a callable wrapper.
+
+67 A noncopyable target
+std::function target must be copy-constructible
+return [p = std::make_unique<int>(n)]\n    {\n        return *p;\n    };
+return [n] { return n; };
+=
+If the job only needs an integer snapshot, capture the integer itself. Copying the closure now copies that value and no separate allocation is needed for it. For a genuine exclusive resource, retain the move-only wrapper.
+
+69 An unhandled alternative
+no type named 'type' in 'struct std::invoke_result
+[](S s) { println("[{}]", s); }
+[](S s) { println("[{}]", s); },\n        [](void*) { println("pointer"); }
+=
+`invoke_result` asks for the result of a call. The missing call was the visitor applied to a pointer. A third overload makes it valid and returns `void` like its neighbors. The two visits still select the first two handlers, so the printed output stays the same.
+
+80 Expecting a dangling marker
+_Up = std::ranges::dangling
+std::same_as<Bad, r::dangling>
+std::same_as<Bad, decltype(p)>
+=
+Use the type of the earlier successful search as the expectation. Both spans have the same type and both borrow the live array. In real code also rename `Bad`: the type now describes a usable iterator, not a discarded position.
+
+82 Pushing a view into strings
+push_back(std::basic_string_view<char>&)
+labels.push_back(s);
+labels.push_back(std::string{s});
+=
+Construct a string explicitly so `push_back` receives its element type. This builds an owning temporary and allows the vector to move from it. `emplace_back(s)` avoids that intermediate string by constructing the element in place.
+
+94 Conflicting deductions
+deduced conflicting types for parameter 'T' ('double' and 'int')
+larger(3.5, 4)
+larger(3.5, 4.0)
+=
+Give deduction the same answer twice. A floating literal changes the argument type before matching begins. Explicit `<double>` instead fixes the specialization first and permits a conversion. Both approaches yield 4.0 here.
+
+95 Array deduction fails
+no matching function for call to 'array(int, unsigned int)'
+std::array a{1, 2u};
+std::array<unsigned, 2> a{1, 2u};
+=
+With the specialization supplied, the arguments initialize unsigned elements. The integer constant 1 fits, so the list is valid. A negative constant would still be rejected for narrowing. The second array in the program keeps its original type.
+
+97 Two return types
+inconsistent deduction for auto return type
+template<class T>\nauto count(const T& x) {\n    if (requires { x.size(); })\n        return x.size();\n    else\n        return 1;\n}
+template<class T>\nint count(const T&) { return 1; }\n\ntemplate<class T>\n    requires requires(const T& t) {\n        t.size();\n    }\nauto count(const T& x) {\n    return x.size();\n}
+=
+Move the decision to overload resolution. Both candidates match the string, but the constrained one wins. Only the fallback matches the integer. There’s no longer a single body with inconsistent returns. Each overload decides its own result type.
+
+98 Exact type versus conversion
+'t.empty()' does not satisfy return-type-requirement
+std::same_as<int>
+std::convertible_to<bool>
+=
+If the interface needs a boolean answer rather than an exact return type, ask for conversion to `bool`. This also admits suitable proxy results. The separate `noexcept` check still tests the call itself; it doesn’t require that subsequent conversion to be nonthrowing.
+
+100 A missing parser hint
+expected 'template' keyword before dependent template name
+b.read<int>()
+b.template read<decltype(x)>()
+=
+Restore the parser hint and use the destination’s declared type as the template argument. `x` is already in scope in its initializer. `decltype(x)` inspects its type without reading its uninitialized value. Here that type is `int`.
+
+104 Lost reference on return
+lvalue required as left operand of assignment
+auto get(this Self&& self)
+auto&& get(this Self&& self)
+=
+Here `forward_like` always produces a reference to a member. `auto&&` deduces an lvalue reference for the lvalue call and an rvalue reference for the temporary. Don’t generalize this repair to a body returning a fresh value: a reference to that temporary would dangle.
+
+105 The definition is missing
+undefined reference to `api::used'
+int used = 1;
+namespace api { int used = 1; }
+=
+Reopen the namespace to define the object declared in the header. The linker searches for the qualified entity `api::used`, not any variable whose last name is `used`. This definition replaces the misplaced global one.
+
+114 The wrong pointer level
+cannot convert 'std::unique_ptr<int>*' to 'int**'
+create(&p);
+int* raw{};\n    create(&raw);\n    p.reset(raw);
+=
+The manual spelling shows the missing slot. `raw` holds an address and `&raw` has precisely the type the function requires. `reset` adopts the result. An exception between acquisition and adoption could leak it, which is why the single-statement adapter is preferable here.
+
+118 A read-only capture
+assignment of read-only variable 'result'
+[result]
+[&]
+=
+The default now borrows the local used in the body. `result` is the only such variable here, so the write reaches the original and the join orders the read. Adding `mutable` to the value capture would let the code write a private copy instead.
+
+131 A view misses map lookup
+find(std::basic_string_view<char>&)
+counts.find(key)
+counts.find(std::string{key})
+=
+Construct an owning search key that the fixed comparator accepts. The temporary survives the search. The returned iterator refers to the stored map entry, not that temporary. This recovers correctness but pays for a string construction on each lookup.
+
+135 Inserting an immovable job
+use of deleted function 'Job::Job(const Job&)'
+todo.push_back(Job{7});
+todo.emplace(todo.end(), 7);
+=
+Supply the position and the constructor argument. The list constructs a job directly in a node before `end()`. There is no temporary job to relocate. `emplace_back(7)` is the shorter spelling when the position is always the end.
+
+137 The private constructor
+'Port::Port(unsigned int)' is private within this context
+Port invalid{0};
+if (Port::make(0)) return 1;
+=
+Route the request through the factory. It returns an error for zero, so the guard does not return from `main`. No invalid port ever exists. A public constructor would have to enforce the same rule by some other means.

@@ -1,0 +1,98 @@
+@102 A declaration is enough to compile
+The comments label a possible file split. In this runnable version the whole block is one translation unit. To imagine the split, put the `namespace api` block in a guarded header and include that header from the implementation and from a separate caller.
+Header | This promises that a variable named `api::used` of type `int` exists. A caller can generate the increment without seeing its initial value or storage.
+Definition | This is where the variable is defined, initially 1. The `api::` qualification connects it to the earlier declaration instead of defining a global `used`.
+Call | `main` changes the shared integer to 2. In the function body the names resolve in `api`, giving `4 - 2`. A separate caller would link to this definition.
+Including a header copies declarations into each translation unit. A guard prevents duplicate inclusion within one unit. It cannot turn multiple external definitions of an ordinary variable in different units into one legal definition. That’s a separate job for the language’s `inline` rules.
+int api::used = 1; -> int used = 1; -> !undefined reference
+Unqualified `used` now defines a different object. The caller and function still use `api::used`. Each can compile, but the linker cannot find the promised definition.
+
+@103 Separate scope from lifetime
+Scope tells you where source code can use a name. Storage duration tells you how long the corresponding storage exists. Linkage determines whether declarations in different places can refer to the same entity. The counters illustrate why these questions differ.
+Local | The name `next` is visible only in `serial`. The object has static storage duration. Returning from `serial` doesn’t reset the count, so the next call continues from 1.
+Instance | Each new task runs this member initializer before its constructor body. The two returned serial numbers go into two different `id` members.
+Class | There is one `Task::made`, independent of the number of task objects. Both default constructor bodies increment that same integer.
+Why an unnamed namespace around `serial`? Its name has internal linkage. If this definition were placed in a header, different translation units could get different functions and separate local counters. That would be a poor source of program-wide identifiers.
+static int next{}; -> int next{}; -> 1 1 2
+Now each call starts a fresh zero-valued counter. Both tasks receive id 1. The separate class counter still counts the two constructor calls.
+
+@104 Read the expanded tokens
+Before type checking, the preprocessor replaces a macro invocation with tokens from its definition. Trace the tokens first, then ask what the resulting ordinary C++ expression does. Two appearances of the same argument needn’t mean two evaluations.
+Stringize | The `#` uses the spelling of the argument. For `SHOW(++n)` it produces the string literal `"++n"`. Creating that literal doesn’t increment anything.
+Evaluate | The other occurrence produces the expression `(++n)`. This increments 6 to 7 and supplies the value printed next to the spelling.
+Variadic | With `LOG("done")` there are no trailing tokens, so the optional comma vanishes. With `n` supplied, it expands to a comma separating the format from the argument.
+Parentheses around a substituted expression can preserve grouping. They can’t guarantee single evaluation. A replacement containing `(x)` twice would insert the argument twice. An ordinary function parameter usually gives a clearer guarantee about where evaluation happens.
+SHOW(++n); -> SHOW(n++); -> n++: 6\ndone\ncount 7
+The first label becomes `n++`. Post-increment supplies the old value 6 to the print. The next statement observes the completed increment, so the last line still ends in 7.
+
+@105 The context selects a branch
+The key distinction is between an evaluation that the language requires to be constant and a calculation an optimizer happens to do early. `if consteval` tests the former. Two calls with the same numerical inputs can therefore have different specified results.
+Required | The initializer of the `constexpr` variable must be a constant expression. The first branch runs. In this immediate context it can pass its parameter to `square`.
+Ordinary | The initializer of the automatic `int` here is an ordinary evaluation. The second branch returns 3. Folding this result into a machine instruction must preserve that answer.
+Static | `hits` must be statically initialized. `square(2)` supplies 4. Later `++hits` is legal because `constinit` doesn’t make the variable read-only.
+`square` is an immediate function. An ordinary call to it with a value only known at runtime would be ill-formed. Putting that call in the constant-evaluated branch makes `mode` usable in both contexts.
+int b = mode(3); -> constexpr int b = mode(3); -> 9 9 5
+The second call now also has to be evaluated as a constant expression. Both calls select the squaring branch, so the program prints `9 9 5`.
+
+@106 Follow three bits of the mask
+Read just the lowest three bits, with the execute bit on the left and read on the right. The helper function converts each scoped enumerator to its underlying unsigned integer before combining it with others.
+Set | Read is `001` and write is `010`. Bitwise OR sets each position that was set in either input. The combined mask ends in `011`.
+Clear | Complementing `010` gives a mask ending in `101`, with all higher bits set too. AND keeps the other positions but forces the write bit to zero.
+Test | The remaining mask is `001`. AND with the read bit gives 1, which compares unequal to zero. The boolean test is true and the set-bit count is one.
+The same spelling `&` has several roles in C++. Here it sits between two unsigned expressions, so it computes a bitwise intersection. In a declaration such as `Access& a` it would instead be part of a reference type.
+m &= ~bit(write); -> m ^= bit(exec); -> true 111 3
+Exclusive OR toggles just the execute bit. It was clear, so the new mask contains all three flags. Applying the same toggle a second time would restore the previous mask.
+
+@107 Bytes first, number second
+The input convention here is big-endian: the most significant byte appears first. Its intended numerical value is `0x12` times 256 plus `0x34`. That convention belongs to the data format. It may differ from the machine’s convention.
+Input | The first byte in memory is `0x12`, followed by `0x34`. At this point the array has an order, but the program hasn’t assigned weights to those positions.
+Interpret | `bit_cast` produces an unsigned integer with the corresponding representation. A little-endian host reads the first byte as least significant, yielding `0x3412`.
+Normalize | On that host `byteswap` reverses the two byte positions to get `0x1234`. On a big-endian host the original interpretation was already correct.
+The cast requires equally sized, trivially copyable types. It creates a value rather than turning the array’s address into an integer pointer. For these exact-width unsigned types all bit patterns represent values. Don’t generalize that property to arbitrary class layouts.
+0x12, 0x34 -> 0x00, 0x2a -> 0x002a
+The first byte contributes zero and the second contributes 42. The format width includes the prefix, giving two leading zero digits in `0x002a`.
+
+@108 Expand the base specialization
+`Counter` names itself as an argument while its definition is still being written. This is the curiously recurring template pattern, often called CRTP. It works because the base can be formed before the body of `twice` needs the complete derived type.
+Inheritance | Substitute `Counter` for `D`. Each `Counter` now has a `Twice<Counter>` base supplying the inherited `twice` member.
+Downcast | Inside that base member, `*this` denotes the base subobject. The cast asks for the enclosing `Counter` by reference. No new counter is constructed.
+Calls | The type of `self` is now known. Each ordinary call to `Counter::step` increments the same `n`. The initial zero becomes two.
+The cast doesn’t perform a runtime check. Its validity relies on a construction rule: this base subobject really must be part of the stated derived object when the member is used. A standalone base object would break that assumption.
+D& self = static_cast<D&>(*this); -> D self = static_cast<D&>(*this); -> 0
+Dropping the reference copies the complete counter into a local. Both increments succeed on that copy. The caller prints its own unchanged zero.
+
+@109 Reconstruct the candidate set
+The older function template hides a condition in its return type. The newer one puts the condition on a parameter. Both examples also supply a fallback taking an ellipsis, which accepts these arguments but ranks below a typed match.
+For `double` | Substitute `double` for `T`. The trait is false. There’s no nested result type for `enable_if_t` to name. The template candidate drops out.
+For `int` | The trait is true. The alias supplies `int`, giving the ordinary signature `int rank(int)`. Its exact match beats the ellipsis.
+Constrained | For `score` the integral concept controls viability directly. The typed candidate is absent for 3.5 and preferred for 3, reproducing the two results.
+SFINAE means “substitution failure is not an error”. It applies here because the failure is in the immediate context of substituting the function type. Moving a broken declaration into the body would generally produce an error after selection, too late to try the fallback.
+std::is_integral_v<T> -> std::is_floating_point_v<T> -> 1 0\n0 1
+Only `rank` changes its admission rule. The first pair now disagrees as `1 0`, and the second as `0 1`. The ellipsis overloads still provide both fallback results.
+
+@110 Recover a path, not a new object
+There is a single integer throughout this program. Read the original declaration before judging the cast. A const reference can refer either to a truly const object or to a mutable object exposed through a read-only interface.
+Bind | `n` was defined as `int`. Binding `view` to it prevents writes through the name `view`. It does not create a separate const integer.
+Cast | `ref` is another alias for the same object. The cast removes the access restriction. Writing 7 is valid here because the original object is mutable.
+Inspect | The span covers one integer. Its byte view covers the full object representation. Its size is measured in bytes rather than in integers, hence the comparison with `sizeof`.
+If the original declaration were `const int n{3};`, forming the nonconst reference by a cast would still be possible. Writing through it would have undefined behavior. The compiler’s acceptance of a cast isn’t evidence that every later operation is permitted.
+ref = 7; -> ref += 7; -> 10 true
+The compound assignment first reads the original 3, then writes 10. The byte count describes the type’s storage, so the second result stays true.
+
+@111 Follow the extra asterisk
+The parameter type `int**` means pointer to a slot holding an `int*`. That slot is what the callee will change. A smart pointer object has a different type and may contain other state, so its own address is not that slot.
+Adapt | `out_ptr` creates a temporary adapter. Conversion for the call lets `create` write to a raw pointer slot managed by that adapter.
+Write | `new int{42}` creates an integer and returns its address. Dereferencing `dst` once reaches the pointer slot. Assignment puts the address there.
+Adopt | At the end of the call statement, the adapter finishes transferring ownership into `p`. The following statement can now dereference it to read 42.
+`reset` later deletes the integer and makes the owner empty. This choice of deleter follows from the allocation expression. A library returning a handle that requires `close_handle` instead would need that operation in the owner’s deleter.
+create(std::out_ptr(p)); -> create(&p); -> !cannot convert
+The expression `&p` has type `std::unique_ptr<int>*`. It doesn’t supply an `int**`. The failure is at the call boundary, before any attempt to allocate an integer.
+
+@112 A function with a pause point
+The generator owns the state of a suspended coroutine. Picture a frame containing the parameter, any locals that must survive suspension and the place to resume. Calling `ids` prepares this state. The consumer controls how far the body runs.
+Create | Store 3 as the bound and receive the generator. The coroutine is initially suspended, so the caller prints `made` before the body prints `start`.
+Yield | Beginning iteration resumes the body. It prints `start` and yields 0. Incrementing the iterator resumes after the yield, advances `i` and yields 1.
+Break | The caller prints 1 and leaves the loop without another increment. The coroutine stays suspended. Destroying the generator releases the frame and destroys live locals.
+Frame cleanup is different from completing every remaining statement. If an open resource must be released on early cancellation, a local owner with a destructor works even when a cleanup call written after the last yield would be skipped.
+if (n == 1) break; -> ~ -> made start 0 1 2 end
+The consumer requests the last value and then advances once more. Execution reaches the end of the producer’s loop and finally prints `end`.

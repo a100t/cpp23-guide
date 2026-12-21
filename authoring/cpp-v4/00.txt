@@ -1,0 +1,26 @@
+@0 A reference is a second name
+Start with the declarations. The `=` inside `std::string b = a;` initializes a new string. In `std::string& r = a;` the same symbol supplies the object the reference will denote. There is no third string to initialize.
+`r += "!"` | This calls the string append operation on `a`. Only `a` now holds `red!`.
+`r = b` | This time `=` is assignment. Replace the contents of the existing `a` with a copy of `b`’s contents.
+`b += "?"` | `b` now holds `red?`. Reading either `a` or `r` still gives `red`.
+The distinction is observable even when the values agree. `a == b` compares the text. For these strings, `&a == &b` compares object addresses. The address of `r` is the address of `a`: the reference doesn’t add another level of indirection to that expression.
+std::string b = a; -> std::string& b = a; -> red! | red!\nred!? | red!? | red!?
+Now all three names refer to one string. `r = b` is self-assignment. The final append is visible through every name.
+
+@1 Bind each parameter in turn
+The name `s` occurs in three function definitions. Each declaration has its own scope. For each call, substitute the actual argument and ask whether an object is constructed or a reference is bound.
+`marked(word)` | Create a parameter by copying `word`. Both strings currently contain `ok`.
+`edit(s)` | The reference parameter in `edit` binds to the parameter of `marked`. Appending changes that copy to `ok!`.
+`return s` | Initialize the result from the parameter. The parameter can move into the result. The caller’s `word` is still `ok`.
+The last two edits start with different values. `edit(word)` turns `ok` into `ok!`. `edit(result)` turns `ok!` into `ok!!`. `show` needs neither a copy nor permission to write. Its `const` constrains access through its own parameter; it doesn’t freeze the original forever.
+Text marked(Text s) -> Text marked(Text& s) -> ok!!\nok!!
+The inner edit now reaches `word`. Returning by value copies that lvalue into a separate result. The two later edits produce equal strings, not aliases.
+
+@2 What the iterator gives back
+`pos` and `stop` are values of an iterator type. A vector iterator behaves much like a pointer for traversal. You don’t need its implementation type: the vector’s interface specifies how to compare, increment and dereference it.
+`pos != stop` | Is there a current element? For an empty vector the two positions are equal immediately.
+`*pos += 1` | Dereferencing a mutable iterator here yields `int&`. The addition writes to the element, not a local snapshot.
+`++pos` | Advance by one element. After the third increment the iterator equals `stop`. It can be compared, not dereferenced.
+Writes to these existing integers don’t change the vector’s shape. An insertion might move storage or change the end position. An iterator can then become *invalid*: having the variable in scope doesn’t mean its old position is usable.
+auto pos = v.begin(); -> auto pos = v.begin() + 1; -> 4 8 10
+The first range now starts at 7. The second loop still visits the entire vector. This offset needs at least one element; here there are three.

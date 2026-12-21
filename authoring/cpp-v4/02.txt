@@ -1,0 +1,98 @@
+@14 Match the argument, not its name
+Imagine crossing out every overload whose reference cannot bind to the expression in this call. If several remain, the ranking rules break the tie. Here the parameter types all refer to the same underlying type, `int`.
+`i` and `j` | Both are lvalues. For `i`, `int&` wins over adding const. For `j`, only `const int&` preserves the required constness.
+`4` | A temporary int can bind to either `const int&` or `int&&`. For this rvalue the rvalue reference is preferred.
+`r` | Binding `r` to 3 keeps the temporary alive. Using its name gives an lvalue, so this call works like `pick(i)`.
+`std::move(r)` denotes that same integer as an xvalue. The expression can now bind to `int&&`, just like 4. “Expiring” describes permission to reuse state; no countdown to destruction starts when you write the cast.
+pick(std::move(r)); -> pick(std::move(j)); -> LCRLC
+The last argument is now a const xvalue. An `int&&` would permit writing to a const integer. Only the read-only overload remains viable, giving `LCRLC`.
+
+@15 Track the two lifetimes
+There is an integer and there is a handle responsible for deleting it. The handle lives in `main`. The integer survives as long as some handle owns it. `std::move` changes which operations may be selected on the handle.
+`inspect` | `p` is an alias for `job`. The function dereferences it to read 8. Ending the reference’s lifetime destroys no handle.
+`take` | A new `Job` must be initialized. Its move constructor transfers responsibility for the same integer and clears the source.
+Afterward | The parameter is destroyed by the end of the call statement. Its destructor deletes the integer. The empty `job` still exists.
+Why permit a reference like `Job&&` if nothing has to move? The callee could inspect the job and move from it only on acceptance. That decision belongs to its implementation. A by-value parameter has already taken the handle before the body starts.
+void take(Job p) -> void take(Job&& p) -> read 8\ntook 8\nempty false
+The body still prints `took 8`, but now it merely observes. The final line becomes `empty false`. The owner in `main` deletes the integer at scope exit.
+
+@16 Where is the object built?
+It’s tempting to draw three boxes: a temporary in the function, a return slot and a local in `main`. Then the deleted constructors appear to make the trip impossible. Instead, work backward from the destination.
+`auto t` | The call has type `Ticket`. Deduction makes `t` a `Ticket` too. Here `t` is the result object of the call.
+`return` | The operand is a prvalue of the exact result type. It specifies how to initialize that result object.
+`Ticket{42}` | Direct initialization can select the explicit constructor. Its member initializer sets `id` to 42 in the destination.
+This is a language rule, even with optimizations off. A destructor must still be accessible and usable: somebody has to end the lifetime of the result. In this program that happens at the closing brace of `main`.
+return Ticket{42}; -> Ticket x{42}; return x; -> !deleted
+The named object makes elision optional. Without it, the return would select the deleted move constructor. The program must be well-formed even if the compiler could eliminate the move.
+
+@17 Derive both signatures
+For this program, replace `decltype(auto)` mentally with `decltype` applied to the exact tokens following `return`. Keep the parentheses. The compiler deduces a function signature before checking what the caller does with the result.
+`copy` | `decltype(j.id)` asks for the declared type. Read this function as `int copy(Job&)`. The returned 3 has no link to the field.
+`access` | `decltype((j.id))` asks about the expression. Read this one as `int& access(Job&)`.
+`= 9` | A call returning `int&` is an lvalue expression. The assignment has the same target as `j.id = 9;`.
+The parameter is a reference to the caller’s `Job`. When `access` returns, its parameter name disappears but the member still exists. Returning a reference through a by-value parameter would fail that lifetime test.
+return (j.id); -> return j.id; -> !lvalue required
+Both calls now produce integers by value. The left side of the assignment no longer designates a writable integer. The failing line is in the caller; the cause is in the return statement.
+
+@18 What dies at the semicolon?
+A *full-expression* here is the entire initializer, including the function call and the work needed to initialize its destination. Ordinarily, temporary objects created along the way are destroyed as this full-expression ends.
+`label` | Binding directly to the temporary string is a lifetime-extension case. The string survives through the final print.
+`first` | Both argument strings survive while the returned reference is used to copy `alpha` into `first`. Then the arguments die.
+`low` | Both arguments are named integers. The function selects `a` once. The reference keeps denoting `a` when its value becomes 10.
+The two-argument `min` is roughly `b < a ? b : a` returned by reference. There is no saved comparison to evaluate on a later read. On a tie this expression selects the first object, even when the two values are indistinguishable.
+const auto& low -> auto low -> debug alpha 3
+Deduction now makes `low` an integer initialized to 3. Changing `a` no longer affects it. This is the same copying step that made `first` safe.
+
+@19 One buffer, two boundaries
+Index the original string from zero. Positions 0 through 3 spell `plan`, position 4 is the dot, and position 8 holds the terminating zero. Slicing a view doesn’t insert a terminator at position 4.
+`owned` | An independent string receives four characters. It has its own end and stays lowercase.
+`view` | Keep the original starting address and a length of four. Formatting this view reads exactly four characters, including the new `P`.
+`view.data()` | Only the address travels into the formatter. The character-pointer overload reads until zero, so the extension reappears.
+The two results differ even though the address is identical. Replacing one element preserves that address here. An append could instead allocate new storage and leave the view referring to an old buffer. Its stored length wouldn’t reveal the problem.
+view.data() -> std::string{view}.c_str() -> plan | Plan\nPlan
+The temporary owns a terminated copy of just the slice. It lives through `println`, which now prints `Plan`. Saving this pointer for the next statement would be unsafe.
+
+@20 A window with a fixed width
+`std::array` holds the four integers inside the array object. `std::span{a}` deduces both the element type and the bound from that array. Imagine a window over positions 0 through 3, with the width encoded in its type.
+`subspan` | Skip one element, keep two. The resulting `span<int, 2>` starts at `a[1]`. Neither integer has been copied.
+`pair[1]` | Assign zero to the second element of that window. Its index in `a` is 1 + 1, so the 8 disappears.
+`pair[0]` | Assignment associates to the right. The inner assignment yields its left operand, now zero. That zero replaces the 7.
+The function accepts the small view by value. It could reassign its local span without redirecting the caller’s window. Writing through that local span is different: it reaches the original elements.
+subspan<1, 2>() -> subspan(1, 2) -> !could not convert
+The runtime overload returns a dynamic-extent span, even with literal arguments. Conversion to the fixed extent is explicit, so this implicit argument conversion fails.
+
+@21 Read from the identifier
+Give the unnamed parameter a name: `T (&a)[N]`. Start at `a`. Move left inside the parentheses to find “reference”, then right to find “array of N”, then left to find the element type `T`.
+`tag` | Its type is `char[4]`. Deducing the bound from the literal includes the trailing zero, even though printing as text would stop there.
+`auto p` | In this value deduction the array converts to a pointer to its first element. The pointer type alone can’t tell you how many follow.
+`auto a` | `to_array` uses the original bound and copies all four elements, including the zero. The later write through `tag` misses this copy.
+`N` is a template parameter representing a value, not a runtime argument. The compiler can make a distinct specialization for each bound. The function body needs no loop to discover it and works even if none of the elements are zero.
+extent(tag) -> extent(p) -> !no matching
+The pointer may point at the very same first byte. Its type, `char*`, no longer has an array bound for deduction to match.
+
+@22 Read both sides of get
+The `&` before the function name belongs to its return type. The `&` or `&&` after the parameter list qualifies the object used to call the method. Treat that object like an additional argument when choosing the overload.
+`e.get()` | `e` is an lvalue. It can bind to the const lvalue-reference form. `a` then borrows the `text` subobject of `e`.
+Temporary | The new `Entry` is an rvalue. The mutable rvalue overload is preferred. It promises a string value to the caller.
+Inside `get` | Access through `*this` still gives an lvalue. `std::move(text)` lets the result take the member’s state before the enclosing object dies.
+The two calls encode different lifetime contracts. A reference to a field of the temporary would dangle after this declaration. Returning an owning value lets `b` outlive it. Taking a reference to the result of the lvalue call instead avoids copying `e.text`.
+return std::move(text); -> return text; -> .
+The output stays `kept sent`. The named member is copied into the result. Implicit move on return for a local variable doesn’t apply to this member.
+
+@23 Keep the owner in the loop
+The semicolon inside the parentheses separates the initializer from the range-for. Pretend there’s an enclosing block with a local `row`, followed by a loop over a view. The block ends just after the loop.
+`line()` | Construct a string containing four characters. `row` owns that string before the range expression runs.
+`body(row)` | Bind `s` to the string, then take a view that skips the first character. The returned view refers to the last three.
+Each pass | Copy one character into `c`. The owner has neither died nor moved, so advancing through the view remains valid.
+In C++23 the special range-initializer rule can extend temporaries that would otherwise die at its end. Don’t apply that to `auto v = body(line());` followed by a separate loop: the temporary string in that declaration dies at the semicolon.
+substr(1) -> substr(1, 1) -> a
+The first 1 is an offset and the second is a count. The new view starts at the same character but ends after `a`. The owner still contains all four characters.
+
+@24 Draw the flag separately
+An optional has two levels of state. Is there a live payload? If so, what value does that payload hold? Think of a flag alongside space for a string. The string’s value can change independently of the flag.
+Move out | Construct the string in `a` from the string in `slot`. Both flags are true. Only `a` is guaranteed to contain `one`.
+Assign | There is still a live string inside `slot`, so it can be assigned `two`. Its previous contents don’t matter.
+Exchange | Save the old optional by moving it out. Assign `nullopt` to destroy the remaining string in `slot`. Return the saved optional.
+That middle step in `exchange` is the difference. Without it, a consumer testing the slot could mistake an already collected message for a new one. Testing whether its string is empty wouldn’t work either: an empty message might be valid.
+slot, std::nullopt -> slot, "three" -> one true\ntwo true
+The saved message is still `two`. The replacement now leaves `slot` engaged with a new value, so the second flag prints `true`.

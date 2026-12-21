@@ -1,0 +1,98 @@
+@69 An end without an address
+The counted iterator holds an underlying position and a remaining count. The default sentinel needn’t hold anything. Their comparison checks whether that count has reached zero. This gives a boundary independent of the source array’s physical end.
+Start | The position points at 9. There are three readable positions in this range, even though the array has four elements.
+Advance | After 9 the count is two; after 5 it is one. After 6 the count is zero. The search stops before reading the 2.
+Result | `find` returns an iterator. It can compare equal to the sentinel even though the two types differ. The second search starts afresh and finds 5.
+The underlying pointer can reach a real integer at precisely the position where the counted range says “stop”. Dereferencing a finished counted iterator would still violate its precondition. A count greater than the available storage would be an equally serious error.
+data, 3 -> data, 4 -> false\n5
+The fourth element now belongs to the search space. When 2 is found there’s one position remaining, so the comparison with the sentinel becomes false.
+
+@70 Keep equal keys in order
+The algorithm rearranges `Job` objects, but the comparison only needs integers. Think of the projection as a member selection applied separately to each side of a comparison. The comparison result decides which record should precede the other.
+Project | The four key–id pairs are `(2,a)`, `(3,b)`, `(2,c)` and `(1,d)`. Moving a record moves its id with its key.
+Compare | `greater` says the larger key comes first. The highest rank belongs to `b`; the lowest belongs to `d`.
+Tie | Neither 2 is greater than the other. Stability preserves the input order of these equivalent records, placing `a` before `c`.
+Equivalence is defined by the comparison in both directions, not by equality of entire jobs. A comparison such as `>=` would say a key should precede itself. That violates the strict ordering required by the sorting algorithm.
+std::greater{} -> std::less{} -> dacb
+The distinct ranks now run upward, yet the tie still favors `a` before `c`. The printed order becomes `dacb`, rather than a simple reversal of the earlier result.
+
+@71 What does writing mean?
+`transform` doesn’t know how to grow a vector. It needs an output position supporting a write and an increment. `back_inserter` adapts those operations to a container’s append interface.
+Read | The first input is 4. The lambda returns 8. No element of `dst` exists yet, even though capacity was reserved.
+Write | In an expression like `*out = 8`, the adaptor’s assignment calls `push_back`. Incrementing this adaptor needs no index; the next write always appends.
+Return | The result holds the final input and output positions. The input has reached the end. The output can still append, so `*out = 0` grows the vector again.
+The three transformed values are now followed by zero. Passing `dst.begin()` instead would require existing destination elements to assign into. Capacity alone doesn’t satisfy that requirement. The output iterator type determines which contract applies.
+dst.reserve(src.size()); -> dst.resize(src.size()); -> true 0 0
+The destination begins with three zeros. The back inserter appends after them, so `dst[2]` is now 0. The output is `true 0 0`.
+
+@72 Locate the lost fraction
+The addition itself is floating-point in both calculations. The difference appears when saving a partial answer for the next iteration. In `accumulate`, the type of the initial value fixes the type of this storage.
+First | For `a`, zero plus 0.5 produces 0.5, then conversion to `int` truncates it to 0. For `b`, the first sum establishes a `double` result.
+Second | The integer accumulator saves 1 from `0 + 1.5`. The floating accumulator saves 2.0 from `0.5 + 1.5`.
+Third | Adding 2.0 leaves the two totals at 3 and 4.0. Assigning the first result to a double afterward couldn’t restore the lost fractions.
+For this `fold_left`, `std::plus{}` accepts the initial integer and the first double together. The type deduced from their sum can also hold the later sums. The initial value still matters: a nonzero seed contributes to both totals.
+std::end(xs), 0 -> std::end(xs), 0.0 -> 4 4.0
+Both accumulators now keep the fractions. The first format field uses the default representation `4`, while the second explicitly requests one decimal place, `4.0`.
+
+@73 Two ends for one vector
+An algorithm accepting iterators has access to a range, not necessarily to a resizable container. It can move survivors toward the front and say where they end. Only the vector itself can change how many elements it owns.
+Remove | The useful prefix becomes `[4, 1, 4, 2, 2]`. There is still a sixth, live element. Its value is not part of the answer.
+Erase | Remove the suffix starting at the returned iterator. Size is now five. Sorting puts equal values together as `[1, 2, 2, 4, 4]`.
+Unique | Keep one representative of each adjacent run. The useful prefix is `[1, 2, 4]`. Erasing the returned tail makes that prefix the whole vector.
+The legacy `remove` returns just the new logical end. The ranges `unique` gives both ends of the discarded suffix. Neither return value describes a sequence of the original rejected values: some positions may have been moved from or overwritten.
+std::ranges::sort(v); -> ~ -> 6\n4 1 4 2
+Only the neighboring twos form a repeated run. The two fours remain separated by 1, so the final traversal prints `4 1 4 2`.
+
+@74 Pull two answers through
+The pipe operator constructs nested range adaptors. `source | filter(test)` means apply the filter adaptor to the source. The result still behaves like a range, so it can be the input to the next adaptor.
+Begin | The consumer needs a first position. The filter skips 1 and stops at 2. Merely locating an even position doesn’t require its square.
+Read | Dereferencing the transform iterator applies `square` to 2. The value delivered to the loop variable is 4.
+Advance | Move to the next accepted position by skipping 3 and finding 4. Dereferencing this position yields 16, the second output.
+The range-for still increments after the second body execution. Advancing an underlying filter iterator can seek through 5 to 6 before the outer count stops traversal. Don’t infer the number of predicate calls from the number of printed values.
+v::take(2) -> v::take(3) -> 4 16 36
+The third accepted source value is 6. Its square is requested now, so the loop prints `4 16 36`. The source still ends before 10.
+
+@75 A tuple of references
+On @3 a by-value structured binding copies an ordinary map element. Here dereferencing a zip iterator produces a tuple whose components are already references. Keeping the tuple by value preserves those references.
+First pair | Think `tuple<int&, int&>` referring to `a[0]` and `b[0]`. The expression `x += y` changes the first 4 to 5.
+Second pair | The aliases now designate 6 and 3. The write produces 9. The shorter range ends here, leaving the last 8 unpaired.
+Save | `take(2)` exposes the leading pair of values from `a`. `to` constructs an owning vector of integers containing 5 and 9.
+When `a[0]` becomes zero, no saved integer changes. `enumerate` supplies a running position and access to the corresponding saved element. That position starts at zero, so the first printed pair is `0:5`.
+a[0] = 0; -> saved[0] = 0; -> 0:0 1:9 last:8
+Now the change targets the materialized copy. The first printed pair becomes `0:0`. The original first element stays 5 after the zip loop.
+
+@76 Separators belong to gaps
+There are five fields, so there are four boundaries. An empty field contributes zero characters, but it still occupies a position in the outer sequence. Joining does not implicitly discard that position.
+Start | The first field is empty. Cross the first boundary to get a comma, then copy `tea` from the second field.
+Middle | Cross a boundary, visit an empty field, then cross another boundary. Those two consecutive commas preserve an empty middle value.
+End | Read `rice`, cross the last boundary and visit the final empty field. The last character delivered is therefore a comma.
+`join_with` presents one range of characters. The conversion to a string is where those characters are collected into an owning result. This is simple concatenation: a comma inside a field would be indistinguishable from a separator without additional quoting rules.
+std::views::join_with(',') -> std::views::join -> tearice
+Plain `join` flattens the nested ranges without adding anything at boundaries. Only the two nonempty fields contribute characters, giving `tearice`.
+
+@77 Which lifetime matters?
+An algorithm can inspect a temporary during the call. To return an iterator, the range overload looks for an lvalue argument or a type whose iterators can outlive the range object.
+Span | The small descriptor is temporary. The integers belong to `a`, which survives the call. Discarding the descriptor doesn’t invalidate their positions.
+Vector | The temporary vector owns its integers. They would die at the end of the full-expression. The range overload returns a marker type instead of an iterator.
+`decltype` | Only the type of the expression is inspected. There is no second search at runtime. The assertion verifies the marker is `dangling`.
+`borrowed_range` covers one lifetime boundary: destroying the range object needn’t invalidate its iterators. A span can still borrow dead storage. A named vector can invalidate an iterator on its next mutation.
+std::vector{4, 7} -> std::span{a} -> !static assertion failed
+The type query now repeats the safe span case. The result is an iterator rather than the marker, so the assertion rejects the change.
+
+@78 One cursor, one pass
+An input range promises that you can consume a sequence. A forward range adds the ability to repeat traversal from saved positions. Formatted stream extraction is a useful counterexample to assuming every iterator acts like a vector iterator.
+View | Construct a view referring to `in`. This doesn’t read three integers into the view. Obtaining the first position begins extraction.
+Advance | Each successful extraction makes the latest integer available. Advancing uses the same stream and replaces the current value.
+Materialize | `to` collects independent integers until extraction fails. The stream has encountered end-of-file. The vector can now be traversed repeatedly.
+An input stream can stop for a reason other than reaching its end. If the next token cannot be parsed as an integer, the view ends there as well. Collecting a vector alone is therefore insufficient evidence that the entire input was valid.
+"3 5 7" -> "3 5 7 bad" -> 7 false
+All three integers are still read. The next attempt fails on `bad` before reaching end-of-file, so `in.eof()` is false. The stream’s failure flag is set.
+
+@79 Why a transform may run twice
+Follow the first two inputs through the loop. Compare the cost of this order with transforming views to strings first, then filtering the transformed values.
+Search | Copy the view of `lib` into `s`. No characters have been copied yet. The next iteration obtains a view of the empty literal in exactly the same way.
+Read | Inspect the view’s stored length. `lib` passes. The empty view skips the rest of the body, so there is no string construction for it.
+Reject | Construct a string directly inside the vector from the accepted view. The second accepted value is `app`. The vector now owns both strings.
+With a transform before the filter, testing `lib` dereferences a transform iterator. That can build a string just for the test. The filter remembers a position, so reading it to save the value may construct the string a second time.
+labels.emplace_back(s); -> labels.push_back(s); -> !no matching
+The string constructor from a view is explicit. `push_back` needs an existing string or an implicit conversion. Direct construction by `emplace_back` can use the explicit constructor.

@@ -1,0 +1,98 @@
+@58 The hidden class in a lambda
+Imagine each lambda producing an instance of a different unnamed class. Its capture list explains how to initialize its state. Its parameter list and body describe a member function named `operator()`.
+`frozen` | Copy the current 5 into the closure. Calling it later compares 7 with that saved 5. The result is true.
+`live` | Borrow the outer variable. The assignment in `main` happens before the call, so this comparison is 7 against 9, giving false.
+`next` | Create a member named `n` initialized to 5. The first call increments that member to 6. The outer variable remains 9.
+The usual call operator is const. `mutable` here removes that restriction on the closure’s own state. A reference capture can already modify a mutable outside object: constness of the closure doesn’t make the borrowed object const.
+[n = limit] -> [&n = limit] -> true false\n10 10
+`n` is now an alias for `limit`. The call increments 9 to 10. The other argument is a reference to the same variable, so formatting observes the updated value too.
+
+@59 Capture before returning
+Separate the moment the closure is made from the moment it runs. `later()` is called on a temporary `Notice`. The temporary survives the call and the initialization of `f`, but is destroyed before the next statement.
+Construction | The `text` member contains `saved`. Inside `later`, unqualified `text` means `this->text` on this particular notice.
+Capture | `message = text` initializes a new string in the closure now. It doesn’t store an instruction to fetch `text` later.
+Invocation | `f()` reads the closure’s own `message`. The original notice and its priority field no longer need to exist.
+`[this]` would retain a pointer, so using the original members later would require the original object to remain alive. `[*this]` instead copies the enclosing object. Capturing just the needed string avoids tying the callback to the rest of its state.
+message = text -> message = priority -> 3
+The initializer now deduces an integer member. The body still formats its stored `message`, which prints 3. The capture name and the member being copied need not match.
+
+@60 What self is bound to
+The `this` inside the parameter list introduces a C++23 *explicit object parameter*. Here it names the closure on which the call is made. In `trim("///logs")` the object `trim` itself supplies that first parameter.
+`self` | `auto const&` deduces a reference to the closure without spelling its unnamed type. The caller writes only the text argument.
+Recursive call | `self(...)` calls that same closure with a shorter view. The successive inputs are `//logs`, `/logs` and `logs`.
+Base case | The last view doesn’t start with a slash. Return it unchanged through all waiting calls. Its characters still belong to the literal.
+Why not use `trim` inside its own initializer? Its placeholder type hasn’t been deduced yet. `self` supplies a name that is already usable. The trailing return type also makes the result of a recursive call known while checking the body.
+s.starts_with('/') -> s.starts_with("//") -> /logs
+Each recursive step still removes one slash. This time the base case is reached as soon as fewer than two leading slashes remain. The result is `/logs`.
+
+@61 Give the overload a target
+Read `int (*)(int)` from the parentheses outward: pointer to a function taking one integer and returning an integer. The alias `Op` lets you declare an array of these without nesting the array syntax inside that declarator.
+`scale` | The first array initializer, `scale`, needs to match `Op`. That target type selects the integer overload without a call. Its address becomes the first entry.
+Lambda | A captureless lambda here can convert to a matching function pointer. The second entry records how to add one.
+`f(value)` | Copy one pointer at a time into `f` and call through it. Doubling 4 gives 8. The next call turns 8 into 9.
+An ordinary function pointer has no place for per-instance state. Calling the same piece of code with different captured limits requires passing that state separately or using a callable object that carries it. See @64.
+[](int n) { return n + 1; } -> [k = 1](int n) { return n + k; } -> !cannot convert
+The arithmetic is identical, but the closure now needs its captured `k`. It lacks the conversion to the table’s ordinary function-pointer type.
+
+@62 Apply a member selector
+`int Row::*` means pointer to an integer member of `Row`. It identifies which member to use, not a particular integer at a fixed address. You still need an object to finish the selection.
+`r.*key` | Apply the selector to the object `r`. The result designates `r.rank`. Assignment changes that field from 4 to 7.
+`p->*key` | Apply the selector through a pointer. This is `(*p).*key`. Since `p` points to `r`, the read produces 7.
+`(r.*fn)(2)` | Select a member function on `r`, then call it. The parentheses group the selection before the call. It adds 2 to the current rank.
+`std::invoke` provides one calling convention for generic code. With a member pointer its first argument after the selector supplies the object. With an ordinary callable the remaining arguments go straight to the call.
+std::invoke(fn, r, 2) -> std::invoke(key, r) -> 7 9\n7
+The data-member selector needs no additional number. `invoke` now yields access to `r.rank` itself, so the last line is 7.
+
+@63 Who owns the counter?
+The closure is a stateful object. Its captured `n` starts at zero. The parameter of `once` is written `auto f`, which abbreviates a function template with a by-value parameter. Trace what that value contains in each call.
+`a` | Copy the original closure. The copy increments its own counter to 1 and dies. The original still holds zero.
+`b` | Make another copy from the original, not from the first copy. Its starting point is again zero. It returns 1.
+`c` and `d` | `std::ref` creates a copyable reference wrapper. Calling the copied wrapper invokes the original closure, advancing it to 1. The direct call advances it to 2.
+Taking a callable by value doesn’t guarantee that its state is independent. Here the wrapper aliases an existing object. A copied closure with reference captures would also keep using the same outside variables. Neither arrangement extends their lifetimes.
+int once(auto f) -> int once(auto&& f) -> 1 2 3 4
+The first two calls now bind directly to `next`. The wrapper call and final direct call continue that same sequence, producing `1 2 3 4`.
+
+@64 Erase the concrete type
+Every lambda expression has its own closure type. `Task` hides that type behind a fixed call signature, `int()`: no arguments, integer result. Different closure types can share this interface without inheriting from a common base.
+Capture | Construct a unique owner of the integer inside the closure. The closure cannot be copied because its pointer member cannot be copied.
+Wrap | The wrapper stores the callable and knows how to invoke and destroy that specific type. It can take a movable closure without requiring a copy.
+Call | `if (task)` checks for a stored target. The target reads the owned integer. Calling doesn’t itself move the pointer out.
+Type erasure trades knowledge of the exact target at the call site for a stable wrapper type. It can involve an indirect call and, depending on the target and implementation, a separate allocation. The integer allocation here is independent of that choice.
+std::move_only_function -> std::function -> !copy-constructible
+The copyable wrapper requires a copyable target, even if this particular caller never copies the wrapper. The unique owner prevents that.
+
+@65 Follow the active alternative
+Think of a `variant` as storage for one alternative plus a tag identifying which type is alive. Unlike a tuple, it doesn’t contain a live instance of every listed type at once.
+Index 0 | The integer initializer selects `int`. `get_if<int>` checks the tag and returns a pointer into the variant. Incrementing through it changes 7 to 8.
+Replace | `emplace<std::string>` ends the integer’s lifetime and constructs a string with count 3 and character `x` in the variant.
+Index 1 | The integer pointer query now returns null. `get<1>` names the second alternative by position, so the read yields `xxx`.
+Any pointer obtained to the previous alternative is unusable after replacement. A throwing type change can also leave a variant with no active value. `valueless_by_exception()` distinguishes that exceptional state from an explicitly modeled empty alternative.
+std::get<1>(v) -> std::get<std::string>(v) -> .
+The same string is selected. Type-based access requires exactly one occurrence of that type in the alternative list. Index-based access can distinguish repeated types.
+
+@66 Expand both ellipses
+Give the two closure types temporary names `A` and `B`. Class template argument deduction turns the braced list of lambdas into a `Cases<A, B>` object. The parameter pack `F` is now the sequence of those two types.
+`F...` | In the base list this expands to `A, B`. The object contains a base subobject for each callable, initialized by the corresponding lambda.
+`using` | Expand into `using A::operator();` and the same for `B`. Both call operators now form one overload set.
+`visit` | Inspect the active alternative, then call the visitor with that value. The integer chooses the first overload. The text view chooses the second.
+The tag is a runtime choice, but the compiler checks calls for every possible alternative. For this overload of `visit`, the results must also agree in type and value category. Both handlers here return `void`.
+std::variant<int, S> -> std::variant<int, S, void*> -> !no matching
+No handler accepts a `void*`. The new variant doesn’t need to hold a pointer at runtime for compilation to fail. The visitor must already cover that possibility.
+
+@67 Two ways to store a pair
+`std::tuple{x, y}` deduces two integer elements. `std::tie(x, y)` produces a tuple of two integer references. Both tuple objects are stored by value. Their element types explain why only one observes a later assignment.
+`x = 3` | The copied tuple still holds `(2, 7)`. Reading the two references now yields `(3, 7)`.
+`apply` | For a tuple `t` with two elements, think `pack(get<0>(t), get<1>(t))`. The calls compute 207 and 307 respectively.
+`tie` on left | Tuple assignment works element by element. Assign 2 through the first reference into `x`. The second destination, `ignore`, discards the 7.
+The temporary tuple on the left doesn’t need to survive. Its job is to direct assignments into variables that already exist. A structured binding declaration would introduce names instead of assigning to these two existing variables.
+std::tie(x, std::ignore) -> std::tie(std::ignore, x) -> 207\n307\n7
+The assignment now discards the first element and puts the second into `x`. The earlier computations are unchanged. The final line becomes 7.
+
+@68 Reconstruct the argument list
+Both binding functions create new callable objects. They save a callable and some arguments now. The remaining arguments arrive when you invoke the result. To read a call, expand it back to the original parameter order.
+`bind_back` | Save 0 and 100 at the end. `percent(120)` becomes `clamp(120, 0, 100)`. The upper limit wins.
+`bind_front` | Save 42 and 0 at the beginning. `upper(30)` becomes `clamp(42, 0, 30)`. The changing input is the upper bound.
+Result | The library `std::clamp` returns a reference to a selected argument. This wrapper returns an `int`, copying the selected value while its parameters live.
+The stored arguments normally have decayed value types. Binding a variable saves its value for later. To make subsequent changes visible you can bind `std::ref(variable)` when the called function accepts that argument and the lifetime is sufficient.
+upper(30) -> upper(80) -> 100 42
+The stored 42 now lies between 0 and 80. It passes through, giving `100 42`. An upper bound below zero would violate the ordering requirement on the bounds.

@@ -1,0 +1,98 @@
+@36 Unwind a partial object
+Inside the body of `Reader()` the `File` is already a fully constructed object. The enclosing `Reader` hasn’t finished construction. This difference decides which destructors the exception machinery must call.
+Enter | `Reader r;` starts initialization. The implicit default constructor of `File` runs before the first statement of the `Reader` constructor body.
+Throw | Create an exception object and look for a matching handler. Control cannot continue at the next statement in this constructor.
+Unwind | Clean up completed parts on the way out. `file` prints `close`. There’s no completed `Reader` to destroy. The handler prints `caught`.
+This is the reason to give an acquired resource its own fully constructed owner immediately. If `Reader` kept only a raw file descriptor and put all cleanup in `~Reader`, a throw in this body could bypass that cleanup entirely.
+throw std::runtime_error("bad"); -> ~ -> reader\nclose
+Construction now finishes. At the end of the `try` block the enclosing destructor body prints `reader`, then member destruction prints `close`. The handler is skipped.
+
+@37 Which address did you save?
+Sketch two storage regions. The vector’s buffer contains a `unique_ptr<Job>`. Somewhere else there is a `Job` containing 42. The pointer value stored inside the vector element leads to that separate object.
+`front()` | Gives a reference to the first handle in the buffer. Saving its address would tie the observer to that buffer.
+`get()` | Extracts a copy of the stored `Job*`. This is what `watch` keeps. Copying a raw pointer doesn’t add an owner.
+`reserve` | The request exceeds capacity. The vector allocates space, moves the handle there and destroys the emptied old handle. No `Job` has to move.
+The final dereference is legal because the relocated handle still owns the job. Stability across vector growth isn’t stability across deletion: erasing the owning element would destroy this job even if the vector kept exactly the same capacity.
+watch->id -> (*jobs.front()).id -> .
+Dereference the current owner instead of the observer. Both paths reach the very same job, so the second answer is still 42.
+
+@38 Ownership of a responsibility
+`Slot` is a local variable. Nobody should call `delete` on its address. The operation paired with acquiring this resource is returning it to the available state. The second template argument tells `unique_ptr` how to do that.
+`Return` | This class defines `operator()`. An expression such as `Return{}(&slot)` constructs a function object and immediately calls it.
+`hold` | Store the address along with a default-constructed deleter. The arrow operator exposes the slot, whose flag starts true.
+Inner `}` | The nonempty handle calls its deleter with the stored address. The deleter writes false. The slot itself is still alive in the outer scope.
+The order of the declarations is part of the safety argument. If a lease escaped this scope, sharing the address would not extend the slot’s lifetime. Its eventual cleanup could attempt to write into an object that no longer exists.
+hold->busy -> hold.release()->busy -> true\ntrue
+`release()` hands back the pointer and empties the handle without calling the deleter. Both lines now print `true`. The caller has taken responsibility for returning the slot.
+
+@39 The callback’s two outcomes
+`make_shared` establishes shared ownership. Imagine a control block recording whether any strong owners remain. The closure holds a weak observer of that group. It can outlive the `Panel` without keeping the panel itself alive.
+First call | `lock()` obtains a strong owner while `p` still exists. `live` keeps the panel alive through the increment and print.
+After return | The local `live` is gone. Resetting `p` now releases the last strong owner and destroys the panel. The weak observer remains usable.
+Second call | The expired group cannot supply another owner. `lock()` returns an empty handle. The condition fails and prints `closed`.
+Checking `expired()` first wouldn’t reserve a lifetime for the next operation. The attempt to acquire ownership is a single atomic decision in `lock()`. That protects the object’s lifetime; two simultaneous increments of `hits` would still need synchronization.
+p.reset(); -> ~ -> hit 1\nhit 2
+`p` now survives both calls. Both attempts acquire the same panel, and the second increment changes its stored count from 1 to 2.
+
+@40 A handle answers two questions
+A useful model of `shared_ptr` has two entries: which ownership group do I belong to, and which address should `get()` return? The aliasing constructor lets you specify these separately.
+`id{d, …}` | Copy the ownership group from `d`, but store the address of the integer `id`. Dereferencing the new handle reads 7.
+`n{d, …}` | Join the same group with the address of `count`. There are now three owners, two of which expose integers.
+`d.reset()` | Drop one owner. Two still keep the entire `Data` alive. Equality compares their stored pointers, so the result is false.
+When the last owner goes away, cleanup destroys the complete `Data`, not one of its fields. This works because the fields live as long as the object. Aliasing a vector element would require an extra guarantee that the element stays at its address.
+&d->count -> &d->id -> 7 7\ntrue\n2
+Now both handles expose the first field, so equality becomes true. The owner count stays at two because no handle was added or removed.
+
+@41 Which destructor is selected?
+`make_unique<Log>()` makes a concrete `Log`. Converting its owner to `unique_ptr<Sink>` transfers the pointer. The object itself is still a `Log`. Its base interface and its runtime behavior come from different declarations.
+`= 0` | The pure virtual declaration makes `Sink` abstract. You can use a pointer to it but cannot instantiate a bare `Sink`.
+`write` | The static type makes `write(int)` available. Virtual dispatch selects the final overrider for this object: `Log::write`.
+Cleanup | The default deleter uses a `Sink*`. Virtual destruction enters `~Log()` first, printing `closed`, then completes the base cleanup.
+`override` asks the compiler to check a relationship, not merely a spelling. A difference in the parameter types or the method’s const qualification can introduce another function instead of supplying the required implementation.
+void write(int n) override -> void write(long n) override -> !does not override
+The signature no longer matches. `override` diagnoses the mistake at the declaration. `Log` also lacks the required implementation and remains abstract.
+
+@42 Locate the base subobject
+The `Click` object includes an `Event` base. A conversion to a base reference finds that subobject inside the existing `Click`. Initializing a base object by value does something extra: it constructs a separate, complete `Event`.
+`copy = c` | The `Event` copy constructor uses the base part of `c`. There’s no destination for any derived part, even if the derived class had data.
+`ref = c` | Bind directly to the base subobject. The enclosing object is still the original `Click`.
+Two calls | Both calls use a virtual function. The complete object reached through `copy` is an `Event`; the one reached through `ref` is a `Click`.
+Slicing can change behavior even when the derived class adds no fields. A common hidden site is a function declared `void log(Event e)`: the slice happens when the parameter is initialized, before the first line of logging code.
+Event copy = c; -> auto copy = c; -> 2 2
+Deduction gives the copy type `Click`. There are still two separate objects, but both now dispatch to `Click::code` and report 2.
+
+@43 Lookup happens before ranking
+For `obj.put(1)` the compiler must first decide which declarations named `put` are visible through the object’s type. Only then can it compare the conversion costs for the integer argument.
+Through `A` | Lookup finds a declaration in `A` and stops. The only candidate takes `double`. Converting the integer to double is legal.
+Through `B` | `using Base::put;` makes the inherited overload participate alongside the newly declared one. Both are viable.
+Rank | Passing 1 to an `int` parameter is an exact match. Passing it to `double` needs a conversion. `Base::put` wins here.
+No virtual dispatch is involved. Hiding is about finding a name, while overriding is about implementing a virtual function. A derived overload can accidentally hide a useful base overload even when their parameter lists look completely unrelated.
+B{}.put(1) -> B{}.put(1.0) -> real real
+The two candidates in `B` are unchanged. The new argument has type `double`, making the derived function the exact match. Both calls now return `real`.
+
+@44 Expand the missing arguments
+Virtual dispatch selects an implementation at runtime. Default arguments are supplied according to the declaration visible at the call site. Write out the missing arguments before following any virtual calls.
+`t.run()` | This inherited function runs the body of `Base::run`. Inside it, `this` has type `const Base*`. The visible default makes the call `step(2)`.
+Dispatch | The object is a `Task`. Its override receives the already supplied 2 and multiplies it by 3. The result is 6.
+`t.step()` | Here the call is written through a `Task`. Its declaration supplies 4. The very same override computes 12.
+`protected` lets code in the base call its own hook. The override happens to be public, so `main` can call it directly through `t`. Access is checked using the declaration at the call site, too.
+return step(); -> return step(4); -> 12 12
+Both routes now pass 4. A common interface puts the default in one public wrapper and requires an explicit argument on the virtual hook.
+
+@45 Ask about the complete object
+`position` has permission to read a `Source`. It needs stronger evidence before it can read a `Seekable` member. The virtual destructor makes the base polymorphic, enabling the runtime check used by this downcast.
+`S*` | Expand the alias: this is `const Seekable*`. The cast must keep the read-only qualification of the input path.
+`Source{}` | The argument is a complete base object. No enclosing `Seekable` exists. The cast returns null and execution reaches `return -1`.
+`Seekable{}` | The reference denotes a base within a `Seekable`. The cast finds the derived object and supplies the correct pointer. Its offset is 42.
+The two temporaries survive their calls, and `position` returns an integer rather than keeping a pointer. Using a reference as the cast target instead would change the failure channel: `dynamic_cast<const Seekable&>(src)` throws `std::bad_cast` on failure.
+position(Source{}) -> position(Seekable{}) -> 42 42
+Both arguments now contain the required derived object. The static parameter type of `position` is identical in both calls, yet the first result changes.
+
+@46 A name before a definition
+At `struct Impl;` the compiler learns that `Meter::Impl` names a class, but not its members or size. This is an *incomplete type*. You can declare pointers to one before you could put one directly inside `Meter`.
+In a header | The handle member has a known layout. Clients can reserve space for `Meter` and generate calls to its declared functions.
+In a source file | Define `Meter::Impl`. Now `make_unique` knows how much space is needed and `read` knows where to find `n`.
+Destructor | Default it here, where the implementation is complete. Generating member cleanup can now instantiate the default deleter correctly.
+This boundary can reduce recompilation: a change to private fields in the source file needn’t change the header. The example pays for an allocation and a pointer traversal. A user-declared destructor also affects move generation; revisit @29.
+std::unique_ptr<Impl> p_; -> Impl p_; -> !incomplete type
+The compiler must lay out an embedded object immediately. The forward declaration doesn’t supply enough information, so the member declaration fails.
