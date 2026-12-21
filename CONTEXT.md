@@ -1,11 +1,22 @@
 # C++23 guide — continuation checkpoint
 
-**V16 is the latest edition.** The reader wants the everyday language and standard library taught together. Lead with concrete idiomatic code, then explain why it works and when to choose it. Give major topics room to develop. Avoid setup tutorials, repeated comparisons with C and an emphasis on specialist tricks. Keep prior editions intact.
+**V17 is the latest edition.** The reader wants the everyday language and standard library taught together. Lead with concrete idiomatic code, then explain why it works and when to choose it. Give major topics room to develop. Avoid setup tutorials, repeated comparisons with C and an emphasis on specialist tricks. Keep prior editions intact.
 
 ```sh
 git clone https://github.com/a100t/cpp23-guide.git
 cd cpp23-guide
 ```
+
+### V17 authoring · two more chapters
+
+`authoring/cpp-v17/extra.txt` adds twelve complete examples, including two-variant visitation, type-erased values, hashing, queues and error recovery. The catalogue supplies the previous 72 topics and their stable page numbers, plus revised related-topic and decision links. Page 85 demonstrates `std::visit<double>` with two variants. The decision tables are pp. 88–96.
+
+```sh
+python authoring/cpp-v17/render.py
+python authoring/cpp-v17/check17.py
+```
+
+GCC 14.2 checked 84 examples. The audit covers 96 pages, 1,712 link regions, 168 exact excerpts, all archive sources, offline downloads and syntax checks.
 
 ### V16 authoring · core field guide
 

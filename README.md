@@ -1,8 +1,8 @@
 # C++23 · Modern idioms
 
-**[Read v16](cpp23-v16.pdf)** · [Download the offline guide](https://github.com/a100t/cpp23-guide/raw/refs/heads/main/cpp23-v16.html) · [C++ programs](cpp23-v16-examples.zip) · [Typst](cpp23-v16.typ)
+**[Read v17](cpp23-v17.pdf)** · [Download the offline guide](https://github.com/a100t/cpp23-guide/raw/refs/heads/main/cpp23-v17.html) · [C++ programs](cpp23-v17-examples.zip) · [Typst](cpp23-v17.typ)
 
-72 working examples, organized by what you need to write. Start with the map on p. 1, the full topic index on pp. 2–3 or the decision tables on pp. 76–84. Each example shows the code, the result, two annotated lines and the rule that determines when to use it.
+84 working examples, organized by what you need to write. Start with the map on p. 1, the full topic index on pp. 2–3 or the decision tables on pp. 88–96. Each example shows the code, the result, two annotated lines and the rule that determines when to use it.
 
 Open the downloaded HTML in a browser. **All code** puts all examples on one page for browser search. **Choose** compares alternatives. Each topic includes a complete source download and a short **Write the expression** exercise.
 
@@ -14,12 +14,15 @@ Open the downloaded HTML in a browser. **All code** puts all examples on one pag
 | 46–51 | `std::expected`, parsing, error chains, exceptions and invariants |
 | 52–63 | Callables, virtual dispatch, templates, concepts and compile-time evaluation |
 | 64–75 | File and stream I/O, formatting, time, conversions, threads, synchronization and cancellation |
-| 76–84 | 90 decisions: signatures, lifetimes, storage, ranges, declarations, callables, output and headers |
+| 76–81 | Tuples, fixed tables, runtime types, FIFO and priority queues, compound hash keys |
+| 82–87 | Deduplication, batching, member invocation, multi-variant dispatch, error recovery, paths |
+| 88–96 | 90 decisions: signatures, lifetimes, storage, ranges, declarations, callables, output and headers |
 
 ## Editions
 
 | Edition | PDF | Standalone source | Status |
 | --- | --- | --- | --- |
+| 17 | [PDF](cpp23-v17.pdf) | [Typst](cpp23-v17.typ) | 84 idioms, 90 decisions · [Offline](cpp23-v17.html) · [ZIP](cpp23-v17-examples.zip) |
 | 16 | [PDF](cpp23-v16.pdf) | [Typst](cpp23-v16.typ) | 72 idioms, 90 decisions · [Offline](cpp23-v16.html) · [ZIP](cpp23-v16-examples.zip) |
 | 15 | [PDF](cpp23-v15.pdf) | [Typst](cpp23-v15.typ) | Six writing paths · [Offline](cpp23-v15.html) · [ZIP](cpp23-v15-examples.zip) |
 | 14 | [PDF](cpp23-v14.pdf) | [Typst](cpp23-v14.typ) | 12 writing exercises, 48 checks · [Offline](cpp23-v14.html) · [ZIP](cpp23-v14-examples.zip) |
@@ -40,7 +43,7 @@ Open the downloaded HTML in a browser. **All code** puts all examples on one pag
 To render a snapshot with Typst 0.15.1, Ubuntu Sans and Ubuntu Mono:
 
 ```sh
-typst compile cpp23-v16.typ preview.pdf
+typst compile cpp23-v17.typ preview.pdf
 ```
 
 The [authoring notes](CONTEXT.md) describe the editorial brief, source inputs, compiler checks and PDF audit.

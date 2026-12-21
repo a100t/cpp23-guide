@@ -1,0 +1,248 @@
+@@ 73 │ Pack or borrow fields │ tuple · tie · apply │ 3 │ tuple
+int encode(int major, int minor) {
+    return 100 * major + minor;
+}
+---
+int major{2}, minor{7};
+auto saved = std::tuple{major, minor};
+auto fields = std::tie(major, minor);
+++major;
+
+std::println("{} {}",
+    std::apply(encode, saved),
+    std::apply(encode, fields));
+std::tie(major, std::ignore) = saved;
+std::println("{}", major);
+==
+207 307\n2
+auto fields = std::tie(major, minor); │ Deduction with `std::tuple{...}` stores values here. `tie` builds a tuple of references. Copying that tuple still gives references to the same integers.
+std::apply(encode, fields) │ Expand the two elements into two function arguments. The current major is 3, so the call computes 307. The independent snapshot still encodes 207.
+Tuple assignment updates corresponding elements. Assigning into `tie` therefore writes through the references. `std::ignore` discards its position. For unrelated fields used throughout a program, a struct gives the positions stable names.
+std::«apply»(encode, fields) │ Pass the tuple elements as separate arguments.
+@@ 74 │ Keep a fixed lookup table │ array · at │ 56 │ array,string_view,optional,cstddef
+using Text = std::string_view;
+constexpr std::array<Text, 3> names{
+    "idle", "busy", "done"};
+
+std::optional<Text> name(std::size_t id) {
+    if (id >= names.size())
+        return std::nullopt;
+    return names[id];
+}
+---
+std::println("{} {}",
+    name(1).value_or("?"),
+    name(3).value_or("?"));
+==
+busy ?
+constexpr std::array<Text, 3> names{ │ An array owns its three elements. Those elements are views of literals with static storage duration. Spelling the element type prevents deduction of an array of character pointers.
+if (id >= names.size()) │ Check the index once. Position three is one past the final slot, so the function returns absence before subscripting.
+Use `at` when an out-of-range index is an exception, or `[]` after establishing the bound. This lookup returns a view by value; it does not expose a reference to an array slot. For a span over this table, the elements would be const views.
+return «std::nullopt»; │ Select the empty optional when the id lies outside the table.
+@@ 75 │ Retrieve a type at runtime │ any · any_cast │ 39 │ any,string
+std::any field = 7;
+if (auto count =
+        std::any_cast<int>(&field))
+    ++*count;
+std::println("{}",
+    std::any_cast<int>(field));
+field = std::string{"seven"};
+auto p = std::any_cast<int>(&field);
+std::println("{}", p == nullptr);
+==
+8\ntrue
+std::any field = 7; │ The object owns an int. A pointer cast asks for that exact stored type, not a conversion. Incrementing through a successful probe updates the stored integer.
+field = std::string{"seven"}; │ The old integer is gone. A fresh pointer probe for int now yields null. A value cast to a mismatched type would throw `std::bad_any_cast`.
+Use `std::any` for an open-ended set of copyable types when the consumer knows what to request. Prefer a variant when the alternatives are known: it lets the compiler check every visitor call. An empty any is distinct from any holding an empty string.
+std::«any_cast<int>»(field) │ Retrieve the contained integer by value.
+@@ 76 │ Take the next job safely │ queue · deque │ 16 │ queue,string,utility
+std::queue<std::string> pending;
+pending.push("compile");
+pending.emplace("test");
+
+while (!pending.empty()) {
+    auto job = std::move(pending.front());
+    pending.pop();
+    std::println("{} {}", job,
+                 pending.size());
+}
+==
+compile 1\ntest 0
+pending.emplace("test"); │ Construct a string at the back. The queue presents a first-in, first-out interface. Its default storage is `std::deque`, with efficient operations at both ends.
+auto job = std::move(pending.front()); │ Take the value while the element is alive. Plain auto creates a separate string. Then pop destroys the stored element. A reference to front could not be used after pop.
+`front` and `pop` both require a nonempty queue. Pop returns void. If you also need iteration or random access, use the deque itself. Its storage is not contiguous, so it cannot back a span over the whole sequence.
+pending.«pop»(); │ Remove the front element after taking its value.
+@@ 77 │ Break a priority tie │ priority_queue │ 27 │ queue,tuple,vector
+struct Job { int due, id; };
+struct Later {
+    bool operator()(Job a, Job b) const {
+        return std::tie(a.due, a.id)
+             > std::tie(b.due, b.id);
+    }
+};
+---
+std::priority_queue<Job,
+    std::vector<Job>, Later> jobs;
+jobs.push({8, 2});
+jobs.push({4, 9});
+jobs.push({4, 3});
+while (!jobs.empty()) {
+    auto job = jobs.top();
+    jobs.pop();
+    std::print("{}:{} ", job.due, job.id);
+}
+==
+4:3 4:9 8:2
+> std::tie(b.due, b.id); │ The tuple compares due time first and id second. Here true means the left job has lower priority. The earliest time and then the smallest id reach the top.
+auto job = jobs.top(); │ The queue exposes the winner by const reference. Copy the small record before pop rearranges the heap. The next call to top sees a different winner.
+Choose a heap for a changing set when you repeatedly need only the best element. Access to top is constant time. Restoring the heap on insertion or removal takes logarithmically many comparisons. The backing vector can also grow.
+std::«priority_queue»<Job, │ Use the adaptor that keeps one highest-priority element at the top.
+@@ 78 │ Hash a compound key │ unordered_map │ 21 │ cstddef,functional,unordered_map
+struct Cell {
+    int x, y;
+    bool operator==(const Cell&) const
+        = default;
+};
+struct Hash {
+    std::size_t operator()(Cell c) const {
+        auto hash = std::hash<int>{};
+        return hash(c.x)
+             ^ (hash(c.y) << 1);
+    }
+};
+---
+std::unordered_map<Cell, int, Hash> heat;
+++heat[{1, 2}];
+++heat[{2, 1}];
+++heat[{1, 2}];
+std::println("{} {}", heat.size(),
+             heat.at({1, 2}));
+==
+2 2
+bool operator==(const Cell&) const │ The default equality compares both coordinates. The two visits to (1, 2) identify the same key. Swapping the coordinates produces a different key.
+std::unordered_map<Cell, int, Hash> heat; │ Supply a callable type in the third template slot. The hash narrows the search to a bucket. Equality distinguishes colliding keys. Equal keys must produce the same hash.
+The simple combiner illustrates the required interface; it can cluster badly on grids. Select a well-distributed combiner for real data. When equality ignores a field, hashing must ignore it too. Keep the hash and equality stable while the key is stored.
+std::unordered_map<Cell, int, «Hash»> heat; │ Supply the type of the custom hash function object.
+@@ 79 │ Sort, compact, then erase │ ranges::unique │ 25 │ algorithm,vector
+std::vector ids{7, 2, 7, 2, 9};
+std::ranges::sort(ids);
+auto tail = std::ranges::unique(ids);
+std::println("{} {}", ids.size(),
+             tail.size());
+ids.erase(tail.begin(), tail.end());
+for (int id : ids)
+    std::print("{} ", id);
+==
+5 2\n2 7 9
+auto tail = std::ranges::unique(ids); │ The algorithm collapses adjacent equal elements. Sorting first makes all copies of a key adjacent. The returned subrange starts just after the logical result.
+ids.erase(tail.begin(), tail.end()); │ Unique has not changed the size. The vector still has five objects; the last two are not meaningful result values. Erase the tail to leave three.
+This approach returns sorted values. To preserve first occurrence order, use a separate set of seen keys and append to a vector only when insertion succeeds. For already grouped input, a separate sort may be unnecessary.
+auto tail = std::ranges::«unique»(ids); │ Compact adjacent duplicates and obtain the unused tail.
+@@ 80 │ Batch without copying │ iota · chunk │ 36 │ ranges
+namespace v = std::views;
+---
+auto ids = v::iota(1, 8);
+for (auto batch : ids | v::chunk(3)) {
+    int sum{};
+    for (int id : batch) sum += id;
+    std::print("[{}]", sum);
+}
+==
+[6][15][7]
+auto ids = v::iota(1, 8); │ The upper endpoint is excluded. The view generates seven integers starting at 1. There is no vector of seven elements to allocate or populate.
+ids | v::chunk(3) │ Each outer element is itself a range. The groups are 1–3, 4–6 and 7. The last one is not padded. The requested chunk size must be positive.
+Use C++23 `slide(3)` instead for overlapping, complete windows. With an input-only range, consume a chunk before advancing the outer traversal. Saving an inner range is not a guarantee that its elements remain available.
+ids | v::«chunk»(3) │ Group consecutive values without overlap and keep the short final group.
+@@ 81 │ Invoke a member uniformly │ std::invoke │ 50 │ functional
+struct Row {
+    int price;
+    int cost(int units) const {
+        return units * price;
+    }
+};
+---
+Row pen{3};
+auto field = &Row::price;
+auto method = &Row::cost;
+std::invoke(field, pen) = 4;
+std::println("{} {}", pen.*field,
+    std::invoke(method, &pen, 5));
+==
+4 20
+std::invoke(field, pen) = 4; │ The selector identifies a member, not an address inside a particular row. Supplying pen completes the selection. For this mutable object the expression returns an int reference.
+std::invoke(method, &pen, 5) │ Supply the object or its pointer first, followed by the ordinary arguments. This behaves like calling cost with 5 on the updated pen.
+Generic algorithms use these invocation rules for projections. That is why `&Row::price` and a lambda extracting price can play the same role. `std::invoke_r<R>` in C++23 also requests a particular return type, including void to discard a result.
+std::«invoke»(field, pen) = 4; │ Apply a field selector and keep the writable reference.
+@@ 82 │ Visit two variants │ std::visit<R> │ 42 │ variant
+struct Flat { int fee; };
+struct Metered { int rate; };
+using Plan = std::variant<Flat, Metered>;
+using Usage = std::variant<int, double>;
+
+struct Price {
+    int operator()(Flat p, double) const {
+        return p.fee;
+    }
+    double operator()(Metered p,
+                      double n) const {
+        return p.rate * n;
+    }
+};
+---
+Plan plan = Flat{9};
+Usage units = 2.5;
+auto cost = [&] {
+    return std::visit<double>(
+        Price{}, plan, units);
+};
+std::println("{:.1f}", cost());
+plan = Metered{3};
+std::println("{:.1f}", cost());
+==
+9.0\n7.5
+Price{}, plan, units │ Visit supplies one active value from each variant, in argument order. Two plans and two usage types give four possible calls. The integer usage converts to double for either plan.
+return std::visit<double>( │ The flat overload returns int and the metered overload returns double. The explicit result type converts both to double. Ordinary visit would reject the different result types.
+All four combinations must be valid even though this run uses only the two with fractional usage. If a new alternative makes one pairing nonsensical, represent that outcome in a handler or remove the impossible combination from the model.
+std::visit«<double>»( │ Require a single double result from handlers returning different numeric types.
+@@ 83 │ Translate and recover errors │ transform_error │ 45 │ expected,string_view
+using Text = std::string_view;
+using Port = std::expected<int, Text>;
+
+Port choose(std::expected<int, int> src) {
+    return src.transform_error([](int e) {
+        return e == 2 ? Text{"absent"}
+                      : Text{"invalid"};
+    }).or_else([](Text e) -> Port {
+        if (e == "absent") return 443;
+        return std::unexpected(e);
+    });
+}
+---
+auto a = choose(80);
+auto b = choose(std::unexpected(2));
+auto c = choose(std::unexpected(7));
+std::println("{} {} {}", a.value(),
+             b.value(), c.error());
+==
+80 443 invalid
+return src.transform_error([](int e) { │ Replace an integer error with a text view. The success type stays int. A successful input bypasses the translation entirely.
+}).or_else([](Text e) -> Port { │ This callback can change failure into success. It supplies 443 only for absence. For other errors it returns a new failure with the original diagnostic.
+Use `value_or` when all errors have the same cheap fallback. Use `or_else` to discriminate between causes. The three known inputs justify the final accesses; branch on engagement for unknown results.
+}).«or_else»([](Text e) -> Port { │ Recover from just one failure category while keeping a typed result.
+@@ 84 │ Replace a path suffix │ filesystem::path │ 46 │ filesystem
+namespace fs = std::filesystem;
+---
+fs::path archive = "out";
+archive /= "logs.tar.gz";
+auto index = archive;
+index.replace_extension("idx");
+std::println("{}",
+    archive.stem().string());
+std::println("{}",
+    index.generic_string());
+==
+logs.tar\nout/logs.tar.idx
+archive /= "logs.tar.gz"; │ Append a relative path component using the platform’s path syntax. The stem of this filename excludes only its final extension. No file is opened.
+index.replace_extension("idx"); │ The operation mutates its receiver. Copy the original path first to keep both names. A leading period is supplied when the replacement needs one.
+`generic_string` uses generic slash separators. A lexical transformation does not prove that a location exists or that two paths resolve to the same file. Handle errors from the actual filesystem operation separately.
+index.«replace_extension»("idx"); │ Replace the final extension while keeping the parent directory.
