@@ -1,0 +1,48 @@
+@@ 49 │ i10 │ Capture a value or a variable │ lambdas │ 17
+[rate, &total] │ Store a copy of rate in the closure and refer to the original total. The brackets decide where state lives. The parentheses describe the arguments supplied on each later call.
+rate = 5; │ The first bill added 6. The next adds 4 because the copied rate is still 2. With `[&rate, &total]` it would instead add 10.
+For a callback that escapes, a reference capture needs a lifetime argument. Capturing `this` copies a pointer, not the object. An init-capture like `[name = std::move(name)]` can transfer an owned value into the closure.
+@@ 50 │ c23 │ Accept a callable directly │ auto parameter │ 51
+auto accept │ An abbreviated function template. The actual closure type is deduced at the call. No function-pointer conversion or type-erased wrapper is required.
+if (accept(ms)) ++matches; │ The caller supplies the rule; the function controls traversal. `slow` names the callable. `slow(80)` would supply a bool instead.
+When invoking immediately, take a template parameter or an abbreviated `auto` parameter. This spelling takes the callable by value. Use a reference to mutate the caller’s stateful object. Here the standard `ranges::count_if` already implements this loop.
+@@ 51 │ new │ Store a copyable callback │ std::function │ 52
+using Step = std::function<int(int)>; │ One fixed signature can hold objects of different callable types. This is useful for a replaceable callback or a collection of handlers. The wrapper may allocate.
+auto copy = first; │ The copy owns a copy of the lambda, including its integer state. The first call advances its counter to 13. The second advances an independent counter to 11.
+`mutable` permits changing the closure’s own captured copy. To alias an existing function object, `std::ref` stores a non-owning wrapper; the referenced object must survive. Calling an empty function wrapper throws `std::bad_function_call`.
+@@ 52 │ b77 │ Store a move-only callback │ move_only_function │ 16
+std::move_only_function<int()> │ C++23’s owning callable wrapper accepts a target that cannot be copied. This signature takes no arguments and returns an integer.
+[p = std::make_unique<int>(n)] │ The closure owns its resource. Returning the wrapper moves the target into storage without requiring a copy of the pointer. Calling it does not itself transfer that resource.
+Check a possibly empty move-only wrapper before invoking it. Unlike `std::function`, invoking it empty violates a precondition. For a noncapturing callback passed to a plain function-pointer API, use a compatible lambda without a wrapper.
+@@ 53 │ i17 │ Dispatch through a base │ virtual · override │ 42
+int price(const Base& plan) │ Reference binding preserves the derived object. Member lookup finds Base’s declaration. Virtual dispatch then calls Rush’s final overrider.
+return 4 * plan.rate(); │ The dynamic rate is 3. Passing Base by value instead would slice the argument and compute 4. Mark overrides with `override` so a signature mismatch becomes a diagnostic.
+A virtual destructor supports deletion through a base pointer. Explicit qualification such as `plan.Base::rate()` suppresses virtual dispatch for that call. Default arguments still come from the statically selected declaration.
+@@ 54 │ b81 │ Fix arguments in a callback │ bind_front · bind_back │ 49
+std::bind_back(clamp, 0, 100) │ C++23 binds the suffix. Expand `percent(120)` into `clamp(120, 0, 100)`. The upper limit clips the value to 100.
+clamp, 42, 0 │ `bind_front` fixes the prefix. The incoming argument goes last. `upper(30)` therefore calls `clamp(42, 0, 30)` and returns 30.
+Ordinary bound arguments are stored by value. Prefer a lambda when the arguments need rearranging or a lifetime choice should be visible. For a member pointer, `std::invoke(&Type::method, object, args...)` supplies the receiver explicitly.
+@@ 55 │ c22 │ Deduce one element type │ template<class T> │ 19
+void append_twice(std::vector<T>& out, │ Match the vector’s element type to T. Both pushes update the supplied vector. Putting `typename` instead of `class` in the parameter list means the same thing here.
+append_twice(ids, ids.front()); │ The second parameter takes a value before either push. A borrowed element reference could dangle after the first append reallocates. A copy here is a correctness choice.
+Two deduced occurrences of T must agree; deduction generally does not search for a common type. A string literal is not a string. Construct the desired argument explicitly or select the specialization first when an implicit conversion is appropriate.
+@@ 56 │ i19 │ Deduce the array length │ array<T, N> │ 20
+template<class T, std::size_t N> │ T is a type; N is a compile-time value. Each array length produces a different type. The reference keeps that type available for deduction.
+std::array codes{4, 7, 9}; │ Class template argument deduction selects `std::array<int, 3>`. Calling last deduces T and N from the array. `static_assert` rejects zero length at instantiation.
+Use a fixed array for an owned, fixed-size sequence. If a function only needs a contiguous read-only interval, accept `std::span<const T>` instead. It also works with vectors, and its dynamic size need not be a template argument.
+@@ 57 │ i23 │ Detect an available operation │ requires · if constexpr │ 58
+{ x.size() } -> std::integral; │ This compound requirement tests the expression on a const object and constrains its result type. No call is performed by the requirement. A bare `x.size();` would only test validity.
+if constexpr (HasSize<T>) │ The integer specialization discards the size branch. An ordinary runtime if would still require both branches to compile. Each specialization deduces the result type of its surviving return.
+Use a constraint on a signature to control whether a function participates. Use `if constexpr` inside a viable function to select its implementation. A `requires` expression checks syntax; it cannot prove a semantic property such as sortedness.
+@@ 58 │ i22 │ Select a constrained overload │ concepts │ 57
+template<std::integral T> │ A constrained type parameter. The same requirement can appear as `requires std::integral<T>` after the template parameter list or as `std::integral auto` on a function parameter.
+template<std::signed_integral T> │ This standard concept refines integral. For the signed int both constraints hold and the more constrained overload wins. Unsigned satisfies just the integral one. Double uses the fallback.
+Concept subsumption depends on shared underlying constraints, not arbitrary mathematical implication. Build a refinement from the named base concept. Remember that `bool` satisfies `std::integral` too.
+@@ 59 │ i12 │ Preserve the caller’s argument │ forward<T> │ 15
+void relay(T&& arg) │ T is deduced here. An int lvalue deduces T as `int&`, collapsing the parameter to `int&`. The literal deduces T as int, giving `int&&`.
+send(std::forward<T>(arg)); │ The expression naming arg is an lvalue in both calls. Forward casts it according to the original deduction, so the selected overload changes from L to R.
+Use this in a generic wrapper that passes an argument onward. `std::move` would offer even the caller’s named int as an rvalue. A parameter such as `const T&&` is not a forwarding reference.
+@@ 60 │ b126 │ Require constant evaluation │ constexpr · consteval │ 10
+consteval int square(int n) │ Ordinary calls to this immediate function must yield constant expressions. A constexpr function, by contrast, can run either during constant evaluation or at runtime.
+if consteval │ C++23 selects this branch during constant evaluation. Initializing a requires it. The ordinary automatic variable b takes the other branch, even if optimized into a constant.
+`constinit` requires static initialization of a variable with static or thread storage duration. It does not make the object read-only; incrementing hits is legal. Use `static_assert` to enforce a constant condition at compilation.

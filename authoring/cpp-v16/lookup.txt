@@ -1,0 +1,99 @@
+@@ Pass or return a value │ Arguments & results
+4 │ Small independent value │ int cost(int units) │ No alias to the caller’s number.
+4 │ Inspect an existing object │ bool active(const User& u) │ Bind directly. Do not retain a borrow past the object’s lifetime.
+4 │ Mutate a required object │ void edit(User& u) │ A write through u reaches the caller.
+14 │ Optional borrow │ User* find(Id id) │ Null means absent. A non-null result still needs a live owner.
+31 │ Read some text │ void scan(std::string_view text) │ No copy of the characters. The view need not end in a zero byte.
+20 │ Read contiguous values │ int sum(std::span<const int> xs) │ For writable elements use span<int>.
+4 │ Keep an owned string │ void set(std::string name) │ Move from the local parameter into storage.
+16 │ Take unique ownership │ void submit(std::unique_ptr<Job> job) │ A named owner needs an explicit move at the call.
+6 │ Return a new object │ return Widget{args...}; │ A same-type prvalue needs no copy. For a named local, write return result;.
+59 │ Forward through a wrapper │ std::forward<T>(arg) │ Requires the matching deduced T. Do not forward a consumed argument a second time.
+@@ What does the type mean? │ Values & alternatives
+3 │ Both values always exist │ std::pair<Id, Item> │ Use a struct when field names convey meaning. Unpack with auto [id, item].
+3 │ Several positional fields │ std::tuple<Id, Price, Count> │ std::get<1>(row) selects Price. std::apply(f, row) expands the fields into arguments.
+37 │ Zero or one value │ std::optional<Item> │ No failure reason. value_or supplies an eager fallback.
+43 │ Success or a reason │ std::expected<Item, Error> │ Return an Item or std::unexpected(error). The success type can be void.
+39 │ One of a fixed set │ std::variant<Idle, Busy, Failed> │ The alternatives are part of the type. Include monostate for a deliberately empty first alternative.
+39 │ Check a known alternative │ std::holds_alternative<Busy>(state) │ Prefer get_if when you also need access to the object.
+40 │ Produce a common result │ std::visit<Result>(visitor, state) │ Every possible invocation must support the requested result. With no explicit Result, the return types and value categories must match.
+42 │ Several variants at once │ std::visit(visitor, left, right) │ Supply a valid operation for every combination of alternatives, including combinations absent in your sample input.
+39 │ A type chosen outside the list │ std::any payload │ Include <any>. Use std::any_cast<T>(&payload) for a pointer probe. Requires a copyable stored type; offers no exhaustive visit.
+53 │ Behavior chosen at runtime │ std::unique_ptr<Base> │ Use virtual dispatch when concrete types vary independently. A borrowed Base& also dispatches virtually.
+@@ Which container? │ Storage & complexity
+56 │ Fixed extent, owns values │ std::array<T, N> │ Contiguous. N is part of the type. Passing by value copies the array.
+19 │ Growable, random access │ std::vector<T> │ Contiguous except vector<bool>. Amortized constant append, linear middle insertion.
+19 │ Both ends are active │ std::deque<T> │ Constant-time end operations and random access. Storage is not contiguous.
+19 │ First in, first out │ std::queue<T> │ Push at the back, read front, then pop. Pop discards; it does not return a value.
+27 │ Repeatedly remove the best │ std::priority_queue<T> │ Largest by default. Constant-time top. Heap push and pop take logarithmically many comparisons.
+25 │ Relink existing nodes │ std::list<T> │ No random access. Constant single-node splice for compatible allocators. Locating a position can dominate.
+22 │ Ordered lookup │ std::map<K, V> │ Logarithmic lookup, sorted traversal. Use multimap when equal keys should remain separate.
+21 │ Hashed lookup │ std::unordered_map<K, V> │ Average constant lookup. Worst case linear. Supply compatible hash and equality for custom keys.
+24 │ Unique membership │ std::set<T> / std::unordered_set<T> │ Choose ordering for bounds and sorted traversal, hashing for unordered membership.
+20 │ Borrow, do not store │ std::span<T> │ View of a contiguous sequence. No storage ownership or reallocation tracking.
+@@ Which handles survive? │ Lifetime & invalidation
+19 │ Vector storage moves │ v.reserve(larger_capacity) │ A reallocation invalidates every pointer, reference and iterator into the old storage, including end.
+19 │ Append without reallocation │ v.push_back(x) │ Existing elements stay put. The old end iterator is invalid, including one saved by range-for.
+25 │ Vector middle insertion │ v.insert(pos, x) │ Even without reallocation, positions at and after pos are invalidated.
+25 │ Vector erasure │ it = v.erase(it) │ At and after the erased position, use new iterators. Do not increment the returned successor again.
+22 │ Ordered map or set │ m.erase(key) │ Inserting preserves existing element handles. Erasing invalidates only handles to removed elements.
+21 │ Rehash │ m.rehash(n) │ Iterators are invalidated. Pointers and references to surviving elements remain valid.
+31 │ Modify a string │ s.append(suffix) │ Old character pointers and views may be invalidated. Rebuild the view after changing the string.
+39 │ Replace a variant alternative │ state.emplace<Busy>(args...) │ The previous object is destroyed. A pointer obtained from get_if is a borrow, not a snapshot.
+16 │ Move a unique owner │ auto q = std::move(p); │ A pointer to the pointee survives the transfer. It does not survive deletion by the new owner.
+18 │ Temporary receiver │ auto name = make_label().get(); │ A value result can survive. Returning a reference through a call does not by itself extend the receiver’s lifetime.
+@@ Pick the algorithm │ Algorithms & views
+26 │ Need the first match │ std::ranges::find_if(xs, pred) │ Returns a position. Check end. With a temporary owning container the result can instead be std::ranges::dangling.
+26 │ Need only a boolean │ std::ranges::any_of(xs, pred) │ Short-circuit. all_of and none_of return true on an empty range.
+26 │ Need a count │ std::ranges::count_if(xs, pred) │ Visit the entire input. Use count for equality with one value.
+27 │ Select one rank │ std::ranges::nth_element(v, mid) │ Average linear work. Neither side is fully sorted. Use partial_sort for a sorted prefix.
+28 │ Find all matching sorted keys │ std::ranges::equal_range(v, k) │ A half-open subrange. Search with the same ordering used to sort.
+25 │ Remove consecutive duplicates │ auto tail = std::ranges::unique(v); │ Sort first if equal keys may be separated. Erase [tail.begin(), tail.end()) to shrink the vector.
+34 │ Generate a bounded sequence │ std::views::iota(0, n) │ Half-open. Use compatible bound types and ensure the bound is reachable.
+36 │ Batches or rolling windows │ views::chunk(n) / views::slide(n) │ Positive n. Chunk has a possible short final batch. Slide has overlapping full windows only.
+33 │ Flatten a nested sequence │ std::views::join │ Use C++23 join_with to insert a delimiter between adjacent inner ranges.
+29 │ Reduce in order │ std::ranges::fold_left(v, init, op) │ For accumulate choose the seed type deliberately. For reduce verify that regrouping is acceptable.
+@@ Forms you meet in headers │ Declarations & linkage
+10 │ Type alias │ using Id = unsigned; │ A synonym, not a new type. A using-declaration such as using std::swap; imports a name instead.
+10 │ Shared definition in a header │ inline int count{}; │ One entity across translation units under the inline definition rules. Inline does not require inlining a call.
+10 │ Definition in another file │ extern int count; │ Declaration only. Supply exactly one definition of an ordinary non-inline variable if it is odr-used.
+10 │ Restrict a helper to this file │ namespace { int serial(); } │ An unnamed namespace gives the helper internal linkage.
+55 │ Dependent nested type │ typename T::value_type │ Explicitly tell the parser a dependent name denotes a type. Some type-only contexts allow omission.
+59 │ Dependent member template │ obj.template read<int>() │ The template keyword makes the angle brackets unambiguous in a dependent expression.
+58 │ Constraint on a template │ template<std::integral T> │ An abbreviated parameter is std::integral auto x. A trailing requires-clause can relate several parameters.
+60 │ Compile-time check │ static_assert(sizeof(int) >= 4); │ Reject unsupported targets during compilation. Use assert for runtime invariants in debug builds.
+53 │ Import a hidden overload │ using Base::write; │ A new derived declaration can hide all base declarations of that name. This brings the overload set back.
+54 │ Select C language linkage │ extern "C" int read_id(int); │ Language linkage does not make arbitrary class layouts binary compatible. The two sides still need a matching ABI.
+@@ Callable vocabulary │ Functions & lambdas
+49 │ Save a snapshot │ [n](int x) { return x + n; } │ Captured when the lambda is built. Copying a view still only copies a borrow.
+49 │ Write through an alias │ [&n] { ++n; } │ n must outlive every invocation. Reference capture alone does not need mutable.
+51 │ Keep mutable local state │ [n = 0]() mutable { return ++n; } │ Each closure copy has an independent counter.
+17 │ Refer to the current object │ [this] { return id; } │ Captures a pointer. Use [*this] for an object copy when copying is meaningful.
+50 │ Accept a concrete callable │ void run(auto fn) │ Invoked directly with its deduced type. Use auto& to update the caller’s object.
+51 │ Store a copyable target │ std::function<int(int)> │ Erase the concrete type behind one signature. A stateful closure can be stored here.
+52 │ Store a noncopyable target │ std::move_only_function<void()> │ C++23. Useful for a task capturing a unique_ptr. Check the wrapper before invoking if it may be empty.
+54 │ Pass a plain function pointer │ int (*op)(int) │ A suitable captureless lambda can convert to this type. Capturing lambdas need storage for their state.
+54 │ Select a data member │ int Row::*key = &Row::id; │ Read row.*key or ptr->*key. std::invoke(key, row) does the same selection.
+42 │ Combine lambda overloads │ using F::operator()...; │ In a class derived from F..., expand a using-declaration for each call operator.
+@@ Format fields at a glance │ Text & output
+63 │ Choose argument positions │ "{1} {0}", "A", "B" │ B A. Indexing starts at zero. Use all automatic or all manual positions in one format string.
+63 │ Align right │ "[{:>5}]", 12 │ Width five, three spaces before 12. Use < for left and ^ for center.
+63 │ Fill and center │ "{:*^5}", 7 │ **7**. The fill character precedes the alignment marker.
+63 │ Pad a number │ "{:04}", 7 │ 0007. Width is a minimum, so 12345 stays 12345.
+63 │ Show sign │ "{:+}", 4 │ +4. A negative value already carries its minus sign.
+63 │ Hex with prefix │ "{:#x}", 42 │ 0x2a. Use X for uppercase and b for binary.
+63 │ Two fractional digits │ "{:.2f}", 3.5 │ 3.50. With f the precision counts digits after the decimal point.
+63 │ Dynamic precision │ "{:.{}f}", 3.5, 3 │ 3.500. The nested field consumes the next argument.
+63 │ Literal braces │ "{{{}}}", 7 │ {7}. Double each literal brace around the replacement field.
+64 │ Append to a string │ std::format_to(out, "{}", n); │ Use auto out = std::back_inserter(s); with <format> and <iterator>. No zero terminator is appended by format_to.
+@@ Which header declares it? │ Lookup by spelling
+27 │ <algorithm> │ ranges::sort · ranges::fold_left │ Also find, count_if, transform, lower_bound and max_element. For erase_if include the relevant container header.
+29 │ <numeric> · <iterator> │ accumulate · back_inserter │ The former also supplies reduce and iota. The latter supplies begin, end, size and ssize.
+34 │ <ranges> · <span> │ views::filter · ranges::to · span │ Include the algorithm header separately for ranges::sort. A view adaptor and a range algorithm are different operations.
+31 │ <string> · <string_view> │ string · getline · string_view │ string_view does not imply a terminating zero. Include <charconv> for from_chars and to_chars.
+17 │ <memory> · <utility> │ unique_ptr · move · forward │ memory also owns shared_ptr and weak_ptr. utility declares pair, exchange, as_const, in_range and to_underlying.
+42 │ <variant> · <optional> · <expected> │ visit · nullopt · unexpected │ Each vocabulary type lives in its matching header. Use <tuple> for tuple, tie and apply and <any> for any_cast.
+51 │ <functional> · <concepts> │ invoke · function · integral │ functional also declares ref, bind_front, bind_back and move_only_function. Include <type_traits> for remove_cvref_t.
+63 │ <format> · <print> │ format · format_to · println │ Include <iostream> for cin and cout, <fstream> for file streams and <sstream> for string streams.
+46 │ <filesystem> · <system_error> │ path · error_code · errc │ Standard exception classes such as invalid_argument and runtime_error are in <stdexcept>.
+67 │ <thread> · <mutex> · <future> │ jthread · scoped_lock · async │ Use <atomic>, <condition_variable>, <stop_token> and <chrono> for their respective primitives.

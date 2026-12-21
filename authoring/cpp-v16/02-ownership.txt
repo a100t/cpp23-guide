@@ -1,0 +1,48 @@
+@@ 13 │ b45 │ Scope-bound cleanup │ RAII · unwinding │ 47
+File file; │ Members are constructed before the constructor body. By the time Reader throws, its File subobject has finished construction.
+~Reader() │ The complete Reader was never constructed, so this destructor does not run. The completed File subobject is destroyed before the handler starts.
+Put cleanup in an owning type. A local owner releases its resource on ordinary scope exit, early return and unwinding to a handler. In real code let a file stream, lock guard or smart pointer own that duty. Keep cleanup nonthrowing.
+@@ 14 │ new │ Return a nullable borrow │ T* · nullptr │ 37
+if (pos == parts.end()) │ The end iterator denotes a miss. Check before dereferencing. `&*pos` takes the address of the actual array element; no Part is copied.
+if (auto p = lookup(parts, 7)) │ A non-null pointer enters the branch. `p->stock` is `(*p).stock`. The array in the caller remains alive, so the decrement reaches the original.
+Use `T*` for a borrow that may be absent. Use `T&` when an object is required. A pointer does not track relocation: never retain this result across reallocation of a backing vector. Return `std::optional<T>` for an independent value.
+@@ 15 │ b20 │ Find the actual move │ std::move │ 4
+void inspect(Job&& p) │ A fixed-type rvalue reference binds to the caller’s handle. Despite the cast at the call, this body only reads the pointed-to integer.
+void take(Job p) │ The second call initializes a new owning parameter. Its move constructor transfers the pointer. A moved-from unique pointer is empty, so the final boolean is true.
+The cast makes a move possible. Construction or assignment performs it. An ordinary moved-from string remains valid but its contents are unspecified. Moving a const string normally selects a copy. Do not cast away constness to force a move.
+@@ 16 │ i30 │ Transfer an exclusive job │ unique_ptr │ 52
+std::vector<Job> queue; │ The vector owns a sequence of handles. Each handle owns one separately allocated integer. Use plain values if you don’t need a separate lifetime or stable pointee address.
+queue.push_back(std::move(draft)); │ The destination slot takes the pointer. Moving the handle does not relocate its pointee. Dereference the stored owner, not the now-empty draft.
+`get()` exposes a borrowed pointer. `reset()` replaces the owner’s resource and releases the previous one. `release()` relinquishes ownership without deleting: reserve it for a real ownership transfer across a boundary.
+@@ 17 │ b48 │ Keep callbacks non-owning │ shared_ptr · weak_ptr │ 49
+auto click = [w = std::weak_ptr{p}] │ Capture a weak observer by value. Capturing p itself would keep the panel alive. A panel owning such a callback could keep itself alive indefinitely.
+if (auto live = w.lock()) │ Acquire a strong handle and test it in one operation. The first call protects the panel until the branch ends. After reset the second acquisition fails.
+Use shared ownership only when several owners independently need to extend the lifetime. Copying a shared pointer shares the object, not a snapshot. The control block’s synchronization does not synchronize reads or writes of the object itself.
+@@ 18 │ i16 │ Borrow a field or take it │ const & · && │ 31
+const Text& get() const & │ Access through the named tag borrows the field. Binding saved by reference lets it observe the later assignment. Plain `auto saved` would copy the string.
+Text get() && │ A mutable temporary prefers this overload. It moves the field into a value result that can survive destruction of the Label. The expression `name` is an lvalue inside the function.
+Read the qualifiers after the parentheses as constraints on the receiver. A const temporary can still call the const-reference overload here. Add `const Text& get() const && = delete;` if such a borrow must be rejected.
+@@ 19 │ new │ Grow a vector │ reserve · resize │ 20
+queue.reserve(4); │ Request room for at least four elements. Capacity can exceed four. Size remains zero, so writing `queue[0]` at this point would violate the subscript precondition.
+queue.resize(3, 9); │ The existing 7 stays. Two new elements are initialized to 9. Shrinking instead would destroy the removed elements.
+Use `push_back` for an existing value and `emplace_back` for constructor arguments. Both can reallocate and invalidate every iterator, pointer and reference to an element. A push without reallocation still invalidates the old end iterator.
+@@ 20 │ i25 │ Accept contiguous input │ std::span │ 14
+void clear(std::span<int> part) │ Pass the small view by value. The function accepts a contiguous array or vector and needs no knowledge of its allocator. Use `std::span<const int>` to prohibit element writes.
+all.subspan(1, 2) │ Select two elements starting at index one. The span carries its length, but C++23 requires the caller to satisfy the bounds. `int&` in the loop writes into the vector.
+Use `std::array<int, 4>` to own four integers and `std::span<int, 4>` to borrow exactly four. Never save a span over a dead or reallocated buffer. A const-element span can bind to a temporary vector and dangle after the statement.
+@@ 21 │ new │ Count by key │ unordered_map │ 22
+hits.reserve(16); │ Reserve for an anticipated number of keys. Hash lookup is constant time on average and linear in the worst case. Traversal order is unspecified.
+++hits[event]; │ A missing key creates a zero-initialized integer. The subscript returns a reference, so the same increment counts new and repeated keys.
+Use `at` for an existing key when absence should throw, `contains` for membership and `find` when you need the mapped value. A rehash invalidates iterators but preserves pointers and references to surviving elements.
+@@ 22 │ i26 │ Query without insertion │ map::find │ 23
+if (auto it = stock.find("milk"); │ The initializer runs once and keeps the iterator in scope through both branches. The map remains unchanged when the key is missing.
+it != stock.end() │ Check before reading `it->second`. The iterator points at a pair with a const key and a writable mapped value. Zero stock and a missing product are different states.
+For ordered lookup, `std::map` gives logarithmic searches. With `std::less<>` as the comparator, a map of strings can search with a string view directly. This avoids materializing an owning search key.
+@@ 23 │ m56 │ Insert or replace │ try_emplace │ 21
+limits.try_emplace("test", 7) │ The key already exists. The map avoids constructing a replacement mapped value. Supplying an expensive function call as an argument would still evaluate that call first.
+auto [entry, added] │ The boolean reports creation of a new key. Even when false, the iterator still identifies the entry. Inspect its value to see which policy won.
+Use `insert_or_assign` for last-write-wins updates. With the same input it would report false and store 7. Use `try_emplace` when the first setting wins or the construction should happen only on a miss.
+@@ 24 │ b62 │ Choose a set │ set · unordered_set │ 28
+auto p = sorted.lower_bound(5); │ The tree stores distinct keys in order. The first value not below five is eight. An ordered set’s member search can use the tree structure directly.
+seen.contains(3) │ A hash set answers membership without maintaining order. Both sets contain three keys because repeated threes collapse into one entry.
+Ordered containers use comparator equivalence: neither key comes before the other. Hash containers use equality and require equal keys to hash identically. If a key includes two fields, make both policies agree on which fields identify it.

@@ -1,0 +1,72 @@
+01 │ bins«(3, 7)»; │ Construct three integers, each equal to seven.
+02 │ «auto&» first │ Deduce a writable reference. Do not name the element type.
+03 │ auto «[dir, file]» │ Bind the two components by value using the names in the print.
+04 │ user.name = «std::move(name)»; │ Offer the by-value parameter for move assignment.
+05 │ show(«"offline"»); │ Pass a bare string literal containing offline. Which overload wins?
+06 │ return «Ticket{42}»; │ Return a same-type prvalue with id 42.
+07 │ .host = "api", «.secure = false» │ Override just the secure flag; leave the port at its default.
+08 │ std::«to_underlying»(s) │ Convert the enum without naming its underlying type.
+09 │ if (cost «>» cents_) │ Reject overspending but allow exact payment.
+10 │ «inline static» int made │ Define a shared static data member in the class, suitable for a header.
+11 │ std::«unique_ptr<int>» id; │ Store a unique owning handle to an int.
+12 │ auto operator«<=>» │ Request the three-way comparison operator.
+13 │ «~Reader»() │ Spell the destructor name. Will this destructor run?
+14 │ if (pos == «parts.end()») │ Guard the position before taking the address of a match.
+15 │ take(«std::move(job)»); │ Transfer the job at the call into take.
+16 │ queue.«push_back»(std::move(draft)) │ Append an existing handle using the vector operation that accepts an element directly.
+17 │ [w = «std::weak_ptr{p}»] │ Initialize w with a deduced non-owning observer.
+18 │ Text get() «&&» │ Restrict this overload to a mutable rvalue receiver.
+19 │ queue.«reserve»(4) │ Request storage for four elements without changing size.
+20 │ clear(all.«subspan(1, 2)») │ Select the two middle elements using a runtime offset and count.
+21 │ ++hits«[event]»; │ Find or create the mapped count for the current event.
+22 │ stock.«find»("milk") │ Obtain an iterator without inserting.
+23 │ limits.«try_emplace»("test", 7) │ Preserve the existing limit. Return an iterator and insertion flag.
+24 │ sorted.«lower_bound»(5) │ Find the first key not less than five.
+25 │ it = «v.erase(it)»; │ Erase this element and recover the next position.
+26 │ jobs, «&Job::ready»); │ Test the boolean member using its member pointer.
+27 │ std::«greater{}» │ Supply a descending comparator using class template argument deduction.
+28 │ std::ranges::«equal_range» │ Get both bounds of the matching run in one call.
+29 │ xs, 0, «std::plus{}» │ Supply the transparent addition function object.
+30 │ std::«back_inserter»(discounted) │ Create an output iterator that appends.
+31 │ line.«substr(0, 3)» │ Borrow the first three characters.
+32 │ token.«starts_with»(prefix) │ Require a match at the beginning before removing it.
+33 │ row | std::views::«split»(',') │ Traverse comma-delimited subranges.
+34 │ std::ranges::«to<std::vector>»() │ Materialize a new vector with a deduced element type.
+35 │ v::«zip»(a, b) │ Pair the ranges, stopping at the shorter one.
+36 │ events | v::«drop»(2) │ Skip the first two events.
+37 │ show(«std::nullopt»); │ Pass an absent optional rather than a stored false.
+38 │ cached.«value_or»(load()) │ Supply the fallback as an ordinary argument. Will load run?
+39 │ std::«get_if<Loading>»(&state) │ Probe the active type and borrow its payload through a pointer.
+40 │ return std::«visit»([](const auto& x) │ Invoke a generic visitor on the active alternative.
+41 │ std::visit(«apply», edit) │ Reuse the stateful visitor declared outside the loop.
+42 │ using «F::operator()...;» │ Bring the call operators of all lambda bases into one overload set.
+43 │ return std::«unexpected»("range") │ Explicitly select the error alternative.
+44 │ ec != std::errc{} «|| p != end» │ Reject leftover input even after successful conversion.
+45 │ half(n).«and_then»(half) │ Chain a second operation that already returns an expected.
+46 │ fs::«file_size»("", ec) │ Request file length using an error code.
+47 │ catch («const std::invalid_argument&» e) │ Catch the specific validation error by const reference.
+48 │ «assert»(used_ <= cap); │ Check the internal invariant only when assertions are enabled.
+49 │ [«rate, &total»] │ Freeze rate and borrow total explicitly.
+50 │ «auto» accept │ Abbreviate a by-value callable template parameter.
+51 │ [n = start](int add) «mutable» │ Allow the closure to modify its own counter.
+52 │ std::«move_only_function»<int()> │ Erase the type of a noncopyable callable in C++23.
+53 │ int price(«const Base&» plan) │ Borrow the polymorphic object for reading without slicing it.
+54 │ std::«bind_back»(clamp, 0, 100) │ Bind the lower and upper limits as the trailing inputs.
+55 │ std::vector<T>«&» out │ Make the two pushes reach the supplied vector.
+56 │ template<class T, «std::size_t N»> │ Declare a value parameter for the array size.
+57 │ if «constexpr» (HasSize<T>) │ Discard the invalid branch at instantiation.
+58 │ template<std::«signed_integral» T> │ Match signed integral arguments with the more constrained overload.
+59 │ send(«std::forward<T>(arg)»); │ Restore the original category of the deduced argument.
+60 │ «if consteval» { │ Select the immediate evaluation branch in C++23.
+61 │ «std::getline»(in, s); │ Read through the next newline without skipping leading spaces.
+62 │ std::«ifstream» input │ Own an input file stream.
+63 │ {1:«04»} │ Zero-pad the integer to a minimum width of four.
+64 │ return «r.size»; │ Return the complete required length including any truncated characters.
+65 │ ch::«duration_cast<S>»(t) │ Convert to the integer seconds type S by truncating.
+66 │ std::«in_range<Size>»(i) │ Check whether the signed value can be represented by Size.
+67 │ std::«jthread» worker │ Start an automatically joining thread.
+68 │ std::«lock_guard» lock │ Hold the mutex for the entire block.
+69 │ std::«unique_lock» lock │ Use the single-mutex owner that can unlock and relock during wait.
+70 │ std::«launch::async», load │ Request asynchronous execution explicitly.
+71 │ hits.«fetch_add»( │ Add in one atomic operation, returning the previous value.
+72 │ worker.«request_stop»(); │ Ask the worker to stop cooperatively.

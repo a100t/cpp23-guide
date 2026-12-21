@@ -1,0 +1,48 @@
+@@ 25 │ b59 │ Remove without skipping │ erase_if │ 19
+it = v.erase(it); │ Erasing from a vector invalidates the current position and everything after it. The returned iterator identifies the next survivor or end. Do not increment it again on this path.
+auto count = std::erase_if(v, │ When a single predicate describes the deletion, use the container operation. It returns the number erased. Here only the negative value is removed by this second pass.
+Repeated middle erases can be quadratic. For both rules together, `std::erase_if(v, [](int n) { return n <= 0; })` compacts once. Older code pairs `std::remove_if` with a final `erase`; the algorithm alone does not shrink the vector.
+@@ 26 │ new │ Ask one question per search │ find_if · all_of │ 28
+jobs, &Job::ready │ A pointer to a bool member can serve as a predicate. Applied to a job it yields the value of `ready`. A lambda can express a more complicated condition.
+if (task != jobs.end()) │ `find_if` returns the first matching position. Test it before accessing the job. `all_of` instead answers a question about the entire range.
+Use `any_of` for existence, `none_of` for absence and `count_if` for a count. On empty input, all and none are true, any is false. If the caller needs the element, avoid searching once for existence and again for the position.
+@@ 27 │ b85 │ Order records by a field │ stable_sort │ 12
+std::greater{} │ The second argument is the comparator: larger keys come first. For ascending order use `{}`. Both objects being compared must obey one consistent strict weak ordering.
+&Job::rank │ The projection selects a field from each record for comparison. Whole jobs move together. The two rank-2 jobs keep their incoming order because this sort is stable.
+For an ordinary sort use `std::ranges::sort`. Use `stable_sort` when ties carry information. If the order should be independent of arrival, supply a secondary key. A comparator using `>=` is invalid: an element cannot precede itself.
+@@ 28 │ b64 │ Search a sorted range │ lower_bound │ 24
+jobs, 4, {}, &Job::id │ The jobs must already be ordered by id. The empty braces select ascending comparison. The lower bound is the first element with key at least 4.
+auto run = std::ranges::equal_range( │ This returns the complete matching subrange. Two jobs have id 4. For a missing key it is empty, even when the lower bound points to a larger key.
+Binary search reduces comparisons to logarithmic order. Walking a non-random-access iterator can still take linear steps. On a map or set, use the container’s member search. With a custom ordering, check comparator equivalence instead of record equality.
+@@ 29 │ b87 │ Choose the accumulator type │ fold_left │ 66
+std::begin(xs), std::end(xs), 0 │ `accumulate` uses the seed’s type for its running total. Converting each partial result to int gives 0, then 1, then 3. A double destination afterward would be too late.
+xs, 0, std::plus{} │ C++23 `fold_left` derives an accumulator from the operation’s result. The initial addition here yields double. The halves survive and the final sum is 4.
+For ordinary accumulation over doubles, use `0.0`. For integer sums, choose a seed with enough range, such as `0LL` when appropriate. `reduce` may regroup operations. Do not substitute it when evaluation order changes the answer.
+@@ 30 │ new │ Write through an iterator │ back_inserter │ 34
+discounted.reserve(prices.size()); │ Reserve enough space for the expected output. The vector still contains no elements. Writing through `discounted.begin()` now would be invalid.
+std::back_inserter(discounted) │ The output adaptor translates assignment into push_back. The transform applies the lambda once to each price and appends its result.
+For a destination that already has the right size, write through its begin iterator instead. `std::ranges::copy` takes the same kind of output position. Use a view and `ranges::to` when building a new result from several lazy steps.
+@@ 31 │ i29 │ Own text or borrow it │ string_view │ 32
+std::string_view line{row}; │ The string owns its characters. The view borrows a pointer and length. Copying that view does not make a snapshot.
+auto name = line.substr(0, 3); │ This is a view substring. The later write replaces an existing character, keeping the view valid. Calling `row.substr(0, 3)` would have copied the text instead.
+Use a view by value for a synchronous read. Save a string if the text must outlive the owner or retain its old contents. A slice need not end in a zero byte. Pass both address and length to a counted consumer.
+@@ 32 │ t37 │ Consume a known prefix │ starts_with │ 44
+if (token.starts_with(prefix)) │ A match anywhere is insufficient. The prefix must occupy position zero. This test also establishes that the view contains enough characters to remove.
+token.remove_prefix( │ Advance the local view and shorten it. The caller’s view is unchanged, and the underlying characters are neither moved nor erased.
+Use `ends_with` for a suffix and C++23 `contains` for an arbitrary substring. `find` returns an offset or `npos`. Never use the offset itself as a success flag: zero is a valid hit and npos is nonzero.
+@@ 33 │ b95 │ Split a line into views │ views::split │ 31
+row | std::views::split(',') │ Iteration produces subranges between delimiters. Adjacent commas create an empty field and the final comma contributes one more empty field.
+std::string_view field{part}; │ The underlying character range makes each part contiguous and sized. C++23’s explicit range constructor builds a view using the exact field length.
+You can store the views only if their backing text stays alive and stable. A read loop that reuses its input string should consume fields immediately or copy the ones it keeps. This delimiter split does not implement quoted CSV.
+@@ 34 │ new │ Collect a pipeline │ ranges::to │ 30
+v::filter(&Job::ready) │ Read the pipeline left to right. Filter selects jobs. Transform then exposes their ids. The adaptors describe work; they do not allocate a vector of intermediate jobs.
+std::ranges::to<std::vector>() │ C++23 collects the selected values. Here the result is an owning vector of integers. Clearing the original jobs cannot change those integers.
+Omit the conversion if one immediate traversal is enough. Repeated traversal can repeat work. Collecting string views would still leave borrowed characters; a vector owns its elements, not necessarily what they refer to.
+@@ 35 │ b90 │ Pair ranges and attach indices │ zip · enumerate │ 6
+for (auto [x, y] : v::zip(a, b)) │ C++23 zip stops at the shortest input. Each pair-like object contains references. Binding the pair by value still lets x update the underlying integer.
+v::enumerate(saved) │ Each iteration supplies a zero-based position and an element. Saved owns the collected prefix. Changing the original after collection has no effect on it.
+The unmatched 8 is never visited. If different lengths mean invalid data, compare sizes before zipping. A silently truncated calculation can look perfectly reasonable on equal-length test inputs.
+@@ 36 │ new │ Select a prefix or suffix │ take · drop │ 34
+events | v::reverse │ Reverse traversal, not the underlying vector. Taking the first two elements of that view yields the two most recent entries in reverse order.
+events | v::drop(2) │ Drop skips the first two elements and keeps everything after them. It does not mean take the last two. The two loops share no cursor state here.
+To return the last two in original order on this vector, use `v::reverse | v::take(2) | v::reverse` after the range. A direct `span.last(2)` is shorter when the size is known to be sufficient.

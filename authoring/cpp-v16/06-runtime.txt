@@ -1,0 +1,48 @@
+@@ 61 │ b68 │ Switch from tokens to lines │ getline · streams │ 62
+if (!(in >> count)) return 1; │ Formatted extraction skips leading whitespace, reads the integer, then leaves the following newline. Testing the stream checks whether the read succeeded.
+std::getline(in, s); │ The immediately pending newline yields an empty string. The next call keeps the spaces before red. The final line can be read successfully even without a trailing newline.
+To discard the rest of a known header line, use `ignore` through the next newline. `getline(in >> std::ws, s)` skips all leading whitespace, including blank lines and indentation. Choose according to the grammar of the input.
+@@ 62 │ new │ Read records from a file │ std::ifstream │ 46
+std::ifstream input{"scores.txt"}; │ Open the file as a local resource owner. Check the stream immediately. Leaving the scope closes it automatically, even when the function returns early.
+while (input >> name >> score) │ The loop body runs only after both fields were read. The first record establishes a winner even for negative scores. Strict greater-than keeps the first winner in a tie.
+This loop assumes well-formed whitespace-separated records. For diagnostics on malformed input, read one physical line at a time and parse it separately. A function accepting `std::istream&` can also consume an in-memory `std::istringstream` in a test.
+@@ 63 │ b67 │ Format an owned string or print │ format · println │ 64
+"{0}/{1:04}/{0}" │ Explicit positions start at zero. The second field uses minimum width four and zero padding. `std::format` returns a string. For direct output, C++23 `std::println` adds a newline.
+"[{:>7.{}f}]" │ The value is right-aligned in width seven. The next argument supplies precision two. The visible brackets make the three spaces observable.
+`{{` and `}}` emit literal braces. `#x` requests hexadecimal with a prefix. Don’t mix numbered and automatic argument positions. For an existing output string, `std::format_to(std::back_inserter(out), "{}", x)` appends without first returning a separate string.
+@@ 64 │ t39 │ Write to a limited buffer │ format_to_n │ 63
+auto r = std::format_to_n( │ Give a writable destination, maximum count and format string. Four characters can be written to the local array. No terminating zero is appended.
+return r.size; │ The result reports how many characters the full formatting operation needed. The iterator `r.out` instead points just past the characters actually written. Here the two measurements are 5 and 4.
+Use `r.out - buf` for the length of the stored prefix. If a C-style consumer requires termination, reserve a separate slot and write a zero there. Check truncation before accepting the prefix as a complete field.
+@@ 65 │ b136 │ Make time units explicit │ std::chrono │ 67
+auto t = 1s + 500ms; │ Duration addition chooses a common unit. Here it is milliseconds, so the raw count is 1500. Keep the duration typed until the boundary that needs a number.
+ch::duration_cast<S>(t) │ The integral seconds conversion truncates toward zero. A floating representation preserves 1.5. Flooring the negative duration gives −2 rather than −1.
+Choose `ceil` for a minimum delay and `floor` for a maximum budget. A time point is a location on a particular clock. Subtract two time points of the same clock to get a duration. Use `steady_clock` for elapsed time.
+@@ 66 │ b106 │ Validate an integer conversion │ in_range · cmp_less │ 19
+std::cmp_less(i, v.size()) │ In mathematical order −1 is less than three. The helper compares different signedness without converting the negative number to a large unsigned value. That still does not make −1 a valid index.
+std::in_range<Size>(i) │ Test representability in the vector’s size type. Only then cast. The second check compares the representable position with the current element count.
+Conversion safety and bounds safety are distinct. Similarly, an arithmetic result can overflow before assignment to a wider variable. Widen an operand first and check the remaining range when the inputs are not bounded.
+@@ 67 │ b138 │ Wait before using a result │ std::jthread │ 68
+std::jthread worker{[&result] { │ Start a worker whose callable borrows the integer. The integer is declared before the inner scope, so it stays alive until after the worker has finished.
+result = 6 * 7; │ There is one writer. Main reads only after the nested scope ends. A joinable jthread requests stop and joins on destruction. The completed join orders this write before the print.
+Moving the print inside the worker’s scope without another synchronization point would allow a data race. A stop request alone does not force arbitrary work to stop. Choose a future when the worker needs to return a value or propagate an exception.
+@@ 68 │ t47 │ Serialize an update │ lock_guard │ 69
+std::lock_guard lock{gate}; │ Lock the shared mutex on construction. Keep the guard named: an unnamed temporary would be destroyed at the semicolon. Leaving the scope unlocks even during unwinding.
+total += n; │ Both workers protect the entire read–modify–write with the same mutex. Their order does not matter to this sum. The worker scope ends before main uses the result.
+A join waits for completion. It does not by itself prevent two workers from racing with each other. For several distinct mutexes, `std::scoped_lock lock{a, b};` acquires them together using a deadlock-avoidance algorithm.
+@@ 69 │ b141 │ Wait for a condition │ condition_variable │ 72
+value = 7; │ The producer changes shared state while holding m, releases the lock and then notifies. Even if the notification comes early, the stored state remains observable.
+cv.wait(lock, [&] { return value; }); │ The predicate is checked under the lock. When false, wait atomically releases the lock and blocks. It reacquires the lock before checking again, including after spurious wakeups.
+Use `unique_lock` when waiting requires unlock and relock. Copy the result under the mutex and do unrelated work after releasing it. This protocol reserves zero for “not ready”. Use a separate flag or an optional to transmit every integer.
+@@ 70 │ b143 │ Get a result or an exception │ async · future │ 47
+std::launch::async, load, -1 │ Explicit asynchronous launch requests a separate thread of execution. Store the returned future. The default policy can also permit deferred evaluation.
+int n = result.get(); │ Wait if needed, consume the shared result and rethrow a stored exception here. The negative id causes the handler to run. An ordinary future cannot be read a second time with get.
+An exception escaping a raw thread function instead calls `std::terminate`. Discarding a future returned by async can block at the end of the statement. Retain the handles if independent work should overlap.
+@@ 71 │ b144 │ Count events atomically │ fetch_add │ 68
+hits.fetch_add( │ A single atomic read–modify–write. An expression like `hits = hits + 1` would instead be a load and a separate store. Two such updates can lose a count.
+1, memory_order_relaxed │ Relaxed ordering is enough because only this integer is shared here. The completed joins order both workers before the final read. Atomicity does not guarantee a lock-free implementation.
+Do not use a relaxed counter alone to announce that unrelated data is ready. For one-way publication a release store can synchronize with an acquire load that reads it. For a compound invariant start with a mutex.
+@@ 72 │ b142 │ Cancel a blocked worker │ stop_token │ 69
+auto work = [&](std::stop_token st) { │ The jthread supplies its token because the callable accepts one. The condition variable and mutex are declared before the worker and remain alive through its join.
+bool ok = cv.wait(lock, st, [&] { │ This interruptible overload belongs to condition_variable_any. It returns whether the predicate became true. Here ready stays false, so the stop request leads to the stopped message.
+The stop state persists even if the request happens before the worker enters wait. For a queue, separately decide whether stopping abandons pending work or drains it first. A stop request is cooperative cancellation, not thread termination.

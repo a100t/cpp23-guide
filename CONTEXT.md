@@ -1,11 +1,26 @@
 # C++23 guide — continuation checkpoint
 
-**V14 is the latest edition.** The reader knows programming and wants to write modern idiomatic C++ fluently. Lead with working syntax, then explain the choice and its effect briefly. Avoid setup tutorials and project design. Keep prior editions intact.
+**V16 is the latest edition.** The reader wants the everyday language and standard library taught together. Lead with concrete idiomatic code, then explain why it works and when to choose it. Give major topics room to develop. Avoid setup tutorials, repeated comparisons with C and an emphasis on specialist tricks. Keep prior editions intact.
 
 ```sh
 git clone https://github.com/a100t/cpp23-guide.git
 cd cpp23-guide
 ```
+
+### V16 authoring · core field guide
+
+`authoring/cpp-v16/content.py` assembles a new sequence from the six numbered lesson files, `examples.txt`, and selected complete programs from earlier editions. Each lesson names an example, two verbatim extracts, a rule and a related topic. `lookup.txt` supplies the 90 decision entries. Keep `scores.txt` next to program 62 when running the examples. Use the compiler, font packages and browser dependencies documented below.
+
+```sh
+python authoring/cpp-v16/guide16.py
+python authoring/cpp-v16/audit.py
+```
+
+The audit checks all PDF panels, targets, ZIP sources, browser downloads, exercises and narrow screens with JavaScript disabled. GCC 14.2 on MinGW verified the 72 examples. Compiler cache hits require matching code, output, toolchain and flags. Linux sanitizer verification is a separate environment check.
+
+### V15 authoring · writing paths
+
+The archived practice edition adds six paths to the v14 material. Run `authoring/cpp-v15/publish15.py --final` to rebuild it and `authoring/cpp-v15/verify15.py` to audit it. Builders of older editions also regenerate the home page, so rebuild the latest edition last.
 
 ### V14 authoring · apply the rules
 

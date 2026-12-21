@@ -1,0 +1,48 @@
+@@ 37 │ b97 │ Absence is a separate state │ std::optional │ 38
+if (flag) │ The condition tests whether a bool exists. Passing false constructs an engaged optional containing a false value. Only nullopt takes the else branch.
+*flag │ Dereference after checking. `flag.value()` checks for absence itself and throws `std::bad_optional_access` on a miss. In C++23, dereferencing an empty optional violates a precondition.
+Use `std::optional<T>` for a value that may be absent. Return `std::nullopt` to signal absence, `return value;` for a result. If the caller needs to distinguish failure causes, use `std::expected<T, E>`.
+@@ 38 │ i31 │ Delay an expensive fallback │ value_or · or_else │ 45
+std::optional<int> cached{0}; │ This cache contains a legitimate zero. The test is whether the entry exists, not whether its price or count is positive.
+int value = cached.value_or(load()); │ Function arguments are evaluated before entering value_or. The fallback runs even on a cache hit, so the result is zero and the call count is one.
+Use `cached ? *cached : load()` for a lazy value fallback. C++23 `cached.or_else(f)` calls f only on absence and expects another optional of the same type. `transform(f)` maps a present value; `and_then(f)` chains a function that already returns an optional.
+@@ 39 │ new │ Store one of several types │ std::variant │ 40
+State state; │ The first alternative is default-constructed, so this state starts Idle. A named empty type conveys a real state. `std::monostate` is useful when you just need a default first alternative.
+std::get_if<Loading>(&state) │ Get a pointer to the contained Loading or null on mismatch. The pointer aliases the payload. Assigning a different alternative destroys that payload and invalidates the pointer.
+`std::holds_alternative<T>` tests the tag. `std::get<T>` returns a reference or throws `std::bad_variant_access`. Type-based access requires T exactly once. Alternatives live in the variant, though their members can allocate. A throwing replacement can exceptionally leave it valueless.
+@@ 40 │ new │ Visit the active value │ std::visit │ 41
+return std::visit([](const auto& x) { │ First argument: the callable. Second: the variant. Picture `visitor(42)` or `visitor(text)` depending on the active type. The lambda receives the held object, not a variant wrapper.
+return std::format("[{}]", x); │ The generic lambda is compiled for int and string. Both calls produce an owning string. A shared expression is enough when every alternative supports it.
+The active index selects one call at runtime. All possible calls must be valid at compile time. Ordinary visit requires identical result types and value categories. `std::visit<R>` can request a common result explicitly. Visiting a valueless variant throws `std::bad_variant_access`.
+@@ 41 │ new │ Dispatch different operations │ visitor object │ 42
+int total{}; │ Store the running state in one callable object outside the loop. Its two `operator()` members overload the call expression. One consumes an amount; the other needs no payload.
+std::visit(apply, edit); │ For Add this behaves like `apply(Add{4})`; for Reset it calls the other overload. The named visitor is forwarded as an lvalue. Updating total reaches the same object each time.
+A const variant does not make its visitor const. Passing a fresh `Apply{}` on every iteration would throw the accumulated state away. Passing a mutable variant by reference also lets a visitor modify its active payload through a matching reference parameter.
+@@ 42 │ new │ Combine lambdas into a visitor │ overload set │ 53
+struct Overload : F... { │ Each lambda has a unique class type. The pack expansion inherits from every supplied closure type. Aggregate deduction lets `Overload{...}` infer those types without spelling them.
+using F::operator()...; │ Bring each inherited call operator into one overload set. Now visit can select a distinct lambda per alternative. Both return string, including the branch that starts from a literal.
+Prefer a closed variant when the alternatives are known and you often add operations. Prefer a virtual interface when new implementations arrive independently. Avoid a permissive catch-all if a new alternative should force you to write a handler.
+@@ 43 │ b98 │ Return a typed error │ std::expected │ 44
+using Port = std::expected< │ The first slot is the success type, the second the error type. In this example the error view refers to a string literal. A dynamic diagnostic should normally own its text.
+return std::unexpected("range"); │ Select the failure state explicitly. `if (r)` checks for success; `*r` and `r.error()` require opposite states. `value()` throws on failure and is used here only with a known valid input.
+Use `[[nodiscard]]` when ignoring a returned failure is likely a bug. For success without a payload, `std::expected<void, Error>` uses `return {};` for success. A default-constructed optional, in contrast, is absent.
+@@ 44 │ i32 │ Parse a complete token │ from_chars │ 45
+auto [p, ec] = std::from_chars( │ Supply a half-open range and the destination. The function needs no terminator. Here the result separates the next position from a conversion error such as overflow.
+if (ec != std::errc{} || p != end) │ The prefix 42 converts successfully. The pointer still points at m. Reject unless the value fits and the parser reached the end of the token.
+The integer overload does not skip whitespace or accept a leading plus. A signed destination can accept a minus. Separate token validity from application limits such as a port range. That makes syntax and policy errors distinguishable.
+@@ 45 │ new │ Chain fallible operations │ and_then · transform │ 43
+return half(n).and_then(half) │ The callback already returns an expected. Chain only on success, preserving the error type. For 10 the first half produces 5 and the second returns that 5 as an error.
+.transform([](int x) { │ Run an ordinary conversion only on the remaining successes. The resulting success type becomes string. The error still travels as an int.
+For 3 the first stage fails, so neither callback runs. `transform_error` translates only the error payload. `or_else` can recover by returning another expected with the same success type. Neither callback runs on a successful input.
+@@ 46 │ b105 │ Check a filesystem error │ error_code │ 62
+file /= "items.txt"; │ Join components using the platform’s path rules. `extension()` is a lexical operation. It can return `.txt` even if no file exists.
+auto n = fs::file_size("", ec); │ This separate query deliberately uses an empty path. The error-code overload reports the filesystem failure in ec. A true `if (ec)` means failure, the opposite of a successful expected.
+Inspect the error before using the returned size. Without ec this operation reports filesystem errors by throwing. A prior existence check cannot guarantee that a later open or size query succeeds.
+@@ 47 │ new │ Catch at a useful boundary │ exceptions │ 13
+auto n = std::stoi(s); │ Conversion can throw invalid_argument or out_of_range. The code also rejects a nonpositive value. This example accepts a numeric prefix; use a position check for strict token parsing.
+catch (const std::invalid_argument& e) │ Catch by const reference. The local handler recognizes this specific category; a different exception can propagate. Use `throw;` inside a handler to propagate the same exception object.
+Failure skips the pending print and unwinds completed local objects. Catch where recovery or reporting makes sense. An exception escaping a `noexcept` function calls `std::terminate`; it does not turn into a status code.
+@@ 48 │ b104 │ Assert an invariant │ assert · NDEBUG │ 43
+if (n > cap - used_) │ Check the request before modifying state. The class maintains `used_ <= cap`, so subtraction is safe. A rejected request leaves the old value untouched.
+assert(used_ <= cap); │ This documents an internal invariant after the update. Defining `NDEBUG` disables the assertion, including evaluation of its expression.
+Never put required work inside an assertion. A caller can supply a bad request in any build; the ordinary guard handles it. The assertion instead tests a claim about the implementation itself.

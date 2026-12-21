@@ -1,37 +1,27 @@
 # C++23 · Modern idioms
 
-**[Read the guide](cpp23-v14.pdf)** · [Download the offline guide](https://github.com/a100t/cpp23-guide/raw/refs/heads/main/cpp23-v14.html) · [C++ programs](cpp23-v14-examples.zip) · [Typst](cpp23-v14.typ)
+**[Read v16](cpp23-v16.pdf)** · [Download the offline guide](https://github.com/a100t/cpp23-guide/raw/refs/heads/main/cpp23-v16.html) · [C++ programs](cpp23-v16-examples.zip) · [Typst](cpp23-v16.typ)
 
-Pick a topic on p. 1 or a symbol on p. 2. Each sheet starts with a working idiom, its output and a one-line change. Jump to **Choose** on p. 39 to look up a decision by intent.
+72 working examples, organized by what you need to write. Start with the map on p. 1, the full topic index on pp. 2–3 or the decision tables on pp. 76–84. Each example shows the code, the result, two annotated lines and the rule that determines when to use it.
 
-```cpp
-std::vector<int> prices{5, 8};
-auto& first = prices.front();
-first += 2;
-std::println("{} {}", first, prices[0]);
-```
+Open the downloaded HTML in a browser. **All code** puts all examples on one page for browser search. **Choose** compares alternatives. Each topic includes a complete source download and a short **Write the expression** exercise.
 
-`7 7`. Remove the `&` and the same print shows `7 5`. Check the stored value as well as the local.
-
-In the offline file, **Use** swaps between the two tested versions. **Forms** shows the underlying syntax. **Write** hides the key tokens. **Choose** lists tradeoffs by task.
-
-**Apply** gives you 12 functions to implement. Pick a problem, download its standalone starter and replace the `#error` line. The four checks accept different implementations. Open the solution to compare the results of a single edit. The ZIP includes the same exercises in `37/` through `48/`.
-
-| PDF pages | Syntax |
+| PDF pages | Topics |
 | --- | --- |
-| 03–08 | `T&`, `T* const`, `decltype`, `{}`, `using`, structured bindings |
-| 09–14 | `-> T`, `(*fn)`, `.*`, `->*`, lambda captures, forwarding |
-| 15–20 | Designators, constructor lists, `= delete`, ref qualifiers, operators |
-| 21–26 | Template arguments, deduction guides, dependent names, `requires`, folds |
-| 27–32 | Containers, spans, projections, range pipelines, strings, smart pointers |
-| 33–38 | `optional`, `expected`, `variant`, constant evaluation, casts, format fields |
-| 39–44 | Parameters, returns, storage, maps, ranges and lifetime boundaries |
-| 45–57 | Write the function: text, paths, range algorithms, ownership and concurrency |
+| 4–21 | Initialization, argument passing, overloads, value types, RAII and ownership |
+| 22–39 | Containers, algorithms, text, ranges and views |
+| 40–45 | Optional values, `std::variant`, `std::get_if`, `std::visit`, stateful visitors and overloaded lambdas |
+| 46–51 | `std::expected`, parsing, error chains, exceptions and invariants |
+| 52–63 | Callables, virtual dispatch, templates, concepts and compile-time evaluation |
+| 64–75 | File and stream I/O, formatting, time, conversions, threads, synchronization and cancellation |
+| 76–84 | 90 decisions: signatures, lifetimes, storage, ranges, declarations, callables, output and headers |
 
 ## Editions
 
 | Edition | PDF | Standalone source | Status |
 | --- | --- | --- | --- |
+| 16 | [PDF](cpp23-v16.pdf) | [Typst](cpp23-v16.typ) | 72 idioms, 90 decisions · [Offline](cpp23-v16.html) · [ZIP](cpp23-v16-examples.zip) |
+| 15 | [PDF](cpp23-v15.pdf) | [Typst](cpp23-v15.typ) | Six writing paths · [Offline](cpp23-v15.html) · [ZIP](cpp23-v15-examples.zip) |
 | 14 | [PDF](cpp23-v14.pdf) | [Typst](cpp23-v14.typ) | 12 writing exercises, 48 checks · [Offline](cpp23-v14.html) · [ZIP](cpp23-v14-examples.zip) |
 | 13 | [PDF](cpp23-v13.pdf) | [Typst](cpp23-v13.typ) | 36 idioms, 48 decisions · [Offline](cpp23-v13.html) · [ZIP](cpp23-v13-examples.zip) |
 | 12 | [PDF](cpp23-v12.pdf) | [Typst](cpp23-v12.typ) | Syntax · 36 sheets · [Read / Write](cpp23-v12.html) · [ZIP](cpp23-v12-examples.zip) |
@@ -50,7 +40,7 @@ In the offline file, **Use** swaps between the two tested versions. **Forms** sh
 To render a snapshot with Typst 0.15.1, Ubuntu Sans and Ubuntu Mono:
 
 ```sh
-typst compile cpp23-v14.typ preview.pdf
+typst compile cpp23-v16.typ preview.pdf
 ```
 
 The [authoring notes](CONTEXT.md) describe the editorial brief, source inputs, compiler checks and PDF audit.

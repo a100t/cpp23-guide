@@ -1,0 +1,48 @@
+@@ 1 │ i4 │ Construct a sequence │ {} vs () │ 19
+std::vector<int> bins(3, 7); │ Parentheses select the count-and-value constructor: three elements, each 7. Braces would prefer the viable initializer-list constructor and store just 3 and 7.
+bins.front(), bins.back() │ Read the first and last elements. Both require a nonempty vector. The last element alone would hide the change of constructor.
+Use braces for element lists and to reject narrowing. Use parentheses when the arguments describe how to construct the object. `T x();` declares a function; `T x{};` creates an object.
+@@ 2 │ i1 │ Bind a value or an alias │ auto& │ 20
+auto& first = prices.front(); │ The call returns `int&`. Keep the ampersand to bind a second name to the stored integer. Dropping it makes an independent int here.
+first += 2; │ The write reaches the first slot. With `auto first` the print would show `7 5`: same arithmetic, different destination.
+Read `const auto&` as a read-only borrow. Plain `auto` drops a reference and top-level const during ordinary deduction. A copied pointer, span or proxy can still reach shared storage.
+@@ 3 │ new │ Return two results │ pair · bindings │ 31
+return {"", std::string{path}}; │ The declared pair type supplies the meaning of the braces. No output parameters are needed. Both strings own their characters.
+auto [dir, file] = split("src/main.cpp"); │ The structured binding holds the returned pair and names its members in order. A reference binding to an existing pair would instead let writes reach that pair.
+Use a pair when the two positions are obvious locally. For a public result with easily confused fields, name them in a struct. This split shows simple delimiter logic; see the path operations for filenames.
+@@ 4 │ new │ Pass and keep a value │ T · T& · const T& │ 15
+bool named(const User& user) │ Inspect an existing user without copying its string. The const qualification restricts this access path. `User&` in rename permits writing through it.
+user.name = std::move(name); │ The parameter owns a string by the time the body starts. An lvalue draft initializes it by copying. The member then takes its contents by move assignment.
+Take small independent values by value. Taking a string by value is useful when you always keep it. For a read-only sequence of characters, a `string_view` usually expresses less than a reference to a specific string type.
+@@ 5 │ c8 │ Resolve an overload │ conversions │ 9
+show("offline"); │ The literal is an array of characters. It can decay to a non-null pointer and convert to bool. Neither conversion inspects the word.
+void show(std::string_view text) │ This overload needs a converting constructor. The standard conversion sequence to bool ranks ahead of that user-defined conversion.
+Spell `show(std::string_view{"offline"})` to request the text overload. Overload resolution considers the arguments, not the result type the caller hopes to get. An exact match beats a promotion, which beats an ordinary conversion.
+@@ 6 │ b21 │ Return an object directly │ prvalue · NRVO │ 11
+Ticket(const Ticket&) = delete; │ The type cannot be copied. The next declaration forbids moving too. An explicit integer constructor is still available.
+return Ticket{42}; │ A same-type prvalue initializes the result directly. No copy or move operation is required, even when optimizations are off.
+For `Ticket t{42}; return t;`, named return value optimization is optional. That spelling requires a viable fallback and fails here. For ordinary movable locals, return the name directly. Adding `std::move` prevents NRVO.
+@@ 7 │ i13 │ Initialize a record │ designators │ 9
+int port{443}; │ A default member initializer supplies the field when the aggregate initializer omits it. A member explicitly initialized at the call site takes its supplied value instead.
+Request r{.host = "api", .secure = false}; │ Name just the fields being changed. Designators must follow declaration order. Do not mix positional and named entries in one list.
+Use an aggregate for independently meaningful fields. Here switching off security leaves the port at 443. If a combination must be rejected or normalized, put that work in a constructor or a factory.
+@@ 8 │ b13 │ Name a finite set │ enum class │ 39
+enum class Code : unsigned │ The fixed underlying type controls representation. `Code::missing` is a scoped enumerator. The enum does not silently become an integer.
+using enum Code; │ Bring the enumerators into this scope for concise cases. Each return exits the function, so no break is needed. C++23 `std::to_underlying` converts back to the underlying type.
+An enum describes a choice with no separate data for each alternative. If one case needs a path and another needs a failure reason, attach those fields to distinct types and store them in a variant.
+@@ 9 │ c7 │ Construct a valid object │ explicit · const │ 43
+explicit Wallet(unsigned cents) │ Direct initialization can call this constructor. A bare integer cannot silently serve as a Wallet. The initializer after the colon constructs the field before the body runs.
+if (cost > cents_) return false; │ Reject before subtracting. Unsigned subtraction would wrap below zero. `left() const` only inspects the balance; the mutating operation is separate.
+Members initialize in declaration order, regardless of the order after the colon. Use default member initializers for shared defaults. A class and a struct differ in default member and base access; both can have methods and constructors.
+@@ 10 │ b124 │ Decode static and scope │ static · namespace │ 60
+static int next{}; │ One local object survives repeated calls. The unnamed namespace gives the enclosing function internal linkage. Putting this definition in a header would give separate counters in different translation units.
+inline static int made{}; │ A single member belongs to the class. `inline` permits an identical definition in multiple translation units. In contrast, each task owns its own id.
+Dynamic initialization of a function-local static is synchronized. Later increments are not. This serial-number generator assumes one thread. Separately, a static member function has no implicit `this`.
+@@ 11 │ i15 │ Let members own resources │ rule of zero │ 16
+std::unique_ptr<int> id; │ The member controls lifetime. The compiler-generated copy operation for Task would have to copy a unique owner, so copying is unavailable.
+std::is_move_constructible_v<Task> │ Task can be constructed from an rvalue because its member can move and no declaration here suppresses the implicit move constructor.
+Start with the rule of zero. A user-declared destructor, even `= default`, suppresses implicit moves. When defining special members yourself, decide copying, moving and destruction together. A constructible-from-rvalue trait alone does not prove that a move constructor ran.
+@@ 12 │ i18 │ Compare value types │ operator<=> │ 27
+auto operator<=>(const Version&) const │ A defaulted three-way comparison compares base subobjects and then members in declaration order. It stops at the first unequal pair.
+first == next │ A defaulted spaceship can implicitly declare a separate equality operator. Here the first pair of majors already differs, so the minors cannot reverse the order.
+Default comparison is appropriate when every stored field belongs to the value’s identity. For one particular display order, use a sorting projection instead. A cache or timestamp can make memberwise comparison wrong.

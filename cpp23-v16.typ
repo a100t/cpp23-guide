@@ -1,0 +1,509 @@
+// C++23 · Modern idioms · Typst 0.15.1 · Ubuntu Sans + Ubuntu Mono
+#set document(title:"Modern C++23 · Edition 16",date:none)
+#let ink = rgb("#142436")
+#let nightbg = rgb("#102035")
+#let deep = rgb("#0a192c")
+#let ivory = rgb("#fcfcf9")
+#let muted = rgb("#445b70")
+#let hair = rgb("#cdd9df")
+#let mint = rgb("#75efd2")
+#let honey = rgb("#ffbe72")
+#let lavender = rgb("#c6b6ff")
+#let sky = rgb("#8ecfff")
+#let teal = rgb("#006957")
+#let tones = (teal,rgb("#314f99"),rgb("#64439a"),rgb("#93411b"))
+#let soft = (rgb("#e1f4ee"),rgb("#e7efff"),rgb("#f0ebfe"),rgb("#ffeddd"))
+#let bright = (mint,sky,lavender,honey)
+#let sans = "Ubuntu Sans"
+#let mono = "Ubuntu Mono"
+#let width = 332pt
+#let height = 636pt
+#let edge = 18pt
+#let cw = width - 2 * edge
+#let pad(n) = if n < 10 {"0" + str(n)} else {str(n)}
+#let go(p, body) = link((page: p, x: 0pt, y: 0pt), body)
+#let ref(p) = go(p, text(fill: teal, weight: 700, "p. " + str(p)))
+#let jump(p, label) = go(p, text(fill: teal, weight: 690, label + " ↗"))
+#set page(width: width, height: height, margin: (x: edge, top: 18pt, bottom: 42pt), fill: ivory)
+#set text(font: sans, size: 13.35pt, fill: ink, weight: 435, lang: "en")
+#set par(leading: 6.6pt, spacing: 9pt, justify: false)
+#show strong: set text(weight: 750)
+#show heading: set block(above: 0pt, below: 0pt)
+#show heading: set text(font: sans, size: 1em, weight: 435)
+#show raw.where(block: false): obj => {
+  set text(font: mono, size: 1.128em, weight: 525, fill: teal, ligatures: false)
+  set smartquote(enabled: false)
+  if obj.text.contains(" ") and obj.text.len() <= 12 {box(text(obj.text))} else {text(obj.text)}
+}
+#let caps(s, col: muted) = text(size: 9.5pt, tracking: .84pt, fill: col, weight: 760, upper(s))
+#let digits(s, col: ink, size: 12pt) = text(font: mono, size: size, weight: 635, fill: col, s)
+#let title(s, size: 26.5pt) = text(size: size, weight: 805, tracking: -.67pt, s)
+#let rule() = line(length: 100%, stroke: .65pt + hair)
+#let space = [#v(7pt)#v(1fr)]
+#let flag(col) = box(width: 15pt, height: 10pt, baseline: 1pt, {
+  for i in range(3) {
+    place(left + top, dx: (3 - i * 1.5) * 1pt, dy: i * 4pt,
+      polygon(fill: col, (0pt, 2.1pt), (1.2pt, 0pt), (12pt, 0pt), (10.8pt, 2.1pt)))
+  }
+})
+#let theme(dark) = {
+  let colors = if dark {
+    ("EDF6F9", "CBB8FF", "8AEAD2", "FFD697", "FFAB89", "AAC1D3", "86D7FF")
+  } else {
+    ("112D40", "62459C", "006B61", "8F480D", "AA3A26", "465F70", "155587")
+  }
+  let scopes = (
+    "", "keyword, storage, entity.name.tag", "entity.name.function, support.function, variable.function",
+    "string, constant.other.placeholder", "constant.numeric, constant.language, constant.character",
+    "comment, punctuation.definition.comment", "entity.name.type, support.type, support.class, storage.type",
+  )
+  let items = (scopes.enumerate().map(((i, scope)) => {
+    let key = if i == 0 {""} else {"<key>scope</key><string>" + scope + "</string>"}
+    "<dict>" + key + "<key>settings</key><dict><key>foreground</key><string>#" + colors.at(i) + "</string></dict></dict>"
+  })).join()
+  bytes("<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>name</key><string>Guide</string><key>settings</key><array>" + items + "</array></dict></plist>")
+}
+#let night = theme(true)
+#let day = theme(false)
+
+#let topics = (
+  (1, "Construct a sequence", "{} vs ()", "<print>  <vector>", "", "std::vector<int> bins(3, 7);\nstd::println(\"{} {} {}\", bins.size(),\n             bins.front(), bins.back());", "3 7 7",
+    (("std::vector<int> bins(3, 7);", [Parentheses select the count-and-value constructor: three elements, each 7. Braces would prefer the viable initializer-list constructor and store just 3 and 7.]),
+    ("bins.front(), bins.back()", [Read the first and last elements. Both require a nonempty vector. The last element alone would hide the change of constructor.])),
+    [Use braces for element lists and to reject narrowing. Use parentheses when the arguments describe how to construct the object. `T x();` declares a function; `T x{};` creates an object.], 19),
+  (2, "Bind a value or an alias", "auto&", "<print>  <vector>", "", "std::vector<int> prices{5, 8};\nauto& first = prices.front();\nfirst += 2;\nstd::println(\"{} {}\", first, prices[0]);", "7 7",
+    (("auto& first = prices.front();", [The call returns `int&`. Keep the ampersand to bind a second name to the stored integer. Dropping it makes an independent int here.]),
+    ("first += 2;", [The write reaches the first slot. With `auto first` the print would show `7 5`: same arithmetic, different destination.])),
+    [Read `const auto&` as a read-only borrow. Plain `auto` drops a reference and top-level const during ordinary deduction. A copied pointer, span or proxy can still reach shared storage.], 20),
+  (3, "Return two results", "pair · bindings", "<print>  <string>  <string_view>  <utility>", "using Names = std::pair<\n    std::string, std::string>;\n\nNames split(std::string_view path) {\n    auto cut = path.rfind('/');\n    if (cut == path.npos)\n        return {\"\", std::string{path}};\n    return {\n        std::string{path.substr(0, cut)},\n        std::string{path.substr(cut + 1)}\n    };\n}", "auto [dir, file] = split(\"src/main.cpp\");\nstd::println(\"{} | {}\", dir, file);", "src | main.cpp",
+    (("return {\"\", std::string{path}};", [The declared pair type supplies the meaning of the braces. No output parameters are needed. Both strings own their characters.]),
+    ("auto [dir, file] = split(\"src/main.cpp\");", [The structured binding holds the returned pair and names its members in order. A reference binding to an existing pair would instead let writes reach that pair.])),
+    [Use a pair when the two positions are obvious locally. For a public result with easily confused fields, name them in a struct. This split shows simple delimiter logic; see the path operations for filenames.], 31),
+  (4, "Pass and keep a value", "T · T& · const T&", "<print>  <string>  <utility>", "struct User { std::string name; };\n\nbool named(const User& user) {\n    return !user.name.empty();\n}\nvoid rename(User& user, std::string name)\n{\n    user.name = std::move(name);\n}", "User editor{};\nstd::string draft{\"Ada\"};\nrename(editor, draft);\ndraft[0] = 'I';\nstd::println(\"{} {} {}\", named(editor),\n             editor.name, draft);", "true Ada Ida",
+    (("bool named(const User& user)", [Inspect an existing user without copying its string. The const qualification restricts this access path. `User&` in rename permits writing through it.]),
+    ("user.name = std::move(name);", [The parameter owns a string by the time the body starts. An lvalue draft initializes it by copying. The member then takes its contents by move assignment.])),
+    [Take small independent values by value. Taking a string by value is useful when you always keep it. For a read-only sequence of characters, a `string_view` usually expresses less than a reference to a specific string type.], 15),
+  (5, "Resolve an overload", "conversions", "<print>  <string_view>", "void show(bool enabled) {\n    std::println(\"flag {}\", enabled);\n}\nvoid show(std::string_view text) {\n    std::println(\"text {}\", text);\n}", "show(\"offline\");", "flag true",
+    (("show(\"offline\");", [The literal is an array of characters. It can decay to a non-null pointer and convert to bool. Neither conversion inspects the word.]),
+    ("void show(std::string_view text)", [This overload needs a converting constructor. The standard conversion sequence to bool ranks ahead of that user-defined conversion.])),
+    [Spell `show(std::string_view{"offline"})` to request the text overload. Overload resolution considers the arguments, not the result type the caller hopes to get. An exact match beats a promotion, which beats an ordinary conversion.], 9),
+  (6, "Return an object directly", "prvalue · NRVO", "<print>", "struct Ticket {\n    int id;\n    explicit Ticket(int n) : id(n) {}\n    Ticket(const Ticket&) = delete;\n    Ticket(Ticket&&) = delete;\n};\n\nTicket issue() {\n    return Ticket{42};\n}", "auto t = issue();\nstd::println(\"{}\", t.id);", "42",
+    (("Ticket(const Ticket&) = delete;", [The type cannot be copied. The next declaration forbids moving too. An explicit integer constructor is still available.]),
+    ("return Ticket{42};", [A same-type prvalue initializes the result directly. No copy or move operation is required, even when optimizations are off.])),
+    [For `Ticket t{42}; return t;`, named return value optimization is optional. That spelling requires a viable fallback and fails here. For ordinary movable locals, return the name directly. Adding `std::move` prevents NRVO.], 11),
+  (7, "Initialize a record", "designators", "<print>  <string_view>", "struct Request {\n    std::string_view host;\n    int port{443};\n    bool secure{true};\n};", "Request r{.host = \"api\", .secure = false};\nstd::println(\"{} {} {}\", r.host,\n             r.port, r.secure);", "api 443 false",
+    (("int port{443};", [A default member initializer supplies the field when the aggregate initializer omits it. A member explicitly initialized at the call site takes its supplied value instead.]),
+    ("Request r{.host = \"api\", .secure = false};", [Name just the fields being changed. Designators must follow declaration order. Do not mix positional and named entries in one list.])),
+    [Use an aggregate for independently meaningful fields. Here switching off security leaves the port at 443. If a combination must be rejected or normalized, put that work in a constructor or a factory.], 9),
+  (8, "Name a finite set", "enum class", "<print>  <string_view>  <utility>", "enum class Code : unsigned {\n    ok = 200, missing = 404\n};\nstd::string_view describe(Code s) {\n    using enum Code;\n    switch (s) {\n    case ok:      return \"ok\";\n    case missing: return \"absent\";\n    }\n    return \"unknown\";\n}", "auto s = Code::missing;\nauto code = std::to_underlying(s);\nstd::println(\"{} {}\",\n    code, describe(s));", "404 absent",
+    (("enum class Code : unsigned", [The fixed underlying type controls representation. `Code::missing` is a scoped enumerator. The enum does not silently become an integer.]),
+    ("using enum Code;", [Bring the enumerators into this scope for concise cases. Each return exits the function, so no break is needed. C++23 `std::to_underlying` converts back to the underlying type.])),
+    [An enum describes a choice with no separate data for each alternative. If one case needs a path and another needs a failure reason, attach those fields to distinct types and store them in a variant.], 39),
+  (9, "Construct a valid object", "explicit · const", "<print>", "class Wallet {\n    unsigned cents_;\npublic:\n    explicit Wallet(unsigned cents)\n        : cents_(cents) {}\n\n    bool pay(unsigned cost) {\n        if (cost > cents_) return false;\n        cents_ -= cost;\n        return true;\n    }\n    unsigned left() const {\n        return cents_;\n    }\n};", "Wallet lunch{500};\nbool paid = lunch.pay(500);\nstd::println(\"{} {}\", paid,\n             lunch.left());", "true 0",
+    (("explicit Wallet(unsigned cents)", [Direct initialization can call this constructor. A bare integer cannot silently serve as a Wallet. The initializer after the colon constructs the field before the body runs.]),
+    ("if (cost > cents_) return false;", [Reject before subtracting. Unsigned subtraction would wrap below zero. `left() const` only inspects the balance; the mutating operation is separate.])),
+    [Members initialize in declaration order, regardless of the order after the colon. Use default member initializers for shared defaults. A class and a struct differ in default member and base access; both can have methods and constructors.], 43),
+  (10, "Decode static and scope", "static · namespace", "<print>", "namespace {\n    int serial() {\n        static int next{};\n        return ++next;\n    }\n}\nstruct Task {\n    inline static int made{};\n    int id{serial()};\n    Task() { ++made; }\n};", "Task a, b;\nstd::println(\"{} {} {}\",\n    a.id, b.id, Task::made);", "1 2 2",
+    (("static int next{};", [One local object survives repeated calls. The unnamed namespace gives the enclosing function internal linkage. Putting this definition in a header would give separate counters in different translation units.]),
+    ("inline static int made{};", [A single member belongs to the class. `inline` permits an identical definition in multiple translation units. In contrast, each task owns its own id.])),
+    [Dynamic initialization of a function-local static is synchronized. Later increments are not. This serial-number generator assumes one thread. Separately, a static member function has no implicit `this`.], 60),
+  (11, "Let members own resources", "rule of zero", "<print>  <memory>  <type_traits>", "struct Task {\n    std::unique_ptr<int> id;\n};", "std::println(\"{} {}\",\n    std::is_copy_constructible_v<Task>,\n    std::is_move_constructible_v<Task>);", "false true",
+    (("std::unique_ptr<int> id;", [The member controls lifetime. The compiler-generated copy operation for Task would have to copy a unique owner, so copying is unavailable.]),
+    ("std::is_move_constructible_v<Task>", [Task can be constructed from an rvalue because its member can move and no declaration here suppresses the implicit move constructor.])),
+    [Start with the rule of zero. A user-declared destructor, even `= default`, suppresses implicit moves. When defining special members yourself, decide copying, moving and destruction together. A constructible-from-rvalue trait alone does not prove that a move constructor ran.], 16),
+  (12, "Compare value types", "operator<=>", "<print>  <compare>", "struct Version {\n    int major, minor;\n    auto operator<=>(const Version&) const\n        = default;\n};", "Version first{1, 12};\nVersion next{2, 0};\nstd::println(\"{} {}\", first < next,\n             first == next);", "true false",
+    (("auto operator<=>(const Version&) const", [A defaulted three-way comparison compares base subobjects and then members in declaration order. It stops at the first unequal pair.]),
+    ("first == next", [A defaulted spaceship can implicitly declare a separate equality operator. Here the first pair of majors already differs, so the minors cannot reverse the order.])),
+    [Default comparison is appropriate when every stored field belongs to the value’s identity. For one particular display order, use a sorting projection instead. A cache or timestamp can make memberwise comparison wrong.], 27),
+  (13, "Scope-bound cleanup", "RAII · unwinding", "<print>  <stdexcept>", "struct File {\n    ~File() { std::println(\"close\"); }\n};\nstruct Reader {\n    File file;\n    Reader() {\n        throw std::runtime_error(\"bad\");\n    }\n    ~Reader() { std::println(\"reader\"); }\n};", "try {\n    Reader r;\n} catch (const std::runtime_error&) {\n    std::println(\"caught\");\n}", "close\ncaught",
+    (("File file;", [Members are constructed before the constructor body. By the time Reader throws, its File subobject has finished construction.]),
+    ("~Reader()", [The complete Reader was never constructed, so this destructor does not run. The completed File subobject is destroyed before the handler starts.])),
+    [Put cleanup in an owning type. A local owner releases its resource on ordinary scope exit, early return and unwinding to a handler. In real code let a file stream, lock guard or smart pointer own that duty. Keep cleanup nonthrowing.], 47),
+  (14, "Return a nullable borrow", "T* · nullptr", "<print>  <algorithm>  <span>", "struct Part { int id, stock; };\n\nPart* lookup(std::span<Part> parts,\n             int id) {\n    auto pos = std::ranges::find(\n        parts, id, &Part::id);\n    if (pos == parts.end())\n        return nullptr;\n    return &*pos;\n}", "Part parts[]{{7, 3}, {9, 4}};\nif (auto p = lookup(parts, 7))\n    --p->stock;\nstd::println(\"{} {}\", parts[0].stock,\n             lookup(parts, 8) == nullptr);", "2 true",
+    (("if (pos == parts.end())", [The end iterator denotes a miss. Check before dereferencing. `&*pos` takes the address of the actual array element; no Part is copied.]),
+    ("if (auto p = lookup(parts, 7))", [A non-null pointer enters the branch. `p->stock` is `(*p).stock`. The array in the caller remains alive, so the decrement reaches the original.])),
+    [Use `T*` for a borrow that may be absent. Use `T&` when an object is required. A pointer does not track relocation: never retain this result across reallocation of a backing vector. Return `std::optional<T>` for an independent value.], 37),
+  (15, "Find the actual move", "std::move", "<memory>  <print>  <utility>", "using Job = std::unique_ptr<int>;\n\nvoid inspect(Job&& p) {\n    std::println(\"read {}\", *p);\n}\nvoid take(Job p) {\n    std::println(\"took {}\", *p);\n}", "auto job = std::make_unique<int>(8);\ninspect(std::move(job));\ntake(std::move(job));\nstd::println(\"empty {}\", !job);", "read 8\ntook 8\nempty true",
+    (("void inspect(Job&& p)", [A fixed-type rvalue reference binds to the caller’s handle. Despite the cast at the call, this body only reads the pointed-to integer.]),
+    ("void take(Job p)", [The second call initializes a new owning parameter. Its move constructor transfers the pointer. A moved-from unique pointer is empty, so the final boolean is true.])),
+    [The cast makes a move possible. Construction or assignment performs it. An ordinary moved-from string remains valid but its contents are unspecified. Moving a const string normally selects a copy. Do not cast away constness to force a move.], 4),
+  (16, "Transfer an exclusive job", "unique_ptr", "<print>  <memory>  <utility>  <vector>", "using Job = std::unique_ptr<int>;", "std::vector<Job> queue;\nauto draft = std::make_unique<int>(7);\nqueue.push_back(std::move(draft));\nstd::println(\"{} {}\", !draft,\n             *queue.front());", "true 7",
+    (("std::vector<Job> queue;", [The vector owns a sequence of handles. Each handle owns one separately allocated integer. Use plain values if you don’t need a separate lifetime or stable pointee address.]),
+    ("queue.push_back(std::move(draft));", [The destination slot takes the pointer. Moving the handle does not relocate its pointee. Dereference the stored owner, not the now-empty draft.])),
+    [`get()` exposes a borrowed pointer. `reset()` replaces the owner’s resource and releases the previous one. `release()` relinquishes ownership without deleting: reserve it for a real ownership transfer across a boundary.], 52),
+  (17, "Keep callbacks non-owning", "shared_ptr · weak_ptr", "<memory>  <print>", "struct Panel { int hits{}; };", "auto p = std::make_shared<Panel>();\nauto click = [w = std::weak_ptr{p}] {\n    if (auto live = w.lock())\n        std::println(\"hit {}\",\n            ++live->hits);\n    else\n        std::println(\"closed\");\n};\nclick();\np.reset();\nclick();", "hit 1\nclosed",
+    (("auto click = [w = std::weak_ptr{p}]", [Capture a weak observer by value. Capturing p itself would keep the panel alive. A panel owning such a callback could keep itself alive indefinitely.]),
+    ("if (auto live = w.lock())", [Acquire a strong handle and test it in one operation. The first call protects the panel until the branch ends. After reset the second acquisition fails.])),
+    [Use shared ownership only when several owners independently need to extend the lifetime. Copying a shared pointer shares the object, not a snapshot. The control block’s synchronization does not synchronize reads or writes of the object itself.], 49),
+  (18, "Borrow a field or take it", "const & · &&", "<print>  <string>  <utility>", "using Text = std::string;\nstruct Label {\n    Text name;\n    const Text& get() const & {\n        return name;\n    }\n    Text get() && {\n        return std::move(name);\n    }\n};", "Label tag{\"ink\"};\nconst auto& saved = tag.get();\ntag.name = \"pen\";\nstd::println(\"{}\", saved);", "pen",
+    (("const Text& get() const &", [Access through the named tag borrows the field. Binding saved by reference lets it observe the later assignment. Plain `auto saved` would copy the string.]),
+    ("Text get() &&", [A mutable temporary prefers this overload. It moves the field into a value result that can survive destruction of the Label. The expression `name` is an lvalue inside the function.])),
+    [Read the qualifiers after the parentheses as constraints on the receiver. A const temporary can still call the const-reference overload here. Add `const Text& get() const && = delete;` if such a borrow must be rejected.], 31),
+  (19, "Grow a vector", "reserve · resize", "<print>  <vector>", "", "std::vector<int> queue;\nqueue.reserve(4);\nstd::println(\"{} {}\", queue.size(),\n             queue.capacity() >= 4);\n\nqueue.push_back(7);\nqueue.resize(3, 9);\nstd::println(\"{} {} {}\", queue.size(),\n             queue.front(), queue.back());", "0 true\n3 7 9",
+    (("queue.reserve(4);", [Request room for at least four elements. Capacity can exceed four. Size remains zero, so writing `queue[0]` at this point would violate the subscript precondition.]),
+    ("queue.resize(3, 9);", [The existing 7 stays. Two new elements are initialized to 9. Shrinking instead would destroy the removed elements.])),
+    [Use `push_back` for an existing value and `emplace_back` for constructor arguments. Both can reallocate and invalidate every iterator, pointer and reference to an element. A push without reallocation still invalidates the old end iterator.], 20),
+  (20, "Accept contiguous input", "std::span", "<print>  <span>  <vector>", "void clear(std::span<int> part) {\n    for (int& n : part) n = 0;\n}", "std::vector samples{3, 4, 5, 6};\nstd::span all{samples};\nclear(all.subspan(1, 2));\nfor (int n : samples)\n    std::print(\"{} \", n);", "3 0 0 6",
+    (("void clear(std::span<int> part)", [Pass the small view by value. The function accepts a contiguous array or vector and needs no knowledge of its allocator. Use `std::span<const int>` to prohibit element writes.]),
+    ("all.subspan(1, 2)", [Select two elements starting at index one. The span carries its length, but C++23 requires the caller to satisfy the bounds. `int&` in the loop writes into the vector.])),
+    [Use `std::array<int, 4>` to own four integers and `std::span<int, 4>` to borrow exactly four. Never save a span over a dead or reallocated buffer. A const-element span can bind to a temporary vector and dangle after the statement.], 14),
+  (21, "Count by key", "unordered_map", "<print>  <string>  <unordered_map>", "", "std::unordered_map<std::string, int> hits;\nhits.reserve(16);\nstd::string events[]{\"get\", \"put\", \"get\"};\n\nfor (const auto& event : events)\n    ++hits[event];\n\nstd::println(\"{} {}\", hits.at(\"get\"),\n             hits.contains(\"delete\"));", "2 false",
+    (("hits.reserve(16);", [Reserve for an anticipated number of keys. Hash lookup is constant time on average and linear in the worst case. Traversal order is unspecified.]),
+    ("++hits[event];", [A missing key creates a zero-initialized integer. The subscript returns a reference, so the same increment counts new and repeated keys.])),
+    [Use `at` for an existing key when absence should throw, `contains` for membership and `find` when you need the mapped value. A rehash invalidates iterators but preserves pointers and references to surviving elements.], 22),
+  (22, "Query without insertion", "map::find", "<print>  <map>  <string>", "", "std::map<std::string, int> stock{\n    {\"tea\", 0}};\nif (auto it = stock.find(\"milk\");\n    it != stock.end())\n    std::println(\"{}\", it->second);\nelse\n    std::println(\"missing\");\nstd::println(\"keys {}\", stock.size());", "missing\nkeys 1",
+    (("if (auto it = stock.find(\"milk\");", [The initializer runs once and keeps the iterator in scope through both branches. The map remains unchanged when the key is missing.]),
+    ("it != stock.end()", [Check before reading `it->second`. The iterator points at a pair with a const key and a writable mapped value. Zero stock and a missing product are different states.])),
+    [For ordered lookup, `std::map` gives logarithmic searches. With `std::less<>` as the comparator, a map of strings can search with a string view directly. This avoids materializing an owning search key.], 23),
+  (23, "Insert or replace", "try_emplace", "<map>  <print>  <string>", "", "std::map<std::string, int> limits{\n    {\"test\", 3}};\nauto [entry, added] =\n    limits.try_emplace(\"test\", 7);\nstd::println(\"{} {}\", added,\n             entry->second);", "false 3",
+    (("limits.try_emplace(\"test\", 7)", [The key already exists. The map avoids constructing a replacement mapped value. Supplying an expensive function call as an argument would still evaluate that call first.]),
+    ("auto [entry, added]", [The boolean reports creation of a new key. Even when false, the iterator still identifies the entry. Inspect its value to see which policy won.])),
+    [Use `insert_or_assign` for last-write-wins updates. With the same input it would report false and store 7. Use `try_emplace` when the first setting wins or the construction should happen only on a miss.], 21),
+  (24, "Choose a set", "set · unordered_set", "<print>  <set>  <unordered_set>", "", "std::set<int> sorted{8, 3, 3, 12};\nauto p = sorted.lower_bound(5);\nif (p != sorted.end())\n    std::println(\"{}\", *p);\n\nstd::unordered_set<int> seen;\nseen.reserve(64);\nfor (int n : sorted)\n    seen.insert(n);\nstd::println(\"{} {}\", seen.size(),\n             seen.contains(3));", "8\n3 true",
+    (("auto p = sorted.lower_bound(5);", [The tree stores distinct keys in order. The first value not below five is eight. An ordered set’s member search can use the tree structure directly.]),
+    ("seen.contains(3)", [A hash set answers membership without maintaining order. Both sets contain three keys because repeated threes collapse into one entry.])),
+    [Ordered containers use comparator equivalence: neither key comes before the other. Hash containers use equality and require equal keys to hash identically. If a key includes two fields, make both policies agree on which fields identify it.], 28),
+  (25, "Remove without skipping", "erase_if", "<print>  <vector>", "", "std::vector v{3, 0, 0, 7, -1};\nfor (auto it = v.begin();\n     it != v.end(); ) {\n    if (*it == 0)\n        it = v.erase(it);\n    else\n        ++it;\n}\nauto count = std::erase_if(v,\n    [](int n) { return n < 0; });\nstd::println(\"{}: {} {}\",\n    count, v[0], v[1]);", "1: 3 7",
+    (("it = v.erase(it);", [Erasing from a vector invalidates the current position and everything after it. The returned iterator identifies the next survivor or end. Do not increment it again on this path.]),
+    ("auto count = std::erase_if(v,", [When a single predicate describes the deletion, use the container operation. It returns the number erased. Here only the negative value is removed by this second pass.])),
+    [Repeated middle erases can be quadratic. For both rules together, `std::erase_if(v, [](int n) { return n <= 0; })` compacts once. Older code pairs `std::remove_if` with a final `erase`; the algorithm alone does not shrink the vector.], 19),
+  (26, "Ask one question per search", "find_if · all_of", "<print>  <algorithm>  <vector>", "struct Job {\n    int id;\n    bool ready;\n};", "std::vector<Job> jobs{\n    {7, false}, {8, true}, {9, true}};\nauto task = std::ranges::find_if(\n    jobs, &Job::ready);\nif (task != jobs.end())\n    std::println(\"run {}\", task->id);\n\nbool done = std::ranges::all_of(\n    jobs, &Job::ready);\nstd::println(\"all ready: {}\", done);", "run 8\nall ready: false",
+    (("jobs, &Job::ready", [A pointer to a bool member can serve as a predicate. Applied to a job it yields the value of `ready`. A lambda can express a more complicated condition.]),
+    ("if (task != jobs.end())", [`find_if` returns the first matching position. Test it before accessing the job. `all_of` instead answers a question about the entire range.])),
+    [Use `any_of` for existence, `none_of` for absence and `count_if` for a count. On empty input, all and none are true, any is false. If the caller needs the element, avoid searching once for existence and again for the position.], 28),
+  (27, "Order records by a field", "stable_sort", "<algorithm>  <functional>  <print>", "struct Job { char id; int rank; };", "Job v[]{{'a', 2}, {'b', 3},\n        {'c', 2}, {'d', 1}};\nstd::ranges::stable_sort(\n    v, std::greater{}, &Job::rank);\nfor (const auto& job : v)\n    std::print(\"{}\", job.id);", "bacd",
+    (("std::greater{}", [The second argument is the comparator: larger keys come first. For ascending order use `{}`. Both objects being compared must obey one consistent strict weak ordering.]),
+    ("&Job::rank", [The projection selects a field from each record for comparison. Whole jobs move together. The two rank-2 jobs keep their incoming order because this sort is stable.])),
+    [For an ordinary sort use `std::ranges::sort`. Use `stable_sort` when ties carry information. If the order should be independent of arrival, supply a secondary key. A comparator using `>=` is invalid: an element cannot precede itself.], 12),
+  (28, "Search a sorted range", "lower_bound", "<algorithm>  <iterator>  <print>", "struct Job { int id; char tag; };", "Job jobs[]{{2, 'a'}, {4, 'b'},\n           {4, 'c'}, {8, 'd'}};\nauto p = std::ranges::lower_bound(\n    jobs, 4, {}, &Job::id);\nif (p != std::end(jobs) && p->id == 4)\n    std::println(\"{}\", p->tag);\n\nauto run = std::ranges::equal_range(\n    jobs, 4, {}, &Job::id);\nstd::println(\"{}\", run.size());", "b\n2",
+    (("jobs, 4, {}, &Job::id", [The jobs must already be ordered by id. The empty braces select ascending comparison. The lower bound is the first element with key at least 4.]),
+    ("auto run = std::ranges::equal_range(", [This returns the complete matching subrange. Two jobs have id 4. For a missing key it is empty, even when the lower bound points to a larger key.])),
+    [Binary search reduces comparisons to logarithmic order. Walking a non-random-access iterator can still take linear steps. On a map or set, use the container’s member search. With a custom ordering, check comparator equivalence instead of record equality.], 24),
+  (29, "Choose the accumulator type", "fold_left", "<algorithm>  <functional>  <iterator>  <numeric>  <print>", "", "double xs[]{0.5, 1.5, 2.0};\nauto a = std::accumulate(\n    std::begin(xs), std::end(xs), 0);\nauto b = std::ranges::fold_left(\n    xs, 0, std::plus{});\nstd::println(\"{} {:.1f}\", a, b);", "3 4.0",
+    (("std::begin(xs), std::end(xs), 0", [`accumulate` uses the seed’s type for its running total. Converting each partial result to int gives 0, then 1, then 3. A double destination afterward would be too late.]),
+    ("xs, 0, std::plus{}", [C++23 `fold_left` derives an accumulator from the operation’s result. The initial addition here yields double. The halves survive and the final sum is 4.])),
+    [For ordinary accumulation over doubles, use `0.0`. For integer sums, choose a seed with enough range, such as `0LL` when appropriate. `reduce` may regroup operations. Do not substitute it when evaluation order changes the answer.], 66),
+  (30, "Write through an iterator", "back_inserter", "<print>  <algorithm>  <iterator>  <vector>", "", "std::vector prices{10, 20, 30};\nstd::vector<int> discounted;\ndiscounted.reserve(prices.size());\n\nstd::ranges::transform(\n    prices,\n    std::back_inserter(discounted),\n    [](int price) { return price - 2; });\n\nfor (int n : discounted)\n    std::print(\"{} \", n);", "8 18 28",
+    (("discounted.reserve(prices.size());", [Reserve enough space for the expected output. The vector still contains no elements. Writing through `discounted.begin()` now would be invalid.]),
+    ("std::back_inserter(discounted)", [The output adaptor translates assignment into push_back. The transform applies the lambda once to each price and appends its result.])),
+    [For a destination that already has the right size, write through its begin iterator instead. `std::ranges::copy` takes the same kind of output position. Use a view and `ranges::to` when building a new result from several lazy steps.], 34),
+  (31, "Own text or borrow it", "string_view", "<print>  <string>  <string_view>", "", "std::string row{\"pen:7\"};\nstd::string_view line{row};\nauto name = line.substr(0, 3);\nrow[0] = 'P';\nstd::println(\"{}\", name);", "Pen",
+    (("std::string_view line{row};", [The string owns its characters. The view borrows a pointer and length. Copying that view does not make a snapshot.]),
+    ("auto name = line.substr(0, 3);", [This is a view substring. The later write replaces an existing character, keeping the view valid. Calling `row.substr(0, 3)` would have copied the text instead.])),
+    [Use a view by value for a synchronous read. Save a string if the text must outlive the owner or retain its old contents. A slice need not end in a zero byte. Pass both address and length to a counted consumer.], 32),
+  (32, "Consume a known prefix", "starts_with", "<print>  <string_view>", "using Text = std::string_view;\nText strip(Text token) {\n    constexpr Text prefix{\"id=\"};\n    if (token.starts_with(prefix))\n        token.remove_prefix(\n            prefix.size());\n    return token;\n}", "std::println(\"{}\", strip(\"grid=7\"));", "grid=7",
+    (("if (token.starts_with(prefix))", [A match anywhere is insufficient. The prefix must occupy position zero. This test also establishes that the view contains enough characters to remove.]),
+    ("token.remove_prefix(", [Advance the local view and shorten it. The caller’s view is unchanged, and the underlying characters are neither moved nor erased.])),
+    [Use `ends_with` for a suffix and C++23 `contains` for an arbitrary substring. `find` returns an offset or `npos`. Never use the offset itself as a success flag: zero is a valid hit and npos is nonzero.], 44),
+  (33, "Split a line into views", "views::split", "<print>  <ranges>  <string_view>", "", "std::string_view row{\"red,,blue,\"};\nfor (auto part :\n     row | std::views::split(',')) {\n    std::string_view field{part};\n    std::print(\"[{}]\", field);\n}", "[red][][blue][]",
+    (("row | std::views::split(',')", [Iteration produces subranges between delimiters. Adjacent commas create an empty field and the final comma contributes one more empty field.]),
+    ("std::string_view field{part};", [The underlying character range makes each part contiguous and sized. C++23’s explicit range constructor builds a view using the exact field length.])),
+    [You can store the views only if their backing text stays alive and stable. A read loop that reuses its input string should consume fields immediately or copy the ones it keeps. This delimiter split does not implement quoted CSV.], 31),
+  (34, "Collect a pipeline", "ranges::to", "<print>  <ranges>  <vector>", "struct Job { int id; bool ready; };\nnamespace v = std::views;", "std::vector<Job> queue{\n    {2, true}, {4, false}, {6, true}};\n\nauto ids = queue\n    | v::filter(&Job::ready)\n    | v::transform(&Job::id)\n    | std::ranges::to<std::vector>();\n\nqueue.clear();\nfor (int id : ids)\n    std::print(\"{} \", id);", "2 6",
+    (("v::filter(&Job::ready)", [Read the pipeline left to right. Filter selects jobs. Transform then exposes their ids. The adaptors describe work; they do not allocate a vector of intermediate jobs.]),
+    ("std::ranges::to<std::vector>()", [C++23 collects the selected values. Here the result is an owning vector of integers. Clearing the original jobs cannot change those integers.])),
+    [Omit the conversion if one immediate traversal is enough. Repeated traversal can repeat work. Collecting string views would still leave borrowed characters; a vector owns its elements, not necessarily what they refer to.], 30),
+  (35, "Pair ranges and attach indices", "zip · enumerate", "<print>  <ranges>  <vector>", "namespace v = std::views;", "int a[]{4, 6, 8};\nint b[]{1, 3};\nfor (auto [x, y] : v::zip(a, b))\n    x += y;\nauto saved = a | v::take(2)\n    | std::ranges::to<std::vector>();\na[0] = 0;\nfor (auto [i, n] :\n     v::enumerate(saved))\n    std::print(\"{}:{} \", i, n);\nstd::print(\"last:{}\", a[2]);", "0:5 1:9 last:8",
+    (("for (auto [x, y] : v::zip(a, b))", [C++23 zip stops at the shortest input. Each pair-like object contains references. Binding the pair by value still lets x update the underlying integer.]),
+    ("v::enumerate(saved)", [Each iteration supplies a zero-based position and an element. Saved owns the collected prefix. Changing the original after collection has no effect on it.])),
+    [The unmatched 8 is never visited. If different lengths mean invalid data, compare sizes before zipping. A silently truncated calculation can look perfectly reasonable on equal-length test inputs.], 6),
+  (36, "Select a prefix or suffix", "take · drop", "<print>  <ranges>  <vector>", "namespace v = std::views;", "std::vector events{1, 2, 3, 4, 5};\nauto recent = events | v::reverse\n                     | v::take(2);\nfor (int id : recent)\n    std::print(\"{} \", id);\n\nauto rest = events | v::drop(2);\nfor (int id : rest)\n    std::print(\"{} \", id);", "5 4 3 4 5",
+    (("events | v::reverse", [Reverse traversal, not the underlying vector. Taking the first two elements of that view yields the two most recent entries in reverse order.]),
+    ("events | v::drop(2)", [Drop skips the first two elements and keeps everything after them. It does not mean take the last two. The two loops share no cursor state here.])),
+    [To return the last two in original order on this vector, use `v::reverse | v::take(2) | v::reverse` after the range. A direct `span.last(2)` is shorter when the size is known to be sufficient.], 34),
+  (37, "Absence is a separate state", "std::optional", "<optional>  <print>", "void show(std::optional<bool> flag) {\n    if (flag)\n        std::println(\"set: {}\", *flag);\n    else\n        std::println(\"unset\");\n}", "show(false);\nshow(true);\nshow(std::nullopt);", "set: false\nset: true\nunset",
+    (("if (flag)", [The condition tests whether a bool exists. Passing false constructs an engaged optional containing a false value. Only nullopt takes the else branch.]),
+    ("*flag", [Dereference after checking. `flag.value()` checks for absence itself and throws `std::bad_optional_access` on a miss. In C++23, dereferencing an empty optional violates a precondition.])),
+    [Use `std::optional<T>` for a value that may be absent. Return `std::nullopt` to signal absence, `return value;` for a result. If the caller needs to distinguish failure causes, use `std::expected<T, E>`.], 38),
+  (38, "Delay an expensive fallback", "value_or · or_else", "<print>  <optional>", "", "int calls{};\nauto load = [&] {\n    ++calls;\n    return 9;\n};\nstd::optional<int> cached{0};\nint value = cached.value_or(load());\nstd::println(\"{} {}\", value, calls);", "0 1",
+    (("std::optional<int> cached{0};", [This cache contains a legitimate zero. The test is whether the entry exists, not whether its price or count is positive.]),
+    ("int value = cached.value_or(load());", [Function arguments are evaluated before entering value_or. The fallback runs even on a cache hit, so the result is zero and the call count is one.])),
+    [Use `cached ? *cached : load()` for a lazy value fallback. C++23 `cached.or_else(f)` calls f only on absence and expects another optional of the same type. `transform(f)` maps a present value; `and_then(f)` chains a function that already returns an optional.], 45),
+  (39, "Store one of several types", "std::variant", "<print>  <string>  <variant>", "struct Idle {};\nstruct Loading { int percent; };\nstruct Failed { std::string reason; };\nusing State =\n    std::variant<Idle, Loading, Failed>;", "State state;\nstd::println(\"{}\",\n    std::holds_alternative<Idle>(state));\n\nstate = Loading{40};\nif (auto job =\n    std::get_if<Loading>(&state))\n    job->percent += 5;\nstd::println(\"{}\",\n    std::get<Loading>(state).percent);", "true\n45",
+    (("State state;", [The first alternative is default-constructed, so this state starts Idle. A named empty type conveys a real state. `std::monostate` is useful when you just need a default first alternative.]),
+    ("std::get_if<Loading>(&state)", [Get a pointer to the contained Loading or null on mismatch. The pointer aliases the payload. Assigning a different alternative destroys that payload and invalidates the pointer.])),
+    [`std::holds_alternative<T>` tests the tag. `std::get<T>` returns a reference or throws `std::bad_variant_access`. Type-based access requires T exactly once. Alternatives live in the variant, though their members can allocate. A throwing replacement can exceptionally leave it valueless.], 40),
+  (40, "Visit the active value", "std::visit", "<print>  <format>  <string>  <variant>", "using Cell =\n    std::variant<int, std::string>;\n\nstd::string render(const Cell& cell) {\n    return std::visit([](const auto& x) {\n        return std::format(\"[{}]\", x);\n    }, cell);\n}", "Cell value = 42;\nstd::println(\"{}\", render(value));\nvalue = std::string{\"ready\"};\nstd::println(\"{}\", render(value));", "[42]\n[ready]",
+    (("return std::visit([](const auto& x) {", [First argument: the callable. Second: the variant. Picture `visitor(42)` or `visitor(text)` depending on the active type. The lambda receives the held object, not a variant wrapper.]),
+    ("return std::format(\"[{}]\", x);", [The generic lambda is compiled for int and string. Both calls produce an owning string. A shared expression is enough when every alternative supports it.])),
+    [The active index selects one call at runtime. All possible calls must be valid at compile time. Ordinary visit requires identical result types and value categories. `std::visit<R>` can request a common result explicitly. Visiting a valueless variant throws `std::bad_variant_access`.], 41),
+  (41, "Dispatch different operations", "visitor object", "<print>  <variant>", "struct Add { int amount; };\nstruct Reset {};\nusing Edit = std::variant<Add, Reset>;\n\nstruct Apply {\n    int total{};\n    void operator()(Add a) {\n        total += a.amount;\n    }\n    void operator()(Reset) { total = 0; }\n};", "Edit log[]{\n    Add{4}, Add{2}, Reset{}, Add{9}};\nApply apply;\nfor (const auto& edit : log) {\n    std::visit(apply, edit);\n    std::print(\"{} \", apply.total);\n}", "4 6 0 9",
+    (("int total{};", [Store the running state in one callable object outside the loop. Its two `operator()` members overload the call expression. One consumes an amount; the other needs no payload.]),
+    ("std::visit(apply, edit);", [For Add this behaves like `apply(Add{4})`; for Reset it calls the other overload. The named visitor is forwarded as an lvalue. Updating total reaches the same object each time.])),
+    [A const variant does not make its visitor const. Passing a fresh `Apply{}` on every iteration would throw the accumulated state away. Passing a mutable variant by reference also lets a visitor modify its active payload through a matching reference parameter.], 42),
+  (42, "Combine lambdas into a visitor", "overload set", "<print>  <string>  <variant>", "template<class... F>\nstruct Overload : F... {\n    using F::operator()...;\n};\n\nstruct Read { std::string path; };\nstruct Stop {};\nusing Command = std::variant<Read, Stop>;", "auto describe = Overload{\n    [](const Read& r) {\n        return \"read \" + r.path;\n    },\n    [](Stop) {\n        return std::string{\"stop\"};\n    }\n};\nCommand cmd = Read{\"notes\"};\nstd::println(\"{}\",\n    std::visit(describe, cmd));\ncmd = Stop{};\nstd::println(\"{}\",\n    std::visit(describe, cmd));", "read notes\nstop",
+    (("struct Overload : F... {", [Each lambda has a unique class type. The pack expansion inherits from every supplied closure type. Aggregate deduction lets `Overload{...}` infer those types without spelling them.]),
+    ("using F::operator()...;", [Bring each inherited call operator into one overload set. Now visit can select a distinct lambda per alternative. Both return string, including the branch that starts from a literal.])),
+    [Prefer a closed variant when the alternatives are known and you often add operations. Prefer a virtual interface when new implementations arrive independently. Avoid a permissive catch-all if a new alternative should force you to write a handler.], 53),
+  (43, "Return a typed error", "std::expected", "<expected>  <print>  <string_view>", "using Port = std::expected<\n    unsigned, std::string_view>;\n\n[[nodiscard]] Port port(unsigned n) {\n    if (!n || n > 65535)\n        return std::unexpected(\"range\");\n    return n;\n}", "if (auto x = port(70000); !x)\n    std::println(\"{}\", x.error());\nstd::println(\"{}\", port(443).value());", "range\n443",
+    (("using Port = std::expected<", [The first slot is the success type, the second the error type. In this example the error view refers to a string literal. A dynamic diagnostic should normally own its text.]),
+    ("return std::unexpected(\"range\");", [Select the failure state explicitly. `if (r)` checks for success; `*r` and `r.error()` require opposite states. `value()` throws on failure and is used here only with a known valid input.])),
+    [Use `[[nodiscard]]` when ignoring a returned failure is likely a bug. For success without a payload, `std::expected<void, Error>` uses `return {};` for success. A default-constructed optional, in contrast, is absent.], 44),
+  (44, "Parse a complete token", "from_chars", "<print>  <charconv>  <expected>  <string_view>  <system_error>", "using Text = std::string_view;\nstd::expected<int, Text> parse(Text s) {\n    if (s.empty())\n        return std::unexpected(\"empty\");\n    int n{};\n    auto end = s.data() + s.size();\n    auto [p, ec] = std::from_chars(\n        s.data(), end, n);\n    if (ec != std::errc{} || p != end)\n        return std::unexpected(\"invalid\");\n    return n;\n}", "auto result = parse(\"42ms\");\nif (result) std::println(\"{}\", *result);\nelse std::println(\"{}\", result.error());", "invalid",
+    (("auto [p, ec] = std::from_chars(", [Supply a half-open range and the destination. The function needs no terminator. Here the result separates the next position from a conversion error such as overflow.]),
+    ("if (ec != std::errc{} || p != end)", [The prefix 42 converts successfully. The pointer still points at m. Reject unless the value fits and the parser reached the end of the token.])),
+    [The integer overload does not skip whitespace or accept a leading plus. A signed destination can accept a minus. Separate token validity from application limits such as a port range. That makes syntax and policy errors distinguishable.], 45),
+  (45, "Chain fallible operations", "and_then · transform", "<print>  <expected>  <string>", "using Result = std::expected<int, int>;\n\nResult half(int n) {\n    if (n % 2) return std::unexpected(n);\n    return n / 2;\n}\n\nauto label(int n) {\n    return half(n).and_then(half)\n        .transform([](int x) {\n            return std::to_string(x);\n        });\n}", "int values[]{12, 10, 3};\nfor (int n : values) {\n    auto result = label(n);\n    if (result)\n        std::println(\"{}\", *result);\n    else std::println(\"odd {}\",\n                      result.error());\n}", "3\nodd 5\nodd 3",
+    (("return half(n).and_then(half)", [The callback already returns an expected. Chain only on success, preserving the error type. For 10 the first half produces 5 and the second returns that 5 as an error.]),
+    (".transform([](int x) {", [Run an ordinary conversion only on the remaining successes. The resulting success type becomes string. The error still travels as an int.])),
+    [For 3 the first stage fails, so neither callback runs. `transform_error` translates only the error payload. `or_else` can recover by returning another expected with the same success type. Neither callback runs on a successful input.], 43),
+  (46, "Check a filesystem error", "error_code", "<filesystem>  <print>  <system_error>", "namespace fs = std::filesystem;", "fs::path file{\"data\"};\nfile /= \"items.txt\";\nstd::println(\"{}\",\n    file.extension().string());\n\nstd::error_code ec;\nauto n = fs::file_size(\"\", ec);\nif (ec)\n    std::println(\"no size\");\nelse\n    std::println(\"{} bytes\", n);", ".txt\nno size",
+    (("file /= \"items.txt\";", [Join components using the platform’s path rules. `extension()` is a lexical operation. It can return `.txt` even if no file exists.]),
+    ("auto n = fs::file_size(\"\", ec);", [This separate query deliberately uses an empty path. The error-code overload reports the filesystem failure in ec. A true `if (ec)` means failure, the opposite of a successful expected.])),
+    [Inspect the error before using the returned size. Without ec this operation reports filesystem errors by throwing. A prior existence check cannot guarantee that a later open or size query succeeds.], 62),
+  (47, "Catch at a useful boundary", "exceptions", "<print>  <stdexcept>  <string>", "int parse(const std::string& s) {\n    auto n = std::stoi(s);\n    if (n <= 0)\n        throw std::invalid_argument(\n            \"count\");\n    return n;\n}", "try {\n    std::println(\"{}\", parse(\"0\"));\n} catch (const std::invalid_argument& e) {\n    std::println(\"bad {}\", e.what());\n}", "bad count",
+    (("auto n = std::stoi(s);", [Conversion can throw invalid_argument or out_of_range. The code also rejects a nonpositive value. This example accepts a numeric prefix; use a position check for strict token parsing.]),
+    ("catch (const std::invalid_argument& e)", [Catch by const reference. The local handler recognizes this specific category; a different exception can propagate. Use `throw;` inside a handler to propagate the same exception object.])),
+    [Failure skips the pending print and unwinds completed local objects. Catch where recovery or reporting makes sense. An exception escaping a `noexcept` function calls `std::terminate`; it does not turn into a status code.], 13),
+  (48, "Assert an invariant", "assert · NDEBUG", "<cassert>  <print>", "class Window {\n    unsigned used_{};\n    static constexpr unsigned cap = 8;\npublic:\n    bool take(unsigned n) {\n        if (n > cap - used_)\n            return false;\n        used_ += n;\n        assert(used_ <= cap);\n        return true;\n    }\n};", "Window w;\nbool ok = w.take(6);\nstd::println(\"{} {}\", ok, w.take(3));", "true false",
+    (("if (n > cap - used_)", [Check the request before modifying state. The class maintains `used_ <= cap`, so subtraction is safe. A rejected request leaves the old value untouched.]),
+    ("assert(used_ <= cap);", [This documents an internal invariant after the update. Defining `NDEBUG` disables the assertion, including evaluation of its expression.])),
+    [Never put required work inside an assertion. A caller can supply a bad request in any build; the ordinary guard handles it. The assertion instead tests a claim about the implementation itself.], 43),
+  (49, "Capture a value or a variable", "lambdas", "<print>", "", "int rate = 2;\nint total{};\nauto bill = [rate, &total](int hours) {\n    total += rate * hours;\n};\nbill(3);\nrate = 5;\nbill(2);\nstd::println(\"{}\", total);", "10",
+    (("[rate, &total]", [Store a copy of rate in the closure and refer to the original total. The brackets decide where state lives. The parentheses describe the arguments supplied on each later call.]),
+    ("rate = 5;", [The first bill added 6. The next adds 4 because the copied rate is still 2. With `[&rate, &total]` it would instead add 10.])),
+    [For a callback that escapes, a reference capture needs a lifetime argument. Capturing `this` copies a pointer, not the object. An init-capture like `[name = std::move(name)]` can transfer an owned value into the closure.], 17),
+  (50, "Accept a callable directly", "auto parameter", "<print>  <span>", "int count_if(std::span<const int> times,\n             auto accept) {\n    int matches{};\n    for (int ms : times)\n        if (accept(ms)) ++matches;\n    return matches;\n}", "int times[]{80, 100, 150};\nauto slow = [](int ms) {\n    return ms > 100;\n};\nint delayed = count_if(times, slow);\nstd::println(\"{}\", delayed);", "1",
+    (("auto accept", [An abbreviated function template. The actual closure type is deduced at the call. No function-pointer conversion or type-erased wrapper is required.]),
+    ("if (accept(ms)) ++matches;", [The caller supplies the rule; the function controls traversal. `slow` names the callable. `slow(80)` would supply a bool instead.])),
+    [When invoking immediately, take a template parameter or an abbreviated `auto` parameter. This spelling takes the callable by value. Use a reference to mutate the caller’s stateful object. Here the standard `ranges::count_if` already implements this loop.], 51),
+  (51, "Store a copyable callback", "std::function", "<print>  <functional>", "using Step = std::function<int(int)>;\n\nStep make_step(int start) {\n    return [n = start](int add) mutable {\n        n += add;\n        return n;\n    };\n}", "auto first = make_step(10);\nauto copy = first;\nint a = first(3);\nint b = copy(1);\nstd::println(\"{} {}\", a, b);", "13 11",
+    (("using Step = std::function<int(int)>;", [One fixed signature can hold objects of different callable types. This is useful for a replaceable callback or a collection of handlers. The wrapper may allocate.]),
+    ("auto copy = first;", [The copy owns a copy of the lambda, including its integer state. The first call advances its counter to 13. The second advances an independent counter to 11.])),
+    [`mutable` permits changing the closure’s own captured copy. To alias an existing function object, `std::ref` stores a non-owning wrapper; the referenced object must survive. Calling an empty function wrapper throws `std::bad_function_call`.], 52),
+  (52, "Store a move-only callback", "move_only_function", "<functional>  <memory>  <print>", "using Task =\n    std::move_only_function<int()>;\n\nTask make_task(int n) {\n    return [p = std::make_unique<int>(n)]\n    {\n        return *p;\n    };\n}", "auto task = make_task(42);\nif (task) std::println(\"{}\", task());", "42",
+    (("std::move_only_function<int()>", [C++23’s owning callable wrapper accepts a target that cannot be copied. This signature takes no arguments and returns an integer.]),
+    ("[p = std::make_unique<int>(n)]", [The closure owns its resource. Returning the wrapper moves the target into storage without requiring a copy of the pointer. Calling it does not itself transfer that resource.])),
+    [Check a possibly empty move-only wrapper before invoking it. Unlike `std::function`, invoking it empty violates a precondition. For a noncapturing callback passed to a plain function-pointer API, use a compatible lambda without a wrapper.], 16),
+  (53, "Dispatch through a base", "virtual · override", "<print>", "struct Base {\n    virtual int rate() const { return 1; }\n    virtual ~Base() = default;\n};\nstruct Rush : Base {\n    int rate() const override {\n        return 3;\n    }\n};\nint price(const Base& plan) {\n    return 4 * plan.rate();\n}", "std::println(\"{}\", price(Rush{}));", "12",
+    (("int price(const Base& plan)", [Reference binding preserves the derived object. Member lookup finds Base’s declaration. Virtual dispatch then calls Rush’s final overrider.]),
+    ("return 4 * plan.rate();", [The dynamic rate is 3. Passing Base by value instead would slice the argument and compute 4. Mark overrides with `override` so a signature mismatch becomes a diagnostic.])),
+    [A virtual destructor supports deletion through a base pointer. Explicit qualification such as `plan.Base::rate()` suppresses virtual dispatch for that call. Default arguments still come from the statically selected declaration.], 42),
+  (54, "Fix arguments in a callback", "bind_front · bind_back", "<algorithm>  <functional>  <print>", "int clamp(int x, int lo, int hi) {\n    return std::clamp(x, lo, hi);\n}", "auto percent =\n    std::bind_back(clamp, 0, 100);\nauto upper = std::bind_front(\n    clamp, 42, 0);\nstd::println(\"{} {}\",\n    percent(120), upper(30));", "100 30",
+    (("std::bind_back(clamp, 0, 100)", [C++23 binds the suffix. Expand `percent(120)` into `clamp(120, 0, 100)`. The upper limit clips the value to 100.]),
+    ("clamp, 42, 0", [`bind_front` fixes the prefix. The incoming argument goes last. `upper(30)` therefore calls `clamp(42, 0, 30)` and returns 30.])),
+    [Ordinary bound arguments are stored by value. Prefer a lambda when the arguments need rearranging or a lifetime choice should be visible. For a member pointer, `std::invoke(&Type::method, object, args...)` supplies the receiver explicitly.], 49),
+  (55, "Deduce one element type", "template<class T>", "<print>  <string>  <vector>", "template<class T>\nvoid append_twice(std::vector<T>& out,\n                  T value) {\n    out.push_back(value);\n    out.push_back(value);\n}", "std::vector<int> ids{7};\nappend_twice(ids, ids.front());\n\nstd::vector<std::string> names;\nstd::string guest{\"Mo\"};\nappend_twice(names, guest);\nstd::println(\"{} {}\", ids.size(),\n             names.size());", "3 2",
+    (("void append_twice(std::vector<T>& out,", [Match the vector’s element type to T. Both pushes update the supplied vector. Putting `typename` instead of `class` in the parameter list means the same thing here.]),
+    ("append_twice(ids, ids.front());", [The second parameter takes a value before either push. A borrowed element reference could dangle after the first append reallocates. A copy here is a correctness choice.])),
+    [Two deduced occurrences of T must agree; deduction generally does not search for a common type. A string literal is not a string. Construct the desired argument explicitly or select the specialization first when an implicit conversion is appropriate.], 19),
+  (56, "Deduce the array length", "array<T, N>", "<print>  <array>  <cstddef>", "template<class T, std::size_t N>\nauto last(const std::array<T, N>& a) {\n    static_assert(N > 0);\n    return a[N - 1];\n}", "std::array codes{4, 7, 9};\nstd::println(\"{}\", last(codes));", "9",
+    (("template<class T, std::size_t N>", [T is a type; N is a compile-time value. Each array length produces a different type. The reference keeps that type available for deduction.]),
+    ("std::array codes{4, 7, 9};", [Class template argument deduction selects `std::array<int, 3>`. Calling last deduces T and N from the array. `static_assert` rejects zero length at instantiation.])),
+    [Use a fixed array for an owned, fixed-size sequence. If a function only needs a contiguous read-only interval, accept `std::span<const T>` instead. It also works with vectors, and its dynamic size need not be a template argument.], 20),
+  (57, "Detect an available operation", "requires · if constexpr", "<print>  <array>  <concepts>", "template<class T>\nconcept HasSize = requires(const T& x) {\n    { x.size() } -> std::integral;\n};\ntemplate<class T>\nauto count(const T& x) {\n    if constexpr (HasSize<T>)\n        return x.size();\n    else return 1;\n}", "std::array values{3, 4, 5};\nstd::println(\"{} {}\", count(values),\n             count(42));", "3 1",
+    (("{ x.size() } -> std::integral;", [This compound requirement tests the expression on a const object and constrains its result type. No call is performed by the requirement. A bare `x.size();` would only test validity.]),
+    ("if constexpr (HasSize<T>)", [The integer specialization discards the size branch. An ordinary runtime if would still require both branches to compile. Each specialization deduces the result type of its surviving return.])),
+    [Use a constraint on a signature to control whether a function participates. Use `if constexpr` inside a viable function to select its implementation. A `requires` expression checks syntax; it cannot prove a semantic property such as sortedness.], 58),
+  (58, "Select a constrained overload", "concepts", "<print>  <concepts>", "template<class T>\nint rank(T) { return 0; }\n\ntemplate<std::integral T>\nint rank(T) { return 1; }\n\ntemplate<std::signed_integral T>\nint rank(T) { return 2; }", "std::println(\"{} {} {}\", rank(7),\n             rank(7u), rank(7.0));", "2 1 0",
+    (("template<std::integral T>", [A constrained type parameter. The same requirement can appear as `requires std::integral<T>` after the template parameter list or as `std::integral auto` on a function parameter.]),
+    ("template<std::signed_integral T>", [This standard concept refines integral. For the signed int both constraints hold and the more constrained overload wins. Unsigned satisfies just the integral one. Double uses the fallback.])),
+    [Concept subsumption depends on shared underlying constraints, not arbitrary mathematical implication. Build a refinement from the named base concept. Remember that `bool` satisfies `std::integral` too.], 57),
+  (59, "Preserve the caller’s argument", "forward<T>", "<print>  <utility>", "void send(int&) { std::println(\"L\"); }\nvoid send(int&&) { std::println(\"R\"); }\n\ntemplate<class T>\nvoid relay(T&& arg) {\n    send(std::forward<T>(arg));\n}", "int value = 7;\nrelay(value);\nrelay(7);", "L\nR",
+    (("void relay(T&& arg)", [T is deduced here. An int lvalue deduces T as `int&`, collapsing the parameter to `int&`. The literal deduces T as int, giving `int&&`.]),
+    ("send(std::forward<T>(arg));", [The expression naming arg is an lvalue in both calls. Forward casts it according to the original deduction, so the selected overload changes from L to R.])),
+    [Use this in a generic wrapper that passes an argument onward. `std::move` would offer even the caller’s named int as an rvalue. A parameter such as `const T&&` is not a forwarding reference.], 15),
+  (60, "Require constant evaluation", "constexpr · consteval", "<print>", "consteval int square(int n) {\n    return n * n;\n}\nconstexpr int mode(int n) {\n    if consteval {\n        return square(n);\n    } else {\n        return n;\n    }\n}\nconstinit int hits = square(2);", "constexpr int a = mode(3);\nint b = mode(3);\nstd::println(\"{} {} {}\",\n    a, b, ++hits);", "9 3 5",
+    (("consteval int square(int n)", [Ordinary calls to this immediate function must yield constant expressions. A constexpr function, by contrast, can run either during constant evaluation or at runtime.]),
+    ("if consteval", [C++23 selects this branch during constant evaluation. Initializing a requires it. The ordinary automatic variable b takes the other branch, even if optimized into a constant.])),
+    [`constinit` requires static initialization of a variable with static or thread storage duration. It does not make the object read-only; incrementing hits is legal. Use `static_assert` to enforce a constant condition at compilation.], 10),
+  (61, "Switch from tokens to lines", "getline · streams", "<iostream>  <sstream>  <string>", "", "std::istringstream in{\n    \"2\\n  red fox\\nblue\\n\"};\nint count{};\nif (!(in >> count)) return 1;\nstd::string s;\nstd::getline(in, s);\nstd::cout << '[' << s << \"]\\n\";\nwhile (std::getline(in, s))\n    std::cout << '[' << s << \"]\\n\";", "[]\n[  red fox]\n[blue]",
+    (("if (!(in >> count)) return 1;", [Formatted extraction skips leading whitespace, reads the integer, then leaves the following newline. Testing the stream checks whether the read succeeded.]),
+    ("std::getline(in, s);", [The immediately pending newline yields an empty string. The next call keeps the spaces before red. The final line can be read successfully even without a trailing newline.])),
+    [To discard the rest of a known header line, use `ignore` through the next newline. `getline(in >> std::ws, s)` skips all leading whitespace, including blank lines and indentation. Choose according to the grammar of the input.], 62),
+  (62, "Read records from a file", "std::ifstream", "<print>  <fstream>  <string>", "", "std::ifstream input{\"scores.txt\"};\nif (!input) return 1;\n\nstd::string name;\nint score{};\nint best{};\nstd::string winner;\nwhile (input >> name >> score) {\n    if (winner.empty() || score > best) {\n        winner = name;\n        best = score;\n    }\n}\nif (!winner.empty())\n    std::println(\"{} {}\", winner, best);", "Ada 9",
+    (("std::ifstream input{\"scores.txt\"};", [Open the file as a local resource owner. Check the stream immediately. Leaving the scope closes it automatically, even when the function returns early.]),
+    ("while (input >> name >> score)", [The loop body runs only after both fields were read. The first record establishes a winner even for negative scores. Strict greater-than keeps the first winner in a tie.])),
+    [This loop assumes well-formed whitespace-separated records. For diagnostics on malformed input, read one physical line at a time and parse it separately. A function accepting `std::istream&` can also consume an in-memory `std::istringstream` in a test.], 46),
+  (63, "Format an owned string or print", "format · println", "<format>  <print>", "", "auto key = std::format(\n    \"{0}/{1:04}/{0}\", \"A\", 7);\nstd::println(\"{}\", key);\nstd::println(\"{{{:#x}}}\", 42);\nstd::println(\"[{:>7.{}f}]\", 3.5, 2);", "A/0007/A\n{0x2a}\n[   3.50]",
+    (("\"{0}/{1:04}/{0}\"", [Explicit positions start at zero. The second field uses minimum width four and zero padding. `std::format` returns a string. For direct output, C++23 `std::println` adds a newline.]),
+    ("\"[{:>7.{}f}]\"", [The value is right-aligned in width seven. The next argument supplies precision two. The visible brackets make the three spaces observable.])),
+    [`{{` and `}}` emit literal braces. `#x` requests hexadecimal with a prefix. Don’t mix numbered and automatic argument positions. For an existing output string, `std::format_to(std::back_inserter(out), "{}", x)` appends without first returning a separate string.], 64),
+  (64, "Write to a limited buffer", "format_to_n", "<print>  <format>  <cstddef>", "std::size_t needed(unsigned id) {\n    char buf[4];\n    auto r = std::format_to_n(\n        buf, 4, \"{}\", id);\n    return r.size;\n}", "std::println(\"{}\", needed(12345));", "5",
+    (("auto r = std::format_to_n(", [Give a writable destination, maximum count and format string. Four characters can be written to the local array. No terminating zero is appended.]),
+    ("return r.size;", [The result reports how many characters the full formatting operation needed. The iterator `r.out` instead points just past the characters actually written. Here the two measurements are 5 and 4.])),
+    [Use `r.out - buf` for the length of the stored prefix. If a C-style consumer requires termination, reserve a separate slot and write a zero there. Check truncation before accepting the prefix as a complete field.], 63),
+  (65, "Make time units explicit", "std::chrono", "<chrono>  <print>", "using namespace std::chrono_literals;\nnamespace ch = std::chrono;", "auto t = 1s + 500ms;\nusing S = ch::seconds;\nusing F = ch::duration<double>;\nauto a = ch::duration_cast<S>(t);\nF b = t;\nstd::println(\"{} {}\",\n    t.count(), a.count());\nstd::println(\"{:.1f}\", b.count());\nstd::println(\"{}\",\n    ch::floor<S>(-t).count());", "1500 1\n1.5\n-2",
+    (("auto t = 1s + 500ms;", [Duration addition chooses a common unit. Here it is milliseconds, so the raw count is 1500. Keep the duration typed until the boundary that needs a number.]),
+    ("ch::duration_cast<S>(t)", [The integral seconds conversion truncates toward zero. A floating representation preserves 1.5. Flooring the negative duration gives −2 rather than −1.])),
+    [Choose `ceil` for a minimum delay and `floor` for a maximum budget. A time point is a location on a particular clock. Subtract two time points of the same clock to get a duration. Use `steady_clock` for elapsed time.], 67),
+  (66, "Validate an integer conversion", "in_range · cmp_less", "<print>  <utility>  <vector>", "", "std::vector v{8, 9};\nint i = -1;\nusing Size = decltype(v.size());\nstd::println(\"{}\",\n    std::cmp_less(i, v.size()));\nstd::println(\"{}\",\n    std::in_range<Size>(i));\nif (std::in_range<Size>(i)) {\n    auto k = static_cast<Size>(i);\n    if (k < v.size())\n        std::println(\"{}\", v[k]);\n}", "true\nfalse",
+    (("std::cmp_less(i, v.size())", [In mathematical order −1 is less than three. The helper compares different signedness without converting the negative number to a large unsigned value. That still does not make −1 a valid index.]),
+    ("std::in_range<Size>(i)", [Test representability in the vector’s size type. Only then cast. The second check compares the representable position with the current element count.])),
+    [Conversion safety and bounds safety are distinct. Similarly, an arithmetic result can overflow before assignment to a wider variable. Widen an operand first and check the remaining range when the inputs are not bounded.], 19),
+  (67, "Wait before using a result", "std::jthread", "<print>  <thread>", "", "int result{};\n{\n    std::jthread worker{[&result] {\n        result = 6 * 7;\n    }};\n}\nstd::println(\"{}\", result);", "42",
+    (("std::jthread worker{[&result] {", [Start a worker whose callable borrows the integer. The integer is declared before the inner scope, so it stays alive until after the worker has finished.]),
+    ("result = 6 * 7;", [There is one writer. Main reads only after the nested scope ends. A joinable jthread requests stop and joins on destruction. The completed join orders this write before the print.])),
+    [Moving the print inside the worker’s scope without another synchronization point would allow a data race. A stop request alone does not force arbitrary work to stop. Choose a future when the worker needs to return a value or propagate an exception.], 68),
+  (68, "Serialize an update", "lock_guard", "<print>  <thread>  <mutex>", "int collect(int a, int b) {\n    int total{};\n    std::mutex gate;\n    auto add = [&](int n) {\n        std::lock_guard lock{gate};\n        total += n;\n    };\n    {\n        std::jthread left{add, a};\n        std::jthread right{add, b};\n    }\n    return total;\n}", "std::println(\"{}\", collect(3, 7));", "10",
+    (("std::lock_guard lock{gate};", [Lock the shared mutex on construction. Keep the guard named: an unnamed temporary would be destroyed at the semicolon. Leaving the scope unlocks even during unwinding.]),
+    ("total += n;", [Both workers protect the entire read–modify–write with the same mutex. Their order does not matter to this sum. The worker scope ends before main uses the result.])),
+    [A join waits for completion. It does not by itself prevent two workers from racing with each other. For several distinct mutexes, `std::scoped_lock lock{a, b};` acquires them together using a deadlock-avoidance algorithm.], 69),
+  (69, "Wait for a condition", "condition_variable", "<condition_variable>  <mutex>  <print>  <thread>", "", "std::mutex m;\nstd::condition_variable cv;\nint value{};\nstd::jthread send{[&] {\n    {\n        std::lock_guard guard{m};\n        value = 7;\n    }\n    cv.notify_one();\n}};\nstd::unique_lock lock{m};\ncv.wait(lock, [&] { return value; });\nint copy = value;\nlock.unlock();\nstd::println(\"{}\", copy);", "7",
+    (("value = 7;", [The producer changes shared state while holding m, releases the lock and then notifies. Even if the notification comes early, the stored state remains observable.]),
+    ("cv.wait(lock, [&] { return value; });", [The predicate is checked under the lock. When false, wait atomically releases the lock and blocks. It reacquires the lock before checking again, including after spurious wakeups.])),
+    [Use `unique_lock` when waiting requires unlock and relock. Copy the result under the mutex and do unrelated work after releasing it. This protocol reserves zero for “not ready”. Use a separate flag or an optional to transmit every integer.], 72),
+  (70, "Get a result or an exception", "async · future", "<future>  <print>  <stdexcept>", "using Bad = std::invalid_argument;\nint load(int id) {\n    if (id < 0) throw Bad(\"id\");\n    return id;\n}", "auto result = std::async(\n    std::launch::async, load, -1);\ntry {\n    int n = result.get();\n    std::println(\"{}\", n);\n} catch (const Bad& e) {\n    std::println(\"rejected {}\",\n        e.what());\n}", "rejected id",
+    (("std::launch::async, load, -1", [Explicit asynchronous launch requests a separate thread of execution. Store the returned future. The default policy can also permit deferred evaluation.]),
+    ("int n = result.get();", [Wait if needed, consume the shared result and rethrow a stored exception here. The negative id causes the handler to run. An ordinary future cannot be read a second time with get.])),
+    [An exception escaping a raw thread function instead calls `std::terminate`. Discarding a future returned by async can block at the end of the statement. Retain the handles if independent work should overlap.], 47),
+  (71, "Count events atomically", "fetch_add", "<atomic>  <print>  <thread>", "", "std::atomic<int> hits{};\nauto record = [&] {\n    using std::memory_order_relaxed;\n    for (int i = 0; i < 100; ++i)\n        hits.fetch_add(\n            1, memory_order_relaxed);\n};\n{\n    std::jthread a{record};\n    std::jthread b{record};\n}\nstd::println(\"{}\", hits.load());", "200",
+    (("hits.fetch_add(", [A single atomic read–modify–write. An expression like `hits = hits + 1` would instead be a load and a separate store. Two such updates can lose a count.]),
+    ("1, memory_order_relaxed", [Relaxed ordering is enough because only this integer is shared here. The completed joins order both workers before the final read. Atomicity does not guarantee a lock-free implementation.])),
+    [Do not use a relaxed counter alone to announce that unrelated data is ready. For one-way publication a release store can synchronize with an acquire load that reads it. For a compound invariant start with a mutex.], 68),
+  (72, "Cancel a blocked worker", "stop_token", "<condition_variable>  <mutex>  <print>  <stop_token>  <thread>", "", "std::mutex m;\nstd::condition_variable_any cv;\nbool ready{};\nauto work = [&](std::stop_token st) {\n    std::unique_lock lock{m};\n    bool ok = cv.wait(lock, st, [&] {\n        return ready;\n    });\n    lock.unlock();\n    if (!ok) std::println(\"stopped\");\n};\nstd::jthread worker{work};\nworker.request_stop();", "stopped",
+    (("auto work = [&](std::stop_token st) {", [The jthread supplies its token because the callable accepts one. The condition variable and mutex are declared before the worker and remain alive through its join.]),
+    ("bool ok = cv.wait(lock, st, [&] {", [This interruptible overload belongs to condition_variable_any. It returns whether the predicate became true. Here ready stays false, so the stop request leads to the stopped message.])),
+    [The stop state persists even if the request happens before the worker enters wait. For a queue, separately decide whether stopping abandons pending work or drains it first. A stop request is cooperative cancellation, not thread termination.], 69),
+)
+#let groups = (("Values & calls", "Initialization, deduction, arguments, returns"), ("Classes as values", "Constructors, enums, special members, ordering"), ("Lifetime & ownership", "RAII, borrows, moves, strong and weak owners"), ("Containers", "Sequences, spans, maps, sets, hash tables"), ("Algorithms", "Erase, search, sort, transform, reduce"), ("Text & ranges", "Strings, views, splitting, pipes, zip, enumerate"), ("Optional & variant", "Absence, alternatives, std::visit, overloads"), ("Results & errors", "expected, parsing, chaining, exceptions"), ("Callables & dispatch", "Captures, function objects, type erasure"), ("Generic code", "Templates, concepts, forwarding, constants"), ("I/O, time & numbers", "Streams, files, format, clocks, conversions"), ("Concurrency", "jthread, locks, waits, futures, atomics"))
+#let boards = (
+  ("Pass or return a value", "Arguments & results", ((4, "Small independent value", "int cost(int units)", "No alias to the caller’s number."), (4, "Inspect an existing object", "bool active(const User& u)", "Bind directly. Do not retain a borrow past the object’s lifetime."), (4, "Mutate a required object", "void edit(User& u)", "A write through u reaches the caller."), (14, "Optional borrow", "User* find(Id id)", "Null means absent. A non-null result still needs a live owner."), (31, "Read some text", "void scan(std::string_view text)", "No copy of the characters. The view need not end in a zero byte."), (20, "Read contiguous values", "int sum(std::span<const int> xs)", "For writable elements use span<int>."), (4, "Keep an owned string", "void set(std::string name)", "Move from the local parameter into storage."), (16, "Take unique ownership", "void submit(std::unique_ptr<Job> job)", "A named owner needs an explicit move at the call."), (6, "Return a new object", "return Widget{args...};", "A same-type prvalue needs no copy. For a named local, write return result;."), (59, "Forward through a wrapper", "std::forward<T>(arg)", "Requires the matching deduced T. Do not forward a consumed argument a second time."))),
+  ("What does the type mean?", "Values & alternatives", ((3, "Both values always exist", "std::pair<Id, Item>", "Use a struct when field names convey meaning. Unpack with auto [id, item]."), (3, "Several positional fields", "std::tuple<Id, Price, Count>", "std::get<1>(row) selects Price. std::apply(f, row) expands the fields into arguments."), (37, "Zero or one value", "std::optional<Item>", "No failure reason. value_or supplies an eager fallback."), (43, "Success or a reason", "std::expected<Item, Error>", "Return an Item or std::unexpected(error). The success type can be void."), (39, "One of a fixed set", "std::variant<Idle, Busy, Failed>", "The alternatives are part of the type. Include monostate for a deliberately empty first alternative."), (39, "Check a known alternative", "std::holds_alternative<Busy>(state)", "Prefer get_if when you also need access to the object."), (40, "Produce a common result", "std::visit<Result>(visitor, state)", "Every possible invocation must support the requested result. With no explicit Result, the return types and value categories must match."), (42, "Several variants at once", "std::visit(visitor, left, right)", "Supply a valid operation for every combination of alternatives, including combinations absent in your sample input."), (39, "A type chosen outside the list", "std::any payload", "Include <any>. Use std::any_cast<T>(&payload) for a pointer probe. Requires a copyable stored type; offers no exhaustive visit."), (53, "Behavior chosen at runtime", "std::unique_ptr<Base>", "Use virtual dispatch when concrete types vary independently. A borrowed Base& also dispatches virtually."))),
+  ("Which container?", "Storage & complexity", ((56, "Fixed extent, owns values", "std::array<T, N>", "Contiguous. N is part of the type. Passing by value copies the array."), (19, "Growable, random access", "std::vector<T>", "Contiguous except vector<bool>. Amortized constant append, linear middle insertion."), (19, "Both ends are active", "std::deque<T>", "Constant-time end operations and random access. Storage is not contiguous."), (19, "First in, first out", "std::queue<T>", "Push at the back, read front, then pop. Pop discards; it does not return a value."), (27, "Repeatedly remove the best", "std::priority_queue<T>", "Largest by default. Constant-time top. Heap push and pop take logarithmically many comparisons."), (25, "Relink existing nodes", "std::list<T>", "No random access. Constant single-node splice for compatible allocators. Locating a position can dominate."), (22, "Ordered lookup", "std::map<K, V>", "Logarithmic lookup, sorted traversal. Use multimap when equal keys should remain separate."), (21, "Hashed lookup", "std::unordered_map<K, V>", "Average constant lookup. Worst case linear. Supply compatible hash and equality for custom keys."), (24, "Unique membership", "std::set<T> / std::unordered_set<T>", "Choose ordering for bounds and sorted traversal, hashing for unordered membership."), (20, "Borrow, do not store", "std::span<T>", "View of a contiguous sequence. No storage ownership or reallocation tracking."))),
+  ("Which handles survive?", "Lifetime & invalidation", ((19, "Vector storage moves", "v.reserve(larger_capacity)", "A reallocation invalidates every pointer, reference and iterator into the old storage, including end."), (19, "Append without reallocation", "v.push_back(x)", "Existing elements stay put. The old end iterator is invalid, including one saved by range-for."), (25, "Vector middle insertion", "v.insert(pos, x)", "Even without reallocation, positions at and after pos are invalidated."), (25, "Vector erasure", "it = v.erase(it)", "At and after the erased position, use new iterators. Do not increment the returned successor again."), (22, "Ordered map or set", "m.erase(key)", "Inserting preserves existing element handles. Erasing invalidates only handles to removed elements."), (21, "Rehash", "m.rehash(n)", "Iterators are invalidated. Pointers and references to surviving elements remain valid."), (31, "Modify a string", "s.append(suffix)", "Old character pointers and views may be invalidated. Rebuild the view after changing the string."), (39, "Replace a variant alternative", "state.emplace<Busy>(args...)", "The previous object is destroyed. A pointer obtained from get_if is a borrow, not a snapshot."), (16, "Move a unique owner", "auto q = std::move(p);", "A pointer to the pointee survives the transfer. It does not survive deletion by the new owner."), (18, "Temporary receiver", "auto name = make_label().get();", "A value result can survive. Returning a reference through a call does not by itself extend the receiver’s lifetime."))),
+  ("Pick the algorithm", "Algorithms & views", ((26, "Need the first match", "std::ranges::find_if(xs, pred)", "Returns a position. Check end. With a temporary owning container the result can instead be std::ranges::dangling."), (26, "Need only a boolean", "std::ranges::any_of(xs, pred)", "Short-circuit. all_of and none_of return true on an empty range."), (26, "Need a count", "std::ranges::count_if(xs, pred)", "Visit the entire input. Use count for equality with one value."), (27, "Select one rank", "std::ranges::nth_element(v, mid)", "Average linear work. Neither side is fully sorted. Use partial_sort for a sorted prefix."), (28, "Find all matching sorted keys", "std::ranges::equal_range(v, k)", "A half-open subrange. Search with the same ordering used to sort."), (25, "Remove consecutive duplicates", "auto tail = std::ranges::unique(v);", "Sort first if equal keys may be separated. Erase [tail.begin(), tail.end()) to shrink the vector."), (34, "Generate a bounded sequence", "std::views::iota(0, n)", "Half-open. Use compatible bound types and ensure the bound is reachable."), (36, "Batches or rolling windows", "views::chunk(n) / views::slide(n)", "Positive n. Chunk has a possible short final batch. Slide has overlapping full windows only."), (33, "Flatten a nested sequence", "std::views::join", "Use C++23 join_with to insert a delimiter between adjacent inner ranges."), (29, "Reduce in order", "std::ranges::fold_left(v, init, op)", "For accumulate choose the seed type deliberately. For reduce verify that regrouping is acceptable."))),
+  ("Forms you meet in headers", "Declarations & linkage", ((10, "Type alias", "using Id = unsigned;", "A synonym, not a new type. A using-declaration such as using std::swap; imports a name instead."), (10, "Shared definition in a header", "inline int count{};", "One entity across translation units under the inline definition rules. Inline does not require inlining a call."), (10, "Definition in another file", "extern int count;", "Declaration only. Supply exactly one definition of an ordinary non-inline variable if it is odr-used."), (10, "Restrict a helper to this file", "namespace { int serial(); }", "An unnamed namespace gives the helper internal linkage."), (55, "Dependent nested type", "typename T::value_type", "Explicitly tell the parser a dependent name denotes a type. Some type-only contexts allow omission."), (59, "Dependent member template", "obj.template read<int>()", "The template keyword makes the angle brackets unambiguous in a dependent expression."), (58, "Constraint on a template", "template<std::integral T>", "An abbreviated parameter is std::integral auto x. A trailing requires-clause can relate several parameters."), (60, "Compile-time check", "static_assert(sizeof(int) >= 4);", "Reject unsupported targets during compilation. Use assert for runtime invariants in debug builds."), (53, "Import a hidden overload", "using Base::write;", "A new derived declaration can hide all base declarations of that name. This brings the overload set back."), (54, "Select C language linkage", "extern \"C\" int read_id(int);", "Language linkage does not make arbitrary class layouts binary compatible. The two sides still need a matching ABI."))),
+  ("Callable vocabulary", "Functions & lambdas", ((49, "Save a snapshot", "[n](int x) { return x + n; }", "Captured when the lambda is built. Copying a view still only copies a borrow."), (49, "Write through an alias", "[&n] { ++n; }", "n must outlive every invocation. Reference capture alone does not need mutable."), (51, "Keep mutable local state", "[n = 0]() mutable { return ++n; }", "Each closure copy has an independent counter."), (17, "Refer to the current object", "[this] { return id; }", "Captures a pointer. Use [*this] for an object copy when copying is meaningful."), (50, "Accept a concrete callable", "void run(auto fn)", "Invoked directly with its deduced type. Use auto& to update the caller’s object."), (51, "Store a copyable target", "std::function<int(int)>", "Erase the concrete type behind one signature. A stateful closure can be stored here."), (52, "Store a noncopyable target", "std::move_only_function<void()>", "C++23. Useful for a task capturing a unique_ptr. Check the wrapper before invoking if it may be empty."), (54, "Pass a plain function pointer", "int (*op)(int)", "A suitable captureless lambda can convert to this type. Capturing lambdas need storage for their state."), (54, "Select a data member", "int Row::*key = &Row::id;", "Read row.*key or ptr->*key. std::invoke(key, row) does the same selection."), (42, "Combine lambda overloads", "using F::operator()...;", "In a class derived from F..., expand a using-declaration for each call operator."))),
+  ("Format fields at a glance", "Text & output", ((63, "Choose argument positions", "\"{1} {0}\", \"A\", \"B\"", "B A. Indexing starts at zero. Use all automatic or all manual positions in one format string."), (63, "Align right", "\"[{:>5}]\", 12", "Width five, three spaces before 12. Use < for left and ^ for center."), (63, "Fill and center", "\"{:*^5}\", 7", "**7**. The fill character precedes the alignment marker."), (63, "Pad a number", "\"{:04}\", 7", "0007. Width is a minimum, so 12345 stays 12345."), (63, "Show sign", "\"{:+}\", 4", "+4. A negative value already carries its minus sign."), (63, "Hex with prefix", "\"{:#x}\", 42", "0x2a. Use X for uppercase and b for binary."), (63, "Two fractional digits", "\"{:.2f}\", 3.5", "3.50. With f the precision counts digits after the decimal point."), (63, "Dynamic precision", "\"{:.{}f}\", 3.5, 3", "3.500. The nested field consumes the next argument."), (63, "Literal braces", "\"{{{}}}\", 7", "{7}. Double each literal brace around the replacement field."), (64, "Append to a string", "std::format_to(out, \"{}\", n);", "Use auto out = std::back_inserter(s); with <format> and <iterator>. No zero terminator is appended by format_to."))),
+  ("Which header declares it?", "Lookup by spelling", ((27, "<algorithm>", "ranges::sort · ranges::fold_left", "Also find, count_if, transform, lower_bound and max_element. For erase_if include the relevant container header."), (29, "<numeric> · <iterator>", "accumulate · back_inserter", "The former also supplies reduce and iota. The latter supplies begin, end, size and ssize."), (34, "<ranges> · <span>", "views::filter · ranges::to · span", "Include the algorithm header separately for ranges::sort. A view adaptor and a range algorithm are different operations."), (31, "<string> · <string_view>", "string · getline · string_view", "string_view does not imply a terminating zero. Include <charconv> for from_chars and to_chars."), (17, "<memory> · <utility>", "unique_ptr · move · forward", "memory also owns shared_ptr and weak_ptr. utility declares pair, exchange, as_const, in_range and to_underlying."), (42, "<variant> · <optional> · <expected>", "visit · nullopt · unexpected", "Each vocabulary type lives in its matching header. Use <tuple> for tuple, tie and apply and <any> for any_cast."), (51, "<functional> · <concepts>", "invoke · function · integral", "functional also declares ref, bind_front, bind_back and move_only_function. Include <type_traits> for remove_cvref_t."), (63, "<format> · <print>", "format · format_to · println", "Include <iostream> for cin and cout, <fstream> for file streams and <sstream> for string streams."), (46, "<filesystem> · <system_error>", "path · error_code · errc", "Standard exception classes such as invalid_argument and runtime_error are in <stdexcept>."), (67, "<thread> · <mutex> · <future>", "jthread · scoped_lock · async", "Use <atomic>, <condition_variable>, <stop_token> and <chrono> for their respective primitives."))),
+)
+#let total=84
+#let group(n)=calc.floor((n - 1)/6)
+#let color(n)=calc.rem(group(n),4)
+#let footer(p)={
+  rule()
+  let button(n,t)=go(n,block(width:100%,above:0pt,below:0pt,inset:(y:10pt),text(size:11.6pt,weight:675,fill:teal,t)))
+  grid(columns:(40pt,47pt,61pt,42pt,1fr,auto),align:horizon,
+    button(1,"Map"),button(if p>=40 and p<=75 {3} else {2},"Index"),button(76,"Choose"),
+    button(if p==1 {total} else {p - 1},"Prev"),button(if p==total {1} else {p+1},"Next →"),
+    digits(pad(p)+" / "+str(total),size:11.5pt))
+}
+#let start(p,section,tag,name,col:teal)={
+  pagebreak(weak:true)
+  context assert(here().page()==p,message:"Pagination: "+name)
+  grid(columns:(1fr,auto),align:horizon,go(1,[#flag(col)#h(5pt)#caps(section,col:col)]),digits(tag,size:11.9pt,col:muted))
+  v(12pt)
+  context {
+    let scale=calc.min(1,(cw - 2pt)/measure(title(name)).width)
+    assert(scale>.765,message:"Shorten title: "+name)
+    heading(level:1,title(name,size:scale*26.5pt))
+  }
+  v(10pt)
+}
+#let chip(p,t,i:0)=go(p,block(width:100%,above:0pt,below:0pt,fill:soft.at(i),radius:5pt,inset:8pt,
+  grid(columns:(1fr,19pt),column-gutter:4pt,align:horizon,text(size:12.55pt,weight:690,fill:tones.at(i),t),align(end,digits(pad(p),col:tones.at(i))))))
+#let codebox(code,light:false,i:0)={
+  let n=calc.max(..code.split("\n").map(s=>s.len()))
+  assert(n<=42,message:"Line width: "+code)
+  let fs=calc.min(if light {13.6pt} else {13.3pt},(cw - 22pt)/(.56*n))
+  block(width:100%,above:0pt,below:0pt,breakable:false,radius:6pt,fill:if light {soft.at(i)} else {nightbg},inset:(x:10pt,y:9pt),{
+    set raw(theme:if light {day} else {night})
+    show raw.where(block:true): set text(font:mono,size:fs,weight:if light {550} else {470},ligatures:false,fill:if light {ink} else {ivory})
+    set par(leading:5.45pt)
+    raw(code,block:true,lang:"cpp")
+  })
+}
+#let result(s,tag:"Output")=block(width:100%,above:0pt,below:0pt,fill:rgb("#203751"),radius:5pt,inset:9pt,
+  grid(columns:(61pt,1fr),align:horizon,caps(tag,col:mint),text(font:mono,fill:white,size:13pt,weight:620,ligatures:false,s)))
+#set page(height:auto,footer:context footer(here().page()),footer-descent:23%)
+#start(1,"C++23   /   Modern idioms","EDITION 16","Modern C++23")
+#grid(columns:(1fr,1fr),gutter:6pt,chip(2,"Index · 01–36"),chip(3,"Index · 37–72",i:1),chip(42,"std::variant",i:2),chip(43,"std::visit",i:3))
+#v(15pt)
+#for (j,pair) in groups.enumerate() {
+  let col=tones.at(calc.rem(j,4))
+  go(4+j*6,block(width:100%,inset:(y:9pt),above:0pt,below:0pt,stroke:(top:.55pt+hair),{
+    grid(columns:(24pt,1fr,auto),align:horizon,digits(pad(j+1),col:col),text(size:14.7pt,weight:735,pair.first()),digits(pad(4+j*6)+"–"+pad(9+j*6),col:col))
+    v(5pt)
+    text(size:12.6pt,fill:muted,pair.last())
+  }))
+}
+#v(13pt)
+#caps("Quick decisions",col:teal)
+#v(8pt)
+#grid(columns:(1fr,1fr),gutter:5pt,..boards.enumerate().map(((i,entry))=>chip(76+i,entry.at(1),i:calc.rem(i,4))))
+#v(13pt)
+#text(size:12pt,fill:muted)[The first code block gives the declarations or the working expression. *Call* shows the code inside `main`. The listed headers and the example ZIP give you the complete programs.]
+#for half in range(2) {
+  start(2+half,"Topic index",str(half+1)+" / 2",if half==0 {"Values to ranges"} else {"Results to concurrency"})
+  for j in range(6*half,6*half+6) {
+    let col=tones.at(calc.rem(j,4))
+    v(8pt)
+    caps(pad(j+1)+"   "+groups.at(j).first(),col:col)
+    v(6pt)
+    for row in topics.slice(j*6,j*6+6) {
+      let (n,title,term,..rest)=row
+      go(n+3,block(width:100%,inset:(y:6pt),above:0pt,below:0pt,stroke:(top:.55pt+hair),{
+        grid(columns:(1fr,auto,18pt),align:horizon,column-gutter:5pt,
+          context {let k=calc.min(1,(cw - 33pt - measure(digits(term,size:11.8pt)).width)/measure(text(size:13.3pt,weight:650,title)).width)
+            if k>.84 {text(size:k*13.3pt,weight:650,title)} else {text(size:12.9pt,weight:650,title)}},
+          digits(term,col:muted,size:11.8pt),align(end,digits(pad(n+3),col:col)))
+      }))
+    }
+    v(6pt)
+  }
+  chip(3 - half,if half==0 {"Next index"} else {"First index"})
+}
+#for row in topics {
+  let (n,title,term,headers,decls,call,answer,notes,decision,related)=row
+  let i=color(n)
+  let col=tones.at(i)
+  start(n+3,groups.at(group(n)).first(),pad(n)+" / 72",title,col:col)
+  grid(columns:(1fr,auto),align:horizon,digits(term,col:col,size:13.3pt),go(76,digits("Choose ↗",size:11.7pt,col:teal)))
+  v(6pt)
+  text(size:11.7pt,fill:muted,font:mono,headers)
+  if n==62 {
+    v(8pt)
+    result("Bea 4\nAda 9\nCal 9",tag:"scores.txt")
+  }
+  v(10pt)
+  if decls!="" {
+    codebox(decls)
+    v(9pt)
+    caps("Call",col:col)
+    v(6pt)
+  }
+  codebox(call)
+  v(4pt)
+  result(answer)
+  v(15pt)
+  grid(columns:(1fr,auto),caps("Read the code",col:col),go(n+3,digits("↑ Code",col:col)))
+  for (piece,note) in notes {
+    v(10pt)
+    codebox(piece,light:true,i:i)
+    v(7pt)
+    note
+  }
+  v(14pt)
+  block(width:100%,above:0pt,below:0pt,inset:(left:10pt),stroke:(left:2pt+col),{
+    set text(size:12.85pt)
+    set par(leading:5.6pt)
+    decision
+  })
+  v(14pt)
+  chip(related+3,topics.at(related - 1).at(1),i:i)
+  v(9pt)
+  grid(columns:(1fr,)*6,gutter:4pt,..range(6).map(k=>{
+    let dest=group(n)*6+4+k
+    go(dest,block(above:0pt,below:0pt,width:100%,radius:4pt,inset:(y:7pt),fill:if dest==n+3 {nightbg} else {soft.at(i)},
+      align(center,digits(pad(dest),col:if dest==n+3 {mint} else {col}))))
+  }))
+}
+#for (i,board) in boards.enumerate() {
+  let (title,tag,rows)=board
+  let col=tones.at(calc.rem(i,4))
+  start(76+i,"Decision table",pad(i+1)+" / 09",title,col:col)
+  for (n,name,form,why) in rows {
+    go(n+3,block(width:100%,above:0pt,below:0pt,inset:(y:8pt),stroke:(top:.6pt+hair),{
+      grid(columns:(1fr,auto),column-gutter:5pt,align:horizon,text(size:13.6pt,weight:710,name),digits(pad(n+3)+" ↗",col:col))
+      v(6pt)
+      block(width:100%,above:0pt,below:0pt,inset:7pt,radius:5pt,fill:soft.at(calc.rem(i,4)),
+        text(font:mono,fill:col,size:12.45pt,weight:610,ligatures:false,form))
+      v(5pt)
+      text(size:12.8pt,why)
+    }))
+  }
+  v(10pt)
+  grid(columns:(1fr,1fr),gutter:4pt,..boards.enumerate().map(((j,b))=>chip(76+j,b.at(1),i:calc.rem(j,4))))
+}
+#context assert(counter(page).final().first()==total)

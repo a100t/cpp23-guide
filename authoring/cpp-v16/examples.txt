@@ -1,0 +1,302 @@
+@@ 3 │ string,string_view,utility
+using Names = std::pair<
+    std::string, std::string>;
+
+Names split(std::string_view path) {
+    auto cut = path.rfind('/');
+    if (cut == path.npos)
+        return {"", std::string{path}};
+    return {
+        std::string{path.substr(0, cut)},
+        std::string{path.substr(cut + 1)}
+    };
+}
+---
+auto [dir, file] = split("src/main.cpp");
+std::println("{} | {}", dir, file);
+==
+src | main.cpp
+@@ 4 │ string,utility
+struct User { std::string name; };
+
+bool named(const User& user) {
+    return !user.name.empty();
+}
+void rename(User& user, std::string name)
+{
+    user.name = std::move(name);
+}
+---
+User editor{};
+std::string draft{"Ada"};
+rename(editor, draft);
+draft[0] = 'I';
+std::println("{} {} {}", named(editor),
+             editor.name, draft);
+==
+true Ada Ida
+@@ 14 │ algorithm,span
+struct Part { int id, stock; };
+
+Part* lookup(std::span<Part> parts,
+             int id) {
+    auto pos = std::ranges::find(
+        parts, id, &Part::id);
+    if (pos == parts.end())
+        return nullptr;
+    return &*pos;
+}
+---
+Part parts[]{{7, 3}, {9, 4}};
+if (auto p = lookup(parts, 7))
+    --p->stock;
+std::println("{} {}", parts[0].stock,
+             lookup(parts, 8) == nullptr);
+==
+2 true
+@@ 19 │ vector
+std::vector<int> queue;
+queue.reserve(4);
+std::println("{} {}", queue.size(),
+             queue.capacity() >= 4);
+
+queue.push_back(7);
+queue.resize(3, 9);
+std::println("{} {} {}", queue.size(),
+             queue.front(), queue.back());
+==
+0 true\n3 7 9
+@@ 21 │ string,unordered_map
+std::unordered_map<std::string, int> hits;
+hits.reserve(16);
+std::string events[]{"get", "put", "get"};
+
+for (const auto& event : events)
+    ++hits[event];
+
+std::println("{} {}", hits.at("get"),
+             hits.contains("delete"));
+==
+2 false
+@@ 26 │ algorithm,vector
+struct Job {
+    int id;
+    bool ready;
+};
+---
+std::vector<Job> jobs{
+    {7, false}, {8, true}, {9, true}};
+auto task = std::ranges::find_if(
+    jobs, &Job::ready);
+if (task != jobs.end())
+    std::println("run {}", task->id);
+
+bool done = std::ranges::all_of(
+    jobs, &Job::ready);
+std::println("all ready: {}", done);
+==
+run 8\nall ready: false
+@@ 30 │ algorithm,iterator,vector
+std::vector prices{10, 20, 30};
+std::vector<int> discounted;
+discounted.reserve(prices.size());
+
+std::ranges::transform(
+    prices,
+    std::back_inserter(discounted),
+    [](int price) { return price - 2; });
+
+for (int n : discounted)
+    std::print("{} ", n);
+==
+8 18 28
+@@ 34 │ ranges,vector
+struct Job { int id; bool ready; };
+namespace v = std::views;
+---
+std::vector<Job> queue{
+    {2, true}, {4, false}, {6, true}};
+
+auto ids = queue
+    | v::filter(&Job::ready)
+    | v::transform(&Job::id)
+    | std::ranges::to<std::vector>();
+
+queue.clear();
+for (int id : ids)
+    std::print("{} ", id);
+==
+2 6
+@@ 36 │ ranges,vector
+namespace v = std::views;
+---
+std::vector events{1, 2, 3, 4, 5};
+auto recent = events | v::reverse
+                     | v::take(2);
+for (int id : recent)
+    std::print("{} ", id);
+
+auto rest = events | v::drop(2);
+for (int id : rest)
+    std::print("{} ", id);
+==
+5 4 3 4 5
+@@ 39 │ string,variant
+struct Idle {};
+struct Loading { int percent; };
+struct Failed { std::string reason; };
+using State =
+    std::variant<Idle, Loading, Failed>;
+---
+State state;
+std::println("{}",
+    std::holds_alternative<Idle>(state));
+
+state = Loading{40};
+if (auto job =
+    std::get_if<Loading>(&state))
+    job->percent += 5;
+std::println("{}",
+    std::get<Loading>(state).percent);
+==
+true\n45
+@@ 40 │ format,string,variant
+using Cell =
+    std::variant<int, std::string>;
+
+std::string render(const Cell& cell) {
+    return std::visit([](const auto& x) {
+        return std::format("[{}]", x);
+    }, cell);
+}
+---
+Cell value = 42;
+std::println("{}", render(value));
+value = std::string{"ready"};
+std::println("{}", render(value));
+==
+[42]\n[ready]
+@@ 41 │ variant
+struct Add { int amount; };
+struct Reset {};
+using Edit = std::variant<Add, Reset>;
+
+struct Apply {
+    int total{};
+    void operator()(Add a) {
+        total += a.amount;
+    }
+    void operator()(Reset) { total = 0; }
+};
+---
+Edit log[]{
+    Add{4}, Add{2}, Reset{}, Add{9}};
+Apply apply;
+for (const auto& edit : log) {
+    std::visit(apply, edit);
+    std::print("{} ", apply.total);
+}
+==
+4 6 0 9
+@@ 42 │ string,variant
+template<class... F>
+struct Overload : F... {
+    using F::operator()...;
+};
+
+struct Read { std::string path; };
+struct Stop {};
+using Command = std::variant<Read, Stop>;
+---
+auto describe = Overload{
+    [](const Read& r) {
+        return "read " + r.path;
+    },
+    [](Stop) {
+        return std::string{"stop"};
+    }
+};
+Command cmd = Read{"notes"};
+std::println("{}",
+    std::visit(describe, cmd));
+cmd = Stop{};
+std::println("{}",
+    std::visit(describe, cmd));
+==
+read notes\nstop
+@@ 45 │ expected,string
+using Result = std::expected<int, int>;
+
+Result half(int n) {
+    if (n % 2) return std::unexpected(n);
+    return n / 2;
+}
+
+auto label(int n) {
+    return half(n).and_then(half)
+        .transform([](int x) {
+            return std::to_string(x);
+        });
+}
+---
+int values[]{12, 10, 3};
+for (int n : values) {
+    auto result = label(n);
+    if (result)
+        std::println("{}", *result);
+    else std::println("odd {}",
+                      result.error());
+}
+==
+3\nodd 5\nodd 3
+@@ 47 │ stdexcept,string
+int parse(const std::string& s) {
+    auto n = std::stoi(s);
+    if (n <= 0)
+        throw std::invalid_argument(
+            "count");
+    return n;
+}
+---
+try {
+    std::println("{}", parse("0"));
+} catch (const std::invalid_argument& e) {
+    std::println("bad {}", e.what());
+}
+==
+bad count
+@@ 51 │ functional
+using Step = std::function<int(int)>;
+
+Step make_step(int start) {
+    return [n = start](int add) mutable {
+        n += add;
+        return n;
+    };
+}
+---
+auto first = make_step(10);
+auto copy = first;
+int a = first(3);
+int b = copy(1);
+std::println("{} {}", a, b);
+==
+13 11
+@@ 62 │ fstream,string
+std::ifstream input{"scores.txt"};
+if (!input) return 1;
+
+std::string name;
+int score{};
+int best{};
+std::string winner;
+while (input >> name >> score) {
+    if (winner.empty() || score > best) {
+        winner = name;
+        best = score;
+    }
+}
+if (!winner.empty())
+    std::println("{} {}", winner, best);
+==
+Ada 9
