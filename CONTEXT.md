@@ -1,11 +1,22 @@
 # C++23 guide — continuation checkpoint
 
-**V17 is the latest edition.** The reader wants the everyday language and standard library taught together. Lead with concrete idiomatic code, then explain why it works and when to choose it. Give major topics room to develop. Avoid setup tutorials, repeated comparisons with C and an emphasis on specialist tricks. Keep prior editions intact.
+**V18 is the latest edition.** The reader wants the everyday language and standard library taught together. Lead with concrete idiomatic code, then explain why it works and when to choose it. Give major topics room to develop. Avoid setup tutorials, repeated comparisons with C and an emphasis on specialist tricks. Keep prior editions intact.
 
 ```sh
 git clone https://github.com/a100t/cpp23-guide.git
 cd cpp23-guide
 ```
+
+### V18 authoring · independent writing
+
+The first 96 pages preserve v17 destinations. The practice index is p. 97, the exercises pp. 98–111 and the answers pp. 112–125. `authoring/cpp-v18/0*.txt` supplies the contract, code with the missing part marked by `«…»`, any test helper, four calls with two expected results, the near-miss substitution and the explanations. `practice.py` generates the same C++ test harness for all three versions. Starter files intentionally stop at a `#error` until completed. The offline site works without scripts.
+
+```sh
+python authoring/cpp-v18/release18.py
+python authoring/cpp-v18/audit18.py
+```
+
+The Windows GCC 14.2 check verified the 84 original programs and all 14 solution/near-miss pairs. The 56 calls passed the reference solutions and exposed 19 incorrect results across the 14 flawed versions. The audit checks the PDF, ZIP, browser navigation and embedded download contents.
 
 ### V17 authoring · two more chapters
 

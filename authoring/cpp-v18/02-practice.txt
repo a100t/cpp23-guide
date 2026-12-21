@@ -1,0 +1,181 @@
+@@ 08 │ Translate a timeout │ 45 │ expected,string_view,string
+Accept a decimal digit as a number of seconds. Convert 0 through 5 to milliseconds. Report `digit` for bad syntax and `limit` for larger digits.
+using Text = std::string_view;
+using Result = std::expected<int, Text>;
+Result digit(char c) {
+    if (c < '0' || c > '9')
+        return std::unexpected("digit");
+    return c - '0';
+}
+Result timeout(char c) {
+«    return digit(c).and_then(
+        [](int n) -> Result {
+            if (n > 5)
+                return std::unexpected(
+                    "limit");
+            return n * 1000;
+        });»
+}
+===
+std::string show(char c) {
+    auto r = timeout(c);
+    if (r) return std::to_string(*r);
+    return std::string{r.error()};
+}
+==
+show('x') │ digit │ digit
+show('0') │ 0 │ 0
+show('5') │ 5000 │ limit
+show('6') │ limit │ limit
+n > 5 │ n >= 5
+Let the conversion stage return another Result. A failed first stage must skip it.
+`and_then` passes through a parse failure. A digit is valid syntax even when it violates the application limit. An exact-boundary test distinguishes the inclusive policy from the strict one.
+@@ 09 │ Freeze a shipping rate │ 49 │ functional
+Create a callback that remembers the rate in effect at creation. Later price changes must not alter an existing quote. All values are small integers.
+using Quote = std::function<int(int)>;
+Quote quote(int& rate) {
+«    return [rate](int units) {
+        return rate * units;
+    };»
+}
+===
+int bill(int old, int now, int units) {
+    auto price = quote(old);
+    old = now;
+    return price(units);
+}
+==
+bill(2,2,4) │ 8 │ 8
+bill(2,5,4) │ 8 │ 20
+bill(5,1,3) │ 15 │ 3
+bill(7,8,0) │ 0 │ 0
+[rate] │ [&rate]
+Identify the value needed when the closure is created and the separate argument supplied at the call.
+The reference capture still points to a live integer during this test, but reads its later value. Storing that closure beyond the integer’s lifetime would also create a dangling reference. Taking a small snapshot by value avoids both problems.
+@@ 10 │ Preserve a generic return │ 59 │ utility,type_traits
+Forward the argument to select the right overload. Preserve the return type of `access`, including a writable reference for a named Box.
+struct Box { int n; };
+int& access(Box& b) { return b.n; }
+int access(Box&& b) { return b.n; }
+
+template<class T>
+«decltype(auto) relay(T&& box) {
+    return access(std::forward<T>(box));
+}»
+===
+bool named_ref() {
+    Box box{4};
+    return std::is_same_v<
+        decltype(relay(box)), int&>;
+}
+bool temp_ref() {
+    return std::is_reference_v<
+        decltype(relay(Box{5}))>;
+}
+int read(int n) {
+    Box box{n};
+    return relay(box);
+}
+==
+named_ref() │ true │ false
+temp_ref() │ false │ false
+read(4) │ 4 │ 4
+relay(Box{7}) │ 7 │ 7
+decltype(auto) relay │ auto relay
+The argument and return value cross two separate deduction boundaries. Solve each one independently.
+`std::forward` preserves the category at the call into access. Plain auto on the wrapper still drops the returned reference. A test that compares only integers passes even when the type-level contract is broken.
+@@ 11 │ Bill whole minutes │ 65 │ chrono
+Charge one unit per started minute. Return the smallest whole minute count that covers a nonnegative duration in seconds.
+using Seconds = std::chrono::seconds;
+using Minutes = std::chrono::minutes;
+
+auto units(Seconds elapsed) {
+«    return std::chrono::ceil<Minutes>(
+        elapsed).count();»
+}
+===
+==
+units(Seconds{0}) │ 0 │ 0
+units(Seconds{60}) │ 1 │ 1
+units(Seconds{61}) │ 2 │ 1
+units(Seconds{119}) │ 2 │ 2
+std::chrono::ceil │ std::chrono::round
+Convert the duration before extracting its count. The direction of rounding is part of the contract.
+Nearest rounding passes at 119 seconds and fails at 61. The extra second has already started the second minute. Rounding up preserves exact multiples and the zero case.
+@@ 12 │ Claim a limited resource │ 71 │ atomic
+Atomically claim one slot if the nonnegative count is positive. Never let it go below zero. Return the caller’s success flag.
+using Slots = std::atomic<int>;
+
+bool claim(Slots& left) {
+«    int seen = left.load();
+    while (seen > 0) {
+        if (left.compare_exchange_weak(
+                seen, seen - 1))
+            return true;
+    }
+    return false;»
+}
+===
+int winners(int count, int attempts) {
+    Slots left{count};
+    int won{};
+    for (int i=0; i<attempts; ++i)
+        if (claim(left)) ++won;
+    return won;
+}
+int balance(int count) {
+    Slots left{count};
+    claim(left);
+    return left.load();
+}
+==
+winners(2,1) │ 1 │ 1
+winners(1,2) │ 1 │ 0
+winners(0,3) │ 0 │ 0
+balance(1) │ 0 │ 1
+seen > 0 │ seen > 1
+Use a conditional atomic update. A failed comparison refreshes the expected value. Retry while that value is positive.
+The wrong guard strands the last slot. These sequential checks cover the boundary, not all interleavings. The concurrent argument is that only a successful compare-and-exchange commits a decrement, and that operation requires the observed positive value to still match.
+@@ 13 │ Serve the oldest request │ 76 │ queue,string,optional,utility
+Remove and return the oldest pending name. Return an empty optional for an empty queue. Do not remove any other entry.
+using Queue = std::queue<std::string>;
+std::optional<std::string> pop(Queue& q) {
+«    if (q.empty()) return std::nullopt;
+    auto name = std::move(q.front());
+    q.pop();
+    return name;»
+}
+===
+std::string serve(int count) {
+    Queue q;
+    if (count > 0) q.push("A");
+    if (count > 1) q.push("B");
+    auto first = pop(q).value_or("-");
+    return first + pop(q).value_or("-");
+}
+==
+serve(0) │ -- │ --
+serve(1) │ A- │ A-
+serve(2) │ AB │ BB
+serve(-1) │ -- │ --
+auto name = std::move(q.front()); │ auto name = q.back();
+Take the selected value while its element is alive. The removal operation always targets the front.
+The edit copies the last element and removes the first. With one item they coincide. Two distinct names expose both the lost A and repeated B. The correct version returns an owned string rather than a reference to an erased element.
+@@ 14 │ Count full and partial batches │ 80 │ ranges,vector
+Return the number of groups of at most three consecutive items. Keep a final incomplete group. Return zero for empty input.
+using Items = std::vector<int>;
+int groups(const Items& items) {
+«    auto batches = items |
+        std::views::chunk(3);
+    return static_cast<int>(
+        std::ranges::distance(batches));»
+}
+===
+==
+groups({}) │ 0 │ 0
+groups({1,2}) │ 1 │ 0
+groups({1,2,3}) │ 1 │ 1
+groups({1,2,3,4,5}) │ 2 │ 3
+std::views::chunk │ std::views::slide
+The outer range contains groups. Count those groups rather than summing their lengths. Assume their number fits in int.
+Slide produces overlapping complete windows. Chunk partitions the input, preserving its tail. Both report one group on an exact input of three; a shorter or longer sequence distinguishes them.

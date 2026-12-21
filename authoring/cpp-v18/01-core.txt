@@ -1,0 +1,174 @@
+@@ 01 │ Split at the last slash │ 3 │ string_view,utility,format,string
+Split a slash-delimited name into two borrowed views. With no slash, the first view is empty. Preserve an empty final component.
+using Text = std::string_view;
+std::pair<Text, Text> split(Text path) {
+«    auto pos = path.rfind('/');
+    if (pos == Text::npos)
+        return {{}, path};
+    return {path.substr(0, pos),
+            path.substr(pos + 1)};»
+}
+===
+std::string show(Text path) {
+    auto [dir, file] = split(path);
+    return std::format("{}|{}",
+                       dir, file);
+}
+==
+show("lib/io/log") │ lib/io|log │ lib|io/log
+show("main") │ |main │ |main
+show("src/") │ src| │ src|
+show("/a") │ |a │ |a
+path.rfind('/') │ path.find('/')
+The caller owns the characters. Which search direction selects the final separator?
+`rfind` chooses the last separator. A forward search passes every case with at most one slash. The pair holds two descriptors; copying it does not preserve the underlying characters.
+@@ 02 │ Define identity precisely │ 12 │ string
+Two accounts are equal when both the tenant and user names match. A change to the login count must not change identity.
+struct Account {
+    std::string tenant, user;
+    int logins{};
+
+    bool operator==(
+        const Account& other) const {
+«        return tenant == other.tenant
+            && user == other.user;»
+    }
+};
+===
+bool same(const Account& a,
+          const Account& b) {
+    return a == b;
+}
+==
+same({"A","u",1},{"A","u",2}) │ true │ true
+same({"A","u"},{"B","u"}) │ false │ true
+same({"A","u"},{"A","v"}) │ false │ false
+same({"B","v"},{"B","v"}) │ true │ true
+tenant == other.tenant │ true
+Separate the identity fields from the mutable counter before writing the comparison.
+The username alone is not globally unique. A defaulted equality would fail for a different reason: it would include the counter. If you later hash accounts, equal accounts must also hash identically.
+@@ 03 │ Take a value exactly once │ 15 │ optional,utility,string
+Return the pending string by value. After the call, pending must be disengaged. An empty string is still a valid delivery.
+using Mail = std::optional<std::string>;
+Mail take(Mail& pending) {
+«    return std::exchange(pending,
+                         std::nullopt);»
+}
+===
+int deliveries(Mail pending) {
+    auto first = take(pending);
+    auto next = take(pending);
+    return first.has_value()
+         + next.has_value();
+}
+std::string take_text(Mail pending) {
+    return take(pending).value_or("?");
+}
+==
+deliveries("open") │ 1 │ 2
+deliveries("") │ 1 │ 2
+deliveries(std::nullopt) │ 0 │ 0
+take_text("read") │ read │ read
+return std::exchange(pending,\n                         std::nullopt); │ return std::move(pending);
+Moving an optional’s value leaves the state tag engaged. Which utility replaces an object and returns the old value?
+`exchange` moves out the old optional and explicitly installs absence. The shorter return also supplies the string on the first call, but leaves a second delivery possible. Checking the first payload alone misses the bug.
+@@ 04 │ Query a cache without writes │ 22 │ map,string,optional,format
+Return the stored count when present and an empty optional otherwise. Looking up a missing name must not add a key.
+using Cache = std::map<std::string, int>;
+std::optional<int> lookup(
+    Cache& cache, const std::string& key)
+{
+«    auto it = cache.find(key);
+    if (it == cache.end())
+        return std::nullopt;
+    return it->second;»
+}
+===
+std::string probe(std::string key) {
+    Cache cache{{"pen",0},{"book",4}};
+    auto n = lookup(cache,key);
+    return std::format("{}:{}",
+        n.value_or(-1), cache.size());
+}
+==
+probe("pen") │ 0:2 │ 0:2
+probe("book") │ 4:2 │ 4:2
+probe("ink") │ -1:2 │ 0:3
+probe("") │ -1:2 │ 0:3
+return std::nullopt; │ return cache[key];
+The probe prints value and final key count. Use a single search that yields a position.
+The missing-key branch must preserve absence. A subscript there inserts zero and changes the cache size. This signature deliberately permits the bad edit. Taking `const Cache&` would rule it out during compilation.
+@@ 05 │ Locate an exact match │ 28 │ algorithm,vector
+The vector is sorted. Return the position of the first matching id or −1 on a miss. Assume positions fit in int.
+using Ids = std::vector<int>;
+int position(const Ids& ids, int key) {
+«    auto it = std::ranges::lower_bound(
+        ids, key);
+    if (it == ids.end() || *it != key)
+        return -1;
+    return static_cast<int>(
+        it - ids.begin());»
+}
+===
+==
+position({2,5,5,9},5) │ 1 │ 1
+position({2,5,9},4) │ -1 │ 1
+position({2,5,9},10) │ -1 │ -1
+position({},3) │ -1 │ -1
+it == ids.end() || *it != key │ it == ids.end()
+An insertion position can point at a strictly larger element. Test for end before reading it.
+`lower_bound` finds the first element that is not smaller. A gap before 5 produces a real iterator for the absent key 4. The equality test distinguishes an actual match from the insertion point.
+@@ 06 │ Trim one suffix │ 32 │ string_view,format,string
+Remove one trailing `.tmp` if present. Return a view of the rest. A marker in the middle must not affect the result.
+using Text = std::string_view;
+Text clean(Text name) {
+«    constexpr Text suffix{".tmp"};
+    if (name.ends_with(suffix))
+        name.remove_suffix(suffix.size());
+    return name;»
+}
+===
+std::string show(Text value) {
+    return std::format("[{}]",
+                       clean(value));
+}
+==
+show("a.tmp") │ [a] │ [a]
+show("a.tmp.bak") │ [a.tmp.bak] │ [a.tmp]
+show(".tmp") │ [] │ []
+show("x.tmp.tmp") │ [x.tmp] │ [x.tmp]
+name.ends_with(suffix) │ name.contains(suffix)
+Prove the marker is exactly where the removal will happen. A view can be shortened without modifying the owner.
+`contains` accepts the marker at any offset. The removal always cuts the last four characters, so it wrongly deletes `.bak`. A single suffix check also preserves the first marker in a repeated suffix.
+@@ 07 │ Apply a typed command │ 41 │ variant
+Apply Add, Spend or Clear to a small balance. Clear produces zero. Each command needs its own handler and must return an integer.
+struct Add { int n; };
+struct Spend { int n; };
+struct Clear {};
+using Edit =
+    std::variant<Add, Spend, Clear>;
+
+struct Apply {
+    int balance;
+«    int operator()(Add a) const {
+        return balance + a.n;
+    }
+    int operator()(Spend s) const {
+        return balance - s.n;
+    }
+    int operator()(Clear) const {
+        return 0;
+    }»
+};
+===
+int after(int n, const Edit& e) {
+    return std::visit(Apply{n},e);
+}
+==
+after(4,Add{3}) │ 7 │ 7
+after(4,Spend{3}) │ 1 │ 7
+after(0,Spend{0}) │ 0 │ 0
+after(9,Clear{}) │ 0 │ 0
+balance - s.n │ balance + s.n
+Read the visit as a call to an Apply object with exactly one active payload. Dispatch by type even when two payloads have the same fields.
+The two number-carrying commands differ in meaning. A generic handler that adds every payload would pass the Add test and the zero-cost Spend test. A positive Spend exposes it.
