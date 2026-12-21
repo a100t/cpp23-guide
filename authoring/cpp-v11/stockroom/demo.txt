@@ -1,0 +1,6 @@
+add pen 5
+add book 2
+sell pen 3
+sell book 8
+show pen
+list

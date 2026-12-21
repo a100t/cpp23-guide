@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Write C++23 · From a blank file</title>
+<style>
+@@FONTS@@
+@@STYLE@@
+</style></head><body>
+@@ART@@
+<header><div class="wrap mast">
+<a class="brand" href="#learn-01"><svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#5338d0" d="M20 0 39 10V30L20 40 1 30V10Z"/><path stroke="white" stroke-width="3" d="M7 20H18M12.5 14.5V25.5M22 20H33M27.5 14.5V25.5"/></svg>Write C++<em>23</em></a>
+<a class="meter" href="#lessons" aria-label="Lessons completed this session">@@METER@@</a>
+<nav class="actions"><a href="#lessons">Lessons</a><a href="#project">Project</a><a href="#setup">Setup</a><label class="theme"><input type="checkbox" id="night" class="sr" aria-label="Dark mode">◐</label></nav>
+</div></header>
+<main class="wrap">
+<section id="lessons" class="page" tabindex="-1"><small>30 lessons · one project</small><h1>From a blank file</h1><p>Read a small program, close it, then write a different one. Build each answer with a real compiler. Move on when you can explain your choices.</p>
+<div class="directory">@@UNITS@@<section class="end"><h2>06 / Put it together</h2><h3>Stockroom</h3><p>Design an inventory tool across a header and two source files. Combine everything from a command loop to a class that protects its state.</p><a class="button" href="#project">Build Stockroom →</a></section></div></section>
+<section class="page" id="setup" tabindex="-1"><small>Before you start</small><h1>Compile your first program</h1>
+<div class="pane"><div><h2>1. Get the tools</h2><p>Use an editor and a recent C++ compiler with its standard library. The course was checked with GCC 14.2. For the practice runner you also need Python 3.10 or later. No Python packages required.</p>
+<p>Save this self-contained practice kit and extract it. Open a terminal in the extracted <code>cpp23-v11</code> folder that contains <code>check.py</code>.</p>
+<a class="button" download="cpp23-v11-examples.zip" href="data:application/zip;base64,@@KIT@@">Download practice kit ↓</a>
+<h2>2. Run the example</h2><pre class="cmd">python check.py 01 --demo</pre>
+<p>Open <code>examples/01.cpp</code>. That command builds the program, runs it and shows the result. Replace <code>python</code> with <code>python3</code> if necessary. Set <code>CXX</code> to your compiler path if it isn't called <code>g++</code>.</p></div>
+<div><h2>3. Write and test</h2><p>Open <code>work/01.cpp</code>. Fill in the body from the Write tab or type directly in your editor. Save the file, then run:</p><pre class="cmd">python check.py 01</pre>
+<p>First fix any compiler error. Then compare the actual output to the expected output. Different code can pass the same checks. Avoid hard-coding the sample. For later blank files, write the whole program.</p>
+<details><summary>Compile directly without Python</summary><pre class="cmd">g++ -std=c++23 -Wall -Wextra -pthread work/01.cpp -o app
+./app</pre><p>In PowerShell run <code>.\app.exe</code>. With MinGW GCC 14 add <code>-lstdc++exp</code> at the end of the build command for <code>&lt;print&gt;</code>. A loop that reads to EOF ends with Ctrl+D on Unix or Ctrl+Z then Enter in a Windows terminal.</p></details>
+<details><summary>What the website saves</summary><p>Drafts and completion marks stay while you move between lessons here. Copy your work to a local file before closing or reloading. The browser does not run C++; the local checker calls your compiler. Only run code you trust.</p></details>
+<a class="button" href="#learn-01">Start lesson 01 →</a></div></div></section>
+<section id="project" class="page" tabindex="-1"><small>Final project · Stockroom</small><h1>Build an inventory tool</h1>
+<div class="pane"><div><h2>Start from the behavior</h2><p>Read commands until EOF. Each product name is one word. Counts are integers. Assume each command has the right number of arguments.</p>@@DEMO@@
+<ol><li><b>Add and inspect.</b> <code>add name n</code> adds positive units. <code>show name</code> prints the count, or <code>missing</code> for a name never added.</li>
+<li><b>Sell safely.</b> <code>sell name n</code> requires a positive quantity in stock. Keep a sold-out product with count zero.</li>
+<li><b>List.</b> <code>list</code> prints each name and count in ascending name order. No entries means no output.</li></ol>
+<p>Successful updates print nothing. For a bad quantity, overflow or failed sale print <code>refused</code>. Leave the store unchanged.</p>
+<details><summary>See all 12 test cases</summary>@@TESTS@@</details>
+<a class="button" href="#setup">Get the project files →</a></div>
+<div><h2>Use the supplied interface</h2>@@API@@
+<p>In <code>work/stockroom</code> implement <code>stock.cpp</code> and <code>main.cpp</code>. The header declares the operations. Define them inside <code>namespace shop</code> using the class prefix, as in <code>bool Stock::add(...)</code>. Create one <code>shop::Stock</code> before the command loop.</p>
+<p>Run from the kit root:</p><pre class="cmd">python check.py project</pre>
+<p>Build directly inside the project folder with:</p><pre class="cmd">g++ -std=c++23 main.cpp stock.cpp -o stockroom</pre>
+<h2>Compare after trying</h2>@@FILES@@<p>Next: implement <code>low n</code> to list only products below a minimum. Test equality and an empty store.</p></div></div></section>
+@@LESSONS@@
+<section id="older" class="page" tabindex="-1"><small>After the core lessons</small><h1>Read an older codebase</h1>
+<p>Start at a call you recognize. Find the declaration, identify who owns the data, then translate the syntax. Check the assumptions before rewriting anything.</p>
+<div class="directory">@@LEGACY@@</div></section>
+</main><footer class="wrap"><a href="#setup">Setup &amp; practice kit</a><a href="#lessons">Course map</a><a href="#older">Older C++</a><a href="#project">Stockroom →</a></footer>
+</body></html>

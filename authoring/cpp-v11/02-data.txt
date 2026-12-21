@@ -1,0 +1,285 @@
+@@ 07 │ Write a function │ parameters · return
+#include <iostream>
+
+int packs(int items, int size) {
+    int full = items / size;
+    if (items % size != 0) ++full;
+    return full;
+}
+
+int main() {
+    int needed = packs(13, 6);
+    std::cout << needed << '\n';
+}
+==
+~ │ 3
+int packs(int items, int size) │ Write the result type, function name and typed parameters. Each call initializes fresh local parameters. Here `items` must be nonnegative and `size` positive.
+items % size != 0 │ `%` computes the remainder. Thirteen items fill two packs with one item left. `!=` means unequal.
+return full; │ Stop this call and give its result to the caller. The expression `packs(13, 6)` now supplies 3 to the initializer of `needed`.
+Start a function by writing an example call. Ask what information it needs and what one value it should produce. Put the definition above `main` for now.
+Write `int shipping(int cents)`. Orders of at least 5000 cents ship free. Smaller orders cost 350 cents to ship. The supplied main prints the returned fee.
+Write two return statements. After a successful return the rest of the function is skipped.
+The function returns the fee, not the order total. Keeping the print in main lets other callers use the number directly.
+4999 │ 350
+5000 │ 0
+8000 │ 0
+0 │ 350
+--
+#include <iostream>
+
+«int shipping(int cents) {
+    if (cents >= 5000) return 0;
+    return 350;
+}»
+
+int main() {
+    int total{};
+    std::cin >> total;
+    std::cout << shipping(total) << '\n';
+}
+@@ 08 │ Define your own type │ struct · members
+#include <iostream>
+#include <string>
+
+struct Product {
+    std::string name;
+    int price;
+    int units;
+};
+
+int value(Product item) {
+    return item.price * item.units;
+}
+
+int main() {
+    Product pen{"pen", 125, 4};
+    std::cout << pen.name << ' '
+              << value(pen) << '\n';
+}
+==
+~ │ pen 500
+struct Product { │ Define a type by listing the data each product owns. The members of a struct are public by default. End the definition with `};`.
+Product pen{"pen", 125, 4}; │ Create an object. This aggregate initializes its members in declaration order. The string is part of the product.
+int value(Product item) │ A type you define works as a parameter type. This parameter receives a copy of pen. Use `.` to access a member of that copy.
+When the same fields travel together through several calls, give them a name. The compiler can now distinguish a Product from another struct with the same fields.
+Define a struct `Size` with integer fields `width` then `height`. Write `int perimeter(Size box)` returning the distance around a rectangle.
+The caller already uses `Size{width, height}`. Match that order in the definition. Add the two sides before doubling.
+The braces create one Size argument. Inside the function, `box.width` and `box.height` are the values used to construct it.
+3 5 │ 16
+1 1 │ 4
+0 9 │ 18
+--
+#include <iostream>
+
+«struct Size {
+    int width;
+    int height;
+};
+
+int perimeter(Size box) {
+    return 2 * (box.width + box.height);
+}»
+
+int main() {
+    int width{}, height{};
+    std::cin >> width >> height;
+    std::cout << perimeter(
+        Size{width, height}) << '\n';
+}
+@@ 09 │ Choose how to pass data │ T · const T& · T&
+#include <iostream>
+#include <string>
+
+struct Product {
+    std::string name;
+    int units;
+};
+
+bool empty(const Product& item) {
+    return item.units == 0;
+}
+
+void restock(Product& item, int count) {
+    item.units += count;
+}
+
+int main() {
+    Product pen{"pen", 0};
+    if (empty(pen)) restock(pen, 5);
+    std::cout << pen.units << '\n';
+}
+==
+~ │ 5
+const Product& item │ A reference is another name for an existing object. Borrow the product for reading. This avoids copying its string and forbids writes through `item`.
+void restock(Product& item, int count) │ `void` means no result. A mutable reference lets the function update the original product. The small count travels by value.
+restock(pen, 5) │ The call itself doesn’t mark the reference. Follow the declaration to see which argument can change. The five units belong to pen after the call.
+Start with values for small independent data. Use a const reference to inspect a larger object, and a mutable reference for an intentional update. Never return a reference to a local variable.
+Write `bool sell(Product& item, int count)`. Accept only a positive count that fits. Deduct it on success. On failure leave the stock alone. The caller prints the success flag and remaining stock.
+Reject invalid orders before writing. A bool printed by cout normally appears as 1 or 0.
+The stock is a reference because the change must persist. The return is a separate signal. Test both columns: a success flag alone cannot prove that the update reached the caller.
+7 2 │ 1 5
+7 7 │ 1 0
+7 9 │ 0 7
+7 0 │ 0 7
+7 -1 │ 0 7
+--
+#include <iostream>
+
+struct Product { int units; };
+
+«bool sell(Product& item, int count) {
+    if (count <= 0 || count > item.units)
+        return false;
+    item.units -= count;
+    return true;
+}»
+
+int main() {
+    Product pen{};
+    int order{};
+    std::cin >> pen.units >> order;
+    bool sold = sell(pen, order);
+    std::cout << sold << ' '
+              << pen.units << '\n';
+}
+@@ 10 │ Store and visit a sequence │ vector · range-for
+#include <iostream>
+#include <vector>
+
+int main() {
+    std::vector<int> prices;
+    int price{};
+    while (std::cin >> price)
+        prices.push_back(price);
+
+    for (int& cents : prices)
+        cents += 10;
+
+    for (int cents : prices)
+        std::cout << cents << '\n';
+}
+==
+20 30 │ 30\n40
+std::vector<int> prices; │ A vector owns a growable sequence. The angle brackets give its element type. `push_back` appends one value. The vector cleans up its elements automatically.
+for (int& cents : prices) │ Read the colon as “in”. Each iteration binds the reference to the next stored integer. The update reaches the vector.
+for (int cents : prices) │ This second loop copies each small integer to read it. For larger elements, `const auto&` avoids copying while still preventing writes.
+Use a vector by default for a sequence. If you only need a running sum, accumulate as you read instead. Don’t append to a vector while a range-for is traversing it.
+The caller reads small integers into a vector. Write `void double_all(std::vector<int>& values)` to double every stored value. The caller prints one value per line.
+Two references matter: borrow the vector, then borrow each element in the loop.
+Without the parameter reference, the loop changes a copy of the vector. Without the element reference, it changes a fresh local integer each iteration.
+2 0 -3 │ 4\n0\n-6
+11 │ 22
+~ │ ~
+--
+#include <iostream>
+#include <vector>
+
+«void double_all(std::vector<int>& values)
+{
+    for (int& value : values)
+        value *= 2;
+}»
+
+int main() {
+    std::vector<int> values;
+    int n{};
+    while (std::cin >> n)
+        values.push_back(n);
+    double_all(values);
+    for (int n : values)
+        std::cout << n << '\n';
+}
+@@ 11 │ Visit neighboring elements │ for · size · indexing
+#include <cstddef>
+#include <iostream>
+#include <vector>
+
+int main() {
+    std::vector<int> levels{4, 9, 7};
+
+    for (std::size_t i = 1;
+         i < levels.size(); ++i) {
+        int change =
+            levels[i] - levels[i - 1];
+        std::cout << change << '\n';
+    }
+}
+==
+~ │ 5\n-2
+std::vector<int> levels{4, 9, 7}; │ Braces list three values. In contrast, `std::vector<int> levels(3)` creates three zero-initialized integers. `reserve(3)` alone creates no elements.
+for (std::size_t i = 1; │ The classic loop has an initializer, a condition and a step. `std::size_t` is an unsigned size type. Start at one so there is a previous element.
+levels[i] - levels[i - 1] │ Indices start at zero. `size()` is one past the last valid index. `[]` needs an in-range index. `.at(i)` checks and throws on a bad index.
+The loop tests its condition before accessing either neighbor. It naturally does nothing for zero or one element. Avoid `size() - 1` on an empty vector: unsigned subtraction wraps.
+Write `int rises(const std::vector<int>& values)` to count how often a reading is strictly greater than the one immediately before it. Equal neighbors do not count.
+Walk indices 1 through size minus one. Compare the two elements directly instead of subtracting them.
+The first reading supplies context, not a rise. Starting at one also handles an empty sequence without a special case.
+1 4 4 2 8 │ 2
+9 8 7 │ 0
+2 │ 0
+~ │ 0
+--
+#include <cstddef>
+#include <iostream>
+#include <vector>
+
+«int rises(const std::vector<int>& values)
+{
+    int count{};
+    for (std::size_t i = 1;
+         i < values.size(); ++i)
+        if (values[i] > values[i - 1])
+            ++count;
+    return count;
+}»
+
+int main() {
+    std::vector<int> values;
+    int n{};
+    while (std::cin >> n)
+        values.push_back(n);
+    std::cout << rises(values) << '\n';
+}
+@@ 12 │ Group records by key │ map · structured bindings
+#include <iostream>
+#include <map>
+#include <string>
+
+int main() {
+    std::map<std::string, int> stock;
+    std::string name;
+    int quantity{};
+    while (std::cin >> name >> quantity)
+        stock[name] += quantity;
+
+    for (const auto& [key, units] : stock)
+        std::cout << key << ' '
+                  << units << '\n';
+}
+==
+pen 3 book 2 pen 4 │ book 2\npen 7
+std::map<std::string, int> stock; │ A map associates each unique key with one value. Here each product name identifies an integer. Iteration follows key order.
+stock[name] += quantity; │ A missing key gets an integer initialized to zero. The subscript returns a writable reference. A later occurrence adds to the same entry.
+const auto& [key, units] │ A structured binding gives names to parts of the stored pair. The key comes first, then the value. This binding borrows the entry without copying its string.
+Use a map when you need ordered keys. `std::unordered_map` offers average constant-time lookup but no sorted traversal. A set is enough when you need only membership.
+Write a complete program. Read whitespace-separated words. Print each distinct word and its frequency, one pair per line in ascending key order. Treat case as significant.
+Replace the two input fields with one word. Each word adds one to its existing count.
+Subscript insertion is desirable here. Repeated keys test whether you accumulated rather than repeatedly assigned one.
+tea ink tea │ ink 1\ntea 2
+pen pen pen │ pen 3
+a A │ A 1\na 1
+~ │ ~
+--
+«#include <iostream>
+#include <map>
+#include <string>
+
+int main() {
+    std::map<std::string, int> counts;
+    std::string word;
+    while (std::cin >> word)
+        ++counts[word];
+
+    for (const auto& [key, n] : counts)
+        std::cout << key << ' '
+                  << n << '\n';
+}»

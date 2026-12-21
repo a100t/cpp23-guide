@@ -1,0 +1,309 @@
+@@ 19 │ Borrow an optional object │ pointers · nullptr
+#include <iostream>
+
+struct Tab { int unread; };
+
+void dismiss(Tab* selected) {
+    if (!selected) return;
+    selected->unread = 0;
+}
+
+int main() {
+    Tab inbox{4};
+    Tab* active = &inbox;
+    dismiss(active);
+    dismiss(nullptr);
+    std::cout << inbox.unread << '\n';
+}
+==
+~ │ 0
+Tab* active = &inbox; │ `Tab*` declares a pointer. In this expression `&` takes an address. The pointer is a separate object that can be copied or made to point elsewhere.
+if (!selected) return; │ `nullptr` means no target. Check before accessing it. A non-null pointer can still dangle if the original object no longer exists.
+selected->unread = 0; │ `*selected` accesses the object. `selected->unread` means `(*selected).unread`. The caller sees the write because the address points to inbox.
+A local object lives to the end of its scope. Never return its address. Use a reference for a required borrow and a pointer when absence or changing the target is meaningful.
+Write `int read_or(const int* value, int fallback)`. Return the pointed-to integer when available, otherwise the fallback. The caller passes null if there is no input number.
+Test the pointer itself before reading `*value`. A real zero should stay zero.
+`const int*` prevents modifying the integer through this pointer. It does not freeze the caller’s variable. Return by value so no pointer escapes.
+0 │ 0
+42 │ 42
+-7 │ -7
+~ │ 99
+--
+#include <iostream>
+
+«int read_or(const int* value,
+            int fallback) {
+    if (!value) return fallback;
+    return *value;
+}»
+
+int main() {
+    int number{};
+    const int* input = nullptr;
+    if (std::cin >> number)
+        input = &number;
+    std::cout << read_or(input, 99);
+}
+@@ 20 │ Slice text without copying │ string_view · lifetime
+#include <iostream>
+#include <string>
+#include <string_view>
+
+std::string_view key(std::string_view row)
+{
+    auto colon = row.find(':');
+    return row.substr(0, colon);
+}
+
+int main() {
+    std::string row{"pen:4"};
+    auto field = key(row);
+    std::string copy{field};
+    row[0] = 'P';
+    std::cout << field << ' ' << copy;
+}
+==
+~ │ Pen pen
+std::string_view row │ A view borrows a range of characters. Copying it copies a small descriptor. Passing a string here does not copy its text.
+return row.substr(0, colon); │ The arguments are start and count. A view’s substring is another view. If no colon exists, `npos` as a count takes the remainder.
+std::string copy{field}; │ Build an owning copy before mutating the original. Replacing one existing character keeps the view valid. The copy still reads the old value.
+The caller’s row outlives the view. If the caller passed a temporary string instead, a saved result could dangle. Calling `substr` on an owning string also makes an owning string, not a view.
+Write `std::string_view after_colon(std::string_view row)`. Return everything after the first colon, including spaces. If the colon is absent, return an empty view.
+Compare the position with `row.npos` before adding one. An empty result can be written `return {};`.
+The returned view points into the caller’s line. Its storage remains alive until after the print. Zero is a valid position, so do not test a search result as a boolean.
+task:build app │ [build app]
+none │ []
+:ok │ [ok]
+x: │ []
+key:a:b │ [a:b]
+--
+#include <iostream>
+#include <string>
+#include <string_view>
+
+«std::string_view after_colon(
+    std::string_view row) {
+    auto pos = row.find(':');
+    if (pos == row.npos) return {};
+    return row.substr(pos + 1);
+}»
+
+int main() {
+    std::string row;
+    std::getline(std::cin, row);
+    std::cout << '[' << after_colon(row)
+              << "]\n";
+}
+@@ 21 │ Pass a slice of numbers │ span · invalidation
+#include <iostream>
+#include <span>
+#include <vector>
+
+void silence(std::span<int> audio) {
+    for (int& sample : audio) sample = 0;
+}
+
+int main() {
+    std::vector<int> track{4, 9, 8, 2};
+    std::span<int> all{track};
+    silence(all.subspan(1, 2));
+    for (int n : track)
+        std::cout << n << ' ';
+}
+==
+~ │ 4 0 0 2
+std::span<int> audio │ Borrow consecutive integers and their count. A span can accept a vector or an array. Use `std::span<const int>` for read-only elements.
+all.subspan(1, 2) │ Start at offset one and select two elements. In C++23 you must ensure the requested range fits before forming the slice.
+int& sample │ The descriptor is passed by value, but the loop borrows the actual elements. Changing them changes the vector.
+When vector growth reallocates, pointers, references, iterators and spans into the old storage become invalid. Take your views after building the vector or rebuild them after growth.
+Write `int sum(std::span<const int> values)`. The caller gives you a suffix of a vector starting at an input offset. Sum only that suffix. Empty sums are zero.
+Use a range loop and a zero-initialized accumulator. The caller already checked the offset; the span has the requested length.
+The same function works for any valid slice. It doesn’t need the whole vector or a second parameter telling it where to begin.
+1 4 9 8 2 │ 19
+0 -4 9 │ 5
+2 7 8 │ 0
+0 │ 0
+--
+#include <cstddef>
+#include <iostream>
+#include <span>
+#include <vector>
+
+«int sum(std::span<const int> values) {
+    int total{};
+    for (int value : values)
+        total += value;
+    return total;
+}»
+
+int main() {
+    std::size_t offset{};
+    std::cin >> offset;
+    std::vector<int> data;
+    int n{};
+    while (std::cin >> n)
+        data.push_back(n);
+    if (offset > data.size()) return 1;
+    std::span<const int> all{data};
+    std::cout << sum(all.subspan(offset));
+}
+@@ 22 │ Transfer ownership │ unique_ptr · move
+#include <iostream>
+#include <memory>
+#include <utility>
+
+struct Job { int id; };
+
+void run(std::unique_ptr<Job> job) {
+    std::cout << job->id << '\n';
+}
+
+int main() {
+    auto pending =
+        std::make_unique<Job>(42);
+    run(std::move(pending));
+    if (!pending) std::cout << "empty\n";
+}
+==
+~ │ 42\nempty
+std::make_unique<Job>(42) │ Construct a Job and return its sole owning handle. `unique_ptr` cannot be copied. Its destructor deletes the owned object automatically.
+run(std::move(pending)); │ `std::move` allows a move. Initializing the by-value parameter transfers ownership and leaves this unique pointer empty. The Job itself stays at its address.
+std::unique_ptr<Job> job │ The parameter owns the job. By the end of the call statement its destructor has released that job. A plain `const Job&` parameter would only borrow it.
+Start with a local value. Use a unique owner for independent dynamic lifetime. Use `shared_ptr` only for genuinely shared lifetime. Don’t assume every moved-from object is empty: that guarantee here belongs to `unique_ptr`.
+Write `void enqueue(Queue& queue, Owner job)` to transfer the job into the supplied vector. The caller should see an empty original handle and find the id in the queue.
+The named parameter `job` is an lvalue inside enqueue. Use `std::move` when pushing it into the vector as well.
+There are two transfers: caller to parameter, then parameter to stored owner. The vector will release its elements automatically. The caller checks for a missing transfer before reading the id.
+42 │ 1 42
+0 │ 1 0
+9 │ 1 9
+--
+#include <iostream>
+#include <memory>
+#include <utility>
+#include <vector>
+
+struct Job { int id; };
+using Owner = std::unique_ptr<Job>;
+using Queue = std::vector<Owner>;
+
+«void enqueue(Queue& queue, Owner job) {
+    queue.push_back(std::move(job));
+}»
+
+int main() {
+    int id{};
+    std::cin >> id;
+    Queue queue;
+    auto task = std::make_unique<Job>(id);
+    enqueue(queue, std::move(task));
+    if (queue.empty() || !queue.front())
+        return 1;
+    std::cout << !task << ' '
+              << queue.front()->id;
+}
+@@ 23 │ Implement an interface │ virtual · override
+#include <iostream>
+#include <string_view>
+
+struct Output {
+    virtual ~Output() = default;
+    virtual void send(std::string_view s)
+        = 0;
+};
+
+struct Console : Output {
+    void send(std::string_view s) override
+    {
+        std::cout << "log: " << s << '\n';
+    }
+};
+
+void start(Output& output) {
+    output.send("ready");
+}
+
+int main() {
+    Console screen;
+    start(screen);
+}
+==
+~ │ log: ready
+virtual ~Output() = default; │ `~Output` names the destructor. `= default` requests the generated implementation. A virtual destructor supports destruction through an owning base pointer.
+struct Console : Output │ Public inheritance lets a Console be used through an Output reference. The base’s `= 0` marks a pure virtual operation that a concrete class must implement.
+output.send("ready"); │ Dispatch selects the implementation of the actual object, here Console. `override` tells the compiler to check the derived signature against the base.
+Reach for a virtual interface when implementations vary at runtime. For one implementation, an ordinary function or a concrete class is often enough. Pass a base by reference to preserve the derived object.
+Implement `struct DoubleRate : Rate`. Override `int cost(int units) const` to charge twice the supplied number. The caller invokes your method through a const base reference.
+Copy the base declaration including its trailing const. Remove `virtual` and `= 0`, put `override` before the body, then return the computed cost.
+The base reference hides the concrete type from the caller. The override still runs. Omitting const would declare a different function, which the override check catches.
+3 │ 6
+0 │ 0
+12 │ 24
+--
+#include <iostream>
+
+struct Rate {
+    virtual ~Rate() = default;
+    virtual int cost(int units) const = 0;
+};
+
+«struct DoubleRate : Rate {
+    int cost(int units) const override {
+        return 2 * units;
+    }
+};»
+
+int main() {
+    int units{};
+    std::cin >> units;
+    DoubleRate plan;
+    const Rate& price = plan;
+    std::cout << price.cost(units);
+}
+@@ 24 │ Remove matching elements │ erase_if · captures
+#include <algorithm>
+#include <iostream>
+#include <vector>
+
+int main() {
+    std::vector<int> scores{2, 4, 5, 9};
+    int minimum{5};
+    auto too_low = [minimum](int score) {
+        return score < minimum;
+    };
+    auto count =
+        std::erase_if(scores, too_low);
+
+    std::cout << count << " removed\n";
+    for (int score : scores)
+        std::cout << score << ' ';
+}
+==
+~ │ 2 removed\n5 9
+auto too_low = [minimum](int score) │ First write a rule for one element. The captured threshold is a snapshot and each call receives the current score.
+std::erase_if(scores, too_low) │ A true answer means remove. The vector overload compacts the survivors and shrinks the size in a linear pass. It returns the number removed.
+for (int score : scores) │ Traverse the resulting vector after mutation. Don’t reuse iterators or references into the changed suffix.
+Earlier code often combines `std::remove_if` and `erase`. The first step only moves survivors to the front; it cannot shrink the vector itself. `std::erase_if` does both.
+Write a complete program. Read integers to the end of input. Remove all negative values using `std::erase_if`. Print the number removed, then each survivor on its own line in the original order.
+Use an empty capture list. Two adjacent negatives are the useful test: a loop that erases and then increments the index may skip one.
+The result count comes directly from erase_if. The remaining values stay in relative order, including zero and duplicates.
+3 -1 -2 0 3 │ 2\n3\n0\n3
+-1 -2 │ 2
+4 │ 0\n4
+~ │ 0
+--
+«#include <iostream>
+#include <vector>
+
+int main() {
+    std::vector<int> values;
+    int n{};
+    while (std::cin >> n)
+        values.push_back(n);
+    auto negative = [](int x) {
+        return x < 0;
+    };
+    std::cout << std::erase_if(
+        values, negative) << '\n';
+    for (int x : values)
+        std::cout << x << '\n';
+}»

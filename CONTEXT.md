@@ -1,11 +1,24 @@
 # C++23 guide — continuation checkpoint
 
-**V10 is the current field manual and Workbench.** See [README](README.md) for the release files. All paths below are relative to the repository root.
+**V11 is the starting course.** See [README](README.md) for the release files. All paths below are relative to the repository root.
 
 ```sh
 git clone https://github.com/a100t/cpp23-guide.git
 cd cpp23-guide
 ```
+
+### V11 authoring · teach writing first
+
+The reader specifically wants to learn to write modern C++ from a blank file, then read older code by working backwards. The first task is learning the language. Use the v10 quizzes and v8 reference later. Keep the examples short and use one unfamiliar idea at a time. The selection represents everyday programming tasks, not a measured percentage of repositories.
+
+Each lesson in `authoring/cpp-v11/0*.txt` contains the worked source, example I/O, three exact excerpts, rule, independent task, hint, reasoning, test cases and solution. `«…»` marks what the learner must write. The generator removes that region to make the starter. `~` marks empty data and `!missing` an absent file. The final project in `stockroom/` is the reference solution. Its header is supplied to learners. `kit.md` and `check.py` run in the extracted kit. The course requires Python 3.10+, the v10 build dependencies and a C++23 compiler.
+
+```sh
+python authoring/cpp-v11/site_v11.py
+python authoring/cpp-v11/quality.py
+```
+
+The builder generates the practice ZIP, 40-page PDF, Typst source and self-contained HTML, then uses the same HTML for `index.html`. `Setup` downloads the ZIP from the offline page itself. The website uses no JavaScript. The compiler runs on the learner’s machine. The verification run covered 30 demos, 30 solutions and the final project (156 total executions), including an explicit check that another implementation can pass and a boundary mistake fails. Use `BROWSER_CHANNEL=chrome` if using installed Chrome. `authoring/cpp-v11/tests/` is generated and ignored; edit the actual inputs instead.
 
 ### V10 authoring
 
@@ -103,6 +116,7 @@ Without `--final`, assembly renders a preview in `authoring/cpp-v6/`. To check j
 | v8 | `cpp23-v8.typ`, `cpp23-v8.pdf`, `cpp23-v8.html`, `cpp23-v8-examples.zip` | 255 pages, 195 programs, 585 excerpts, 4 workshops |
 | v9 | `cpp23-v9.typ`, `cpp23-v9.pdf`, `cpp23-v9.html`, `cpp23-v9-examples.zip` | 51 pages, 30 standalone programs, 6 project files, 36 completion exercises |
 | v10 | `cpp23-v10.typ`, `cpp23-v10.pdf`, `cpp23-v10.html`, `cpp23-v10-examples.zip` | 64 pages, 36 standalone programs, 42 traces, 108 interactive quizzes |
+| v11 | `cpp23-v11.typ`, `cpp23-v11.pdf`, `cpp23-v11.html`, `cpp23-v11-examples.zip` | 40 pages, 30 lessons, 30 independent assignments, 1 multi-file project |
 
 V4 was verified with GCC 14.2 and matching libstdc++: 135 base programs, 103 successful edits, 31 intentional compiler rejections and 1 intentional linker failure. GCC, sanitizer and CMake examples, `-DNDEBUG` behavior and five overload outcomes were checked. PDF QA found 165 bookmarks, 1,690 internal link regions, 4 external destinations and minimum sizes of 11.56 pt for programs and 12.59 pt for excerpts.
 

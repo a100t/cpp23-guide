@@ -1,0 +1,311 @@
+@@ 25 │ Read a file │ ifstream · RAII
+#include <fstream>
+#include <iostream>
+
+int total(std::istream& input) {
+    int sum{};
+    int n{};
+    while (input >> n) sum += n;
+    return sum;
+}
+
+int main() {
+    std::ifstream file{"data.txt"};
+    if (!file) {
+        std::cout << "missing\n";
+        return 0;
+    }
+    std::cout << total(file) << '\n';
+}
+==
+4 7 9 │ 20
+std::ifstream file{"data.txt"}; │ Open a file relative to the program’s working directory. This object owns the open file. Its destructor closes it on scope exit, including an early return.
+if (!file) │ Check the stream state. By default a failed open sets a failure flag instead of throwing. Use `std::ofstream` for file output.
+int total(std::istream& input) │ Accept the shared input interface. You can call `total(std::cin)` too. The stream is mutable because reading advances its position.
+Tying resource cleanup to an object’s lifetime is called RAII. Write the owner as a local and pass references to the parts of the program that use it. This example assumes a file of valid integers.
+Write a complete program. Open `data.txt` and print the number of nonempty lines. Count a line of spaces as nonempty. Print `missing` if opening fails. Test inputs are file contents, not console input.
+Include fstream, iostream and string. Test the stream immediately after opening, then drive the loop with getline.
+An empty file opens successfully and has zero lines. An absent file fails at construction. Treat those states separately before entering the loop.
+pen\n\nbook │ 2
+one line │ 1
+~ │ 0
+!missing │ missing
+--
+«#include <fstream>
+#include <iostream>
+#include <string>
+
+int main() {
+    std::ifstream file{"data.txt"};
+    if (!file) {
+        std::cout << "missing\n";
+        return 0;
+    }
+    std::string line;
+    int count{};
+    while (std::getline(file, line))
+        if (!line.empty()) ++count;
+    std::cout << count << '\n';
+}»
+@@ 26 │ Convert text to a number │ from_chars · bounds
+#include <charconv>
+#include <iostream>
+#include <string>
+#include <system_error>
+
+int main() {
+    std::string text;
+    std::cin >> text;
+    int value{};
+    auto end = text.data() + text.size();
+    auto [next, error] = std::from_chars(
+        text.data(), end, value);
+
+    if (error != std::errc{}
+        || next != end)
+        std::cout << "invalid\n";
+    else
+        std::cout << value << '\n';
+}
+==
+12ms │ invalid
+text.data() + text.size() │ `data()` points to the first character. Adding the count gives a boundary just past the input. The parser reads up to, but not including, that position.
+auto [next, error] = std::from_chars( │ Pass the two boundaries and the destination. The result tells you where parsing stopped and whether a representable number was converted.
+|| next != end │ For `12ms`, conversion obtains 12 but stops at the letter m. Reject that suffix. Also reject any conversion error before using the destination.
+For simple streams of whitespace-separated numbers, use `>>`. For strict validation of a single token, check both results of `from_chars`. Its integer overload does not skip whitespace or accept a leading plus.
+Write `std::optional<unsigned> number(std::string_view text)`. Accept only a nonempty, fully consumed unsigned decimal that fits. Reject suffixes, signs and overflow. The caller prints `invalid` on a miss.
+Reject an empty view first. Use an unsigned destination, then check both the status and the stop pointer.
+The type of the destination is part of the grammar. The unsigned overload rejects a minus sign. Checking the endpoint alone could still accept an oversized token.
+007 │ 7
+0 │ 0
+12ms │ invalid
+-1 │ invalid
+9999999999999999999999999 │ invalid
+~ │ invalid
+--
+#include <charconv>
+#include <iostream>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <system_error>
+
+«std::optional<unsigned> number(
+    std::string_view text) {
+    if (text.empty()) return std::nullopt;
+    unsigned n{};
+    auto end = text.data() + text.size();
+    auto [next, ec] = std::from_chars(
+        text.data(), end, n);
+    if (ec != std::errc{} || next != end)
+        return std::nullopt;
+    return n;
+}»
+
+int main() {
+    std::string text;
+    std::getline(std::cin, text);
+    auto n = number(text);
+    if (n) std::cout << *n;
+    else std::cout << "invalid";
+}
+@@ 27 │ Return a reason for failure │ expected · unexpected
+#include <expected>
+#include <iostream>
+#include <string>
+
+using Result =
+    std::expected<int, std::string>;
+
+Result remaining(int stock, int order) {
+    if (order <= 0)
+        return std::unexpected("count");
+    if (order > stock)
+        return std::unexpected("short");
+    return stock - order;
+}
+
+int main() {
+    auto left = remaining(4, 4);
+    if (left) std::cout << *left;
+    else std::cout << left.error();
+}
+==
+~ │ 0
+std::expected<int, std::string> │ This C++23 type holds one of two alternatives: an integer success or a string error. The alias `Result` names the entire type.
+return std::unexpected("short"); │ Construct the failure alternative. A plain integer return constructs success instead. Returning zero would therefore be a successful result.
+if (left) std::cout << *left; │ Test the state first. Read `*left` on success or `left.error()` on failure. Neither access checks the state for you.
+Use `optional` when the caller just needs to know whether a value exists. Use `expected` when different failures should lead to different actions.
+Write `Result charge(int balance, int cost)`. Return `invalid` as an error for either negative argument, `funds` if the cost exceeds the balance, otherwise the remaining balance. Exact payment succeeds.
+Return `std::unexpected` for each error. Check the domain before comparing the amounts.
+When the balance is negative both tests could fire. Checking the domain first gives a consistent reason. A successful zero still enters the caller’s first branch.
+500 125 │ ok 375
+2 2 │ ok 0
+10 11 │ error funds
+-1 0 │ error invalid
+3 -2 │ error invalid
+--
+#include <expected>
+#include <iostream>
+#include <string>
+
+using Result =
+    std::expected<int, std::string>;
+
+«Result charge(int balance, int cost) {
+    if (balance < 0 || cost < 0)
+        return std::unexpected("invalid");
+    if (cost > balance)
+        return std::unexpected("funds");
+    return balance - cost;
+}»
+
+int main() {
+    int balance{}, cost{};
+    std::cin >> balance >> cost;
+    auto left = charge(balance, cost);
+    if (left) std::cout << "ok " << *left;
+    else std::cout << "error "
+                   << left.error();
+}
+@@ 28 │ Handle a thrown error │ try · catch
+#include <exception>
+#include <iostream>
+#include <stdexcept>
+
+int checked(int age) {
+    if (age < 0)
+        throw std::invalid_argument(
+            "age");
+    return age;
+}
+
+int main() {
+    try {
+        int age = checked(-3);
+        std::cout << age;
+    }
+    catch (const std::exception& error) {
+        std::cout << error.what();
+    }
+}
+==
+~ │ age
+throw std::invalid_argument( │ Throw an exception instead of returning a value. Control leaves the current path and looks for a matching handler.
+int age = checked(-3); │ Initialization never completes here. The next print in the try block is skipped. Completed local objects are destroyed on the way to the handler.
+catch (const std::exception& error) │ Catch by const reference to preserve the derived exception. `what()` supplies a description. Catch more specific exceptions before broader ones.
+When using a throwing API, catch where you can recover or report a useful error. Let local owners perform cleanup. Don’t depend on catching every exit just to release resources.
+Write a complete program. Read an integer size. A function `int checked(int n)` must throw `std::invalid_argument` with message `size` for n below 1. Print the valid size or catch and print the message.
+Perform the call inside a try block in main. Keep the decision in the helper. Use `what()` in the handler.
+The regular return carries an integer. The exceptional path exits the helper before that return. The catch block converts the diagnostic to visible output.
+3 │ 3
+1 │ 1
+0 │ size
+-9 │ size
+--
+«#include <exception>
+#include <iostream>
+#include <stdexcept>
+
+int checked(int n) {
+    if (n < 1)
+        throw std::invalid_argument(
+            "size");
+    return n;
+}
+
+int main() {
+    int size{};
+    std::cin >> size;
+    try {
+        std::cout << checked(size);
+    } catch (const std::exception& e) {
+        std::cout << e.what();
+    }
+}»
+@@ 29 │ Format a report │ format · println
+#include <format>
+#include <print>
+#include <string>
+
+int main() {
+    std::string item{"pen"};
+    int cents{125};
+    auto label = std::format(
+        "{}: {} cents", item, cents);
+    std::println("[{}]", label);
+    std::println("id {:04}", 7);
+}
+==
+~ │ [pen: 125 cents]\nid 0007
+auto label = std::format( │ `format` returns an owning string you can store or send elsewhere. The first argument is the format string. Each `{}` consumes a value in order.
+std::println("[{}]", label); │ C++23 `println` formats and prints with a newline. `std::print` leaves off the newline. For literal braces use `{{` or `}}`.
+std::println("id {:04}", 7); │ After the colon come formatting options. Here zero requests zero padding and 4 is the minimum field width. Longer integers are not truncated.
+Use cout when inserting values into an existing stream. Use a format string when the layout itself communicates meaning. Literal format strings are checked against the argument types during compilation.
+Write a complete program. Read a nonnegative number of cents and print dollars and cents with exactly two digits after the decimal point. Use integer division, the remainder and `std::println`.
+The whole dollars are cents divided by 100. Format the remainder with minimum width two and zero padding.
+There is no floating-point rounding step. The remainder lies between zero and 99, so a minimum width of two is exactly the required width.
+105 │ 1.05
+0 │ 0.00
+9 │ 0.09
+12345 │ 123.45
+--
+«#include <iostream>
+#include <print>
+
+int main() {
+    int cents{};
+    std::cin >> cents;
+    std::println("{}.{:02}", cents / 100,
+                 cents % 100);
+}»
+@@ 30 │ Wait for shared work │ jthread · lock_guard
+#include <iostream>
+#include <mutex>
+#include <thread>
+
+int main() {
+    int total{};
+    std::mutex guard;
+    auto add = [&](int units) {
+        std::lock_guard lock{guard};
+        total += units;
+    };
+
+    {
+        std::jthread first{add, 3};
+        std::jthread second{add, 7};
+    }
+    std::cout << total;
+}
+==
+~ │ 10
+auto add = [&](int units) │ The lambda borrows the shared counter and mutex. Each invocation receives its own units. Both borrowed objects must outlive the calls.
+std::lock_guard lock{guard}; │ Construction locks the mutex. Destruction unlocks it. Both workers use that same lock around the entire read, addition and write.
+std::jthread second{add, 7}; │ Launch the callable with 7. At the inner closing brace each joinable jthread requests stop and joins. These callables run to completion. Only then does main read total.
+The mutex prevents overlapping writes. Joining makes main wait. These are different guarantees. Prefer independent data for independent tasks; use a lock when an update really must be shared.
+Write a complete program. Read two small integers. Launch two `std::jthread` workers. Each stores the square of its input in its own integer. After both finish, print the sum of the squares. Use no shared accumulator.
+Declare both result variables before the inner scope. Give each lambda one destination by reference and its input by value.
+The workers write different objects. The enclosing thread waits before reading either one. No mutex is needed, and worker order cannot affect the answer.
+3 4 │ 25
+0 7 │ 49
+-2 -3 │ 13
+0 0 │ 0
+--
+«#include <iostream>
+#include <thread>
+
+int main() {
+    int a{}, b{};
+    std::cin >> a >> b;
+    int first{}, second{};
+    {
+        std::jthread left{[a, &first] {
+            first = a * a;
+        }};
+        std::jthread right{[b, &second] {
+            second = b * b;
+        }};
+    }
+    std::cout << first + second;
+}»

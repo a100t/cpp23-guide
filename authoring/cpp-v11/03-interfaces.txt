@@ -1,0 +1,335 @@
+@@ 13 │ Look up a missing value │ optional · iterators
+#include <iostream>
+#include <map>
+#include <optional>
+#include <string>
+
+using Stock = std::map<std::string, int>;
+
+std::optional<int> quantity(
+    const Stock& stock,
+    const std::string& name) {
+    auto item = stock.find(name);
+    if (item == stock.end())
+        return std::nullopt;
+    return item->second;
+}
+
+int main() {
+    Stock stock{{"pen", 0}};
+    auto n = quantity(stock, "pen");
+    if (n) std::cout << *n << '\n';
+    else std::cout << "missing\n";
+}
+==
+~ │ 0
+using Stock = std::map<std::string, int>; │ `using` gives an existing type a shorter name. `Stock` still has all the operations of that map.
+auto item = stock.find(name); │ Find returns an iterator, a position in the container. `end()` means no match. After ruling out end, `item->second` reads the mapped value.
+if (n) │ `optional<int>` holds either an integer or nothing. Test for presence, then `*n` reads the integer. Zero is a present value. `std::nullopt` means absent.
+Use `find` when a read must not insert. Return an optional value when the answer can be missing but the caller doesn’t need a reason.
+Write `std::optional<int> first_even(const std::vector<int>& values)`. Return the first even number, including zero or a negative even number. Return an empty optional if none exists.
+Return directly from inside the loop on a match. Place the missing-result return after the loop.
+Returning the first match stops the scan. `return 0` on a miss would report an actual number, which is why the caller tests the tag separately.
+3 5 0 2 │ 0
+7 -4 6 │ -4
+1 3 5 │ missing
+~ │ missing
+--
+#include <iostream>
+#include <optional>
+#include <vector>
+
+«std::optional<int> first_even(
+    const std::vector<int>& values) {
+    for (int value : values)
+        if (value % 2 == 0) return value;
+    return std::nullopt;
+}»
+
+int main() {
+    std::vector<int> values;
+    int n{};
+    while (std::cin >> n)
+        values.push_back(n);
+    auto found = first_even(values);
+    if (found) std::cout << *found;
+    else std::cout << "missing\n";
+}
+@@ 14 │ Give an algorithm a rule │ lambda · count_if
+#include <algorithm>
+#include <iostream>
+#include <vector>
+
+int main() {
+    std::vector<int> prices{4, 10, 15};
+    int limit{10};
+    auto affordable = [limit](int price) {
+        return price <= limit;
+    };
+
+    auto count = std::ranges::count_if(
+        prices, affordable);
+    std::cout << count << '\n';
+}
+==
+~ │ 2
+[limit](int price) │ A lambda creates a callable object. `[limit]` saves a copy now. The parameter `price` is supplied later, once per call.
+return price <= limit; │ A function that returns a yes/no answer is called a predicate. You can test this one directly with `affordable(10)`.
+prices, affordable │ Pass the collection and the callable itself. `count_if` handles traversal and counts true results. Passing `affordable(10)` here would pass a bool instead.
+`[]` captures nothing. `[&limit]` borrows the local and sees subsequent changes. If you return or store a callback, ask whether every borrowed object survives until the call.
+Write a complete program. Read a minimum, then any number of scores. Use a lambda and `std::ranges::count_if` to print how many scores meet or exceed that minimum.
+The first number is configuration, not a score. Capture it by value. Then read only the remaining numbers into a vector.
+Checking equality in the tests catches a strict comparison. The empty input range after a threshold has count zero.
+60 50 60 70 100 │ 3
+5 4 3 │ 0
+3 │ 0
+0 -1 0 1 │ 2
+--
+«#include <algorithm>
+#include <iostream>
+#include <vector>
+
+int main() {
+    int minimum{};
+    std::cin >> minimum;
+    std::vector<int> scores;
+    int n{};
+    while (std::cin >> n)
+        scores.push_back(n);
+    auto passed = [minimum](int score) {
+        return score >= minimum;
+    };
+    std::cout << std::ranges::count_if(
+        scores, passed) << '\n';
+}»
+@@ 15 │ Sort whole records │ sort · projection
+#include <algorithm>
+#include <iostream>
+#include <string>
+#include <vector>
+
+struct Item {
+    std::string name;
+    int price;
+};
+
+int main() {
+    std::vector<Item> items{
+        {"pen", 3}, {"ink", 1}};
+
+    std::ranges::sort(items, {},
+                      &Item::price);
+    for (const auto& item : items)
+        std::cout << item.name << '\n';
+}
+==
+~ │ ink\npen
+std::ranges::sort(items, {}, │ Sort the vector in place. The second slot is a comparator. Empty braces select the default ascending comparison.
+&Item::price │ A pointer to a member says which field to compare. The algorithm applies this projection to each object. It moves the whole record, keeping name and price together.
+const auto& item │ A read-only reference to the current Item. The loop sees the new order without copying the strings.
+For a custom order, pass a comparator such as `[](int a, int b) { return a > b; }`. A value must never come before itself. Use `stable_sort` to retain the original order of ties.
+Write `void rank(std::vector<Player>& team)`. Sort by descending score. Tied players must stay in arrival order. Use `std::ranges::stable_sort` and the score field.
+Pass a descending integer comparison in the second slot and `&Player::score` in the third. The projection feeds integers to the comparator.
+Sorting ascending and then reversing would reverse tied players too. Choose the direction in the comparison itself.
+Ana 8 Bo 3 Cy 8 │ Ana\nCy\nBo
+Tim 1 Eva 4 │ Eva\nTim
+Zed 7 Ali 7 │ Zed\nAli
+~ │ ~
+--
+#include <algorithm>
+#include <iostream>
+#include <string>
+#include <vector>
+
+struct Player {
+    std::string name;
+    int score;
+};
+
+«void rank(std::vector<Player>& team) {
+    auto higher = [](int a, int b) {
+        return a > b;
+    };
+    std::ranges::stable_sort(
+        team, higher, &Player::score);
+}»
+
+int main() {
+    std::vector<Player> team;
+    Player p{};
+    while (std::cin >> p.name >> p.score)
+        team.push_back(p);
+    rank(team);
+    for (const auto& member : team)
+        std::cout << member.name << '\n';
+}
+@@ 16 │ Model a state │ enum class · switch
+#include <iostream>
+#include <string>
+
+enum class State { open, paid, voided };
+
+std::string label(State state) {
+    switch (state) {
+    case State::open:   return "due";
+    case State::paid:   return "done";
+    case State::voided: return "cancel";
+    }
+    return "unknown";
+}
+
+int main() {
+    State order = State::open;
+    order = State::paid;
+    std::cout << label(order) << '\n';
+}
+==
+~ │ done
+enum class State │ Define a type with named alternatives. One state avoids contradictory flags such as paid and voided both being true.
+order = State::paid; │ Qualify the name with the enum type. A scoped enum does not implicitly turn into an integer. You cannot accidentally assign a different enum’s value.
+case State::paid:   return "done"; │ `switch` jumps to the matching label. A `return` exits the function. If a case performs work without returning, use `break` to prevent fallthrough.
+Name stable concepts in the type. Keep display text and policy in functions. If states also need different payloads, look up `std::variant` when you need it.
+Write `int fee(Delivery method)` using a switch. Pickup costs 0, standard costs 5, express costs 12. The caller converts text to a Delivery.
+Use the full enumerator name in each case. Return a value from every path.
+The caller handles spelling. The pricing function can accept only Delivery, so string parsing is outside the decision.
+pickup │ 0
+standard │ 5
+express │ 12
+--
+#include <iostream>
+#include <string>
+
+enum class Delivery {
+    pickup, standard, express
+};
+
+«int fee(Delivery method) {
+    switch (method) {
+    case Delivery::pickup:   return 0;
+    case Delivery::standard: return 5;
+    case Delivery::express:  return 12;
+    }
+    return -1;
+}»
+
+int main() {
+    std::string name;
+    std::cin >> name;
+    Delivery method = Delivery::pickup;
+    if (name == "standard")
+        method = Delivery::standard;
+    if (name == "express")
+        method = Delivery::express;
+    std::cout << fee(method) << '\n';
+}
+@@ 17 │ Protect an invariant │ class · constructor
+#include <iostream>
+
+class Wallet {
+    unsigned cents_;
+public:
+    explicit Wallet(unsigned start)
+        : cents_(start) {}
+
+    bool pay(unsigned cost) {
+        if (cost > cents_) return false;
+        cents_ -= cost;
+        return true;
+    }
+    unsigned left() const {
+        return cents_;
+    }
+};
+
+int main() {
+    Wallet wallet{500};
+    wallet.pay(125);
+    std::cout << wallet.left() << '\n';
+}
+==
+~ │ 375
+class Wallet { │ Members of a class are private by default. After `public:` callers can use the operations. The private field cannot be edited directly from main.
+: cents_(start) │ The constructor has the class name and no return type. Its initializer list builds members before the body. `explicit` rules out implicit conversions from unsigned.
+unsigned left() const │ The trailing `const` promises a read-only operation on this wallet. Inside a member function `cents_` refers to the current object’s field.
+Use a struct when the fields are freely editable. Use a class when operations must preserve a rule. Here `unsigned` is nonnegative, but a subtraction below zero would wrap, so check before subtracting.
+Write a `Seats` class. Construct it from an unsigned capacity. `reserve(n)` returns false without changing anything if too few seats remain, otherwise deducts n and returns true. `free() const` reports remaining seats.
+Keep one private counter. The caller makes two requests; a rejected first request must not affect the next one. Reserving zero succeeds.
+The class owns the counter, so a caller never needs to repeat the capacity check. The const query can run on either a mutable or a const object.
+5 3 2 │ 1 1 0
+4 5 2 │ 0 1 2
+3 1 3 │ 1 0 2
+0 0 1 │ 1 0 0
+--
+#include <iostream>
+
+«class Seats {
+    unsigned available_;
+public:
+    explicit Seats(unsigned count)
+        : available_(count) {}
+
+    bool reserve(unsigned n) {
+        if (n > available_) return false;
+        available_ -= n;
+        return true;
+    }
+    unsigned free() const {
+        return available_;
+    }
+};»
+
+int main() {
+    unsigned capacity{}, a{}, b{};
+    std::cin >> capacity >> a >> b;
+    Seats room{capacity};
+    bool first = room.reserve(a);
+    bool second = room.reserve(b);
+    std::cout << first << ' ' << second
+              << ' ' << room.free();
+}
+@@ 18 │ Write one rule for two types │ function templates
+#include <iostream>
+#include <string>
+
+template<class T>
+T earlier(T a, T b) {
+    if (b < a) return b;
+    return a;
+}
+
+int main() {
+    std::string first{"pear"};
+    std::string next{"apple"};
+    std::cout << earlier(8, 3) << '\n';
+    std::cout << earlier(first, next)
+              << '\n';
+}
+==
+~ │ 3\napple
+template<class T> │ Introduce a type parameter. `typename T` is equivalent in this position. Read the next declaration with a real type in place of T.
+T earlier(T a, T b) │ Both parameters deduce the same T. The compiler forms a version for integers and another for strings. Mixed types can give conflicting deductions.
+if (b < a) return b; │ The meaning of `<` comes from the type. Integers compare numerically; strings compare lexicographically. Both types support the operation.
+Start with a concrete function. Generalize when two real uses differ only in type. In C++20 and later `void log(auto x)` is shorthand for a function template with one deduced type.
+Write `template<class T> T larger(T a, T b)` using only `<` for comparison. Return the larger value. The harness calls your function once on integers and once on strings.
+If a is less than b, return b. Otherwise return a. Keep the return type T instead of choosing an integer type.
+Each call uses one type. The same comparison expression works for both, so there is no need for a switch on the type at runtime.
+3 8 ant bee │ 8 bee
+-2 -5 plum apple │ -2 plum
+1 1 red red │ 1 red
+--
+#include <iostream>
+#include <string>
+
+«template<class T>
+T larger(T a, T b) {
+    if (a < b) return b;
+    return a;
+}»
+
+int main() {
+    int a{}, b{};
+    std::string x, y;
+    std::cin >> a >> b >> x >> y;
+    std::cout << larger(a, b) << ' '
+              << larger(x, y) << '\n';
+}

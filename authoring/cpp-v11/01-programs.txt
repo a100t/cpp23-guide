@@ -1,0 +1,206 @@
+@@ 01 │ Start a program │ main · cout
+#include <iostream>
+
+int main() {
+    std::cout << "Stockroom" << '\n';
+    std::cout << 12 << " pens\n";
+}
+==
+~ │ Stockroom\n12 pens
+#include <iostream> │ Include the standard header that declares the console streams. A directive ends at the newline. An ordinary statement ends with `;`.
+int main() { │ Execution starts in `main`. The empty parentheses mean no parameters here. Braces enclose its body. Reaching its closing brace returns success.
+std::cout << 12 << " pens\n"; │ `std::` selects a standard library name. Each `<<` sends another value to the same output stream. Double quotes enclose text. Single quotes like `'\n'` name one character, here a newline.
+Build a console tool by first making it print one known result. Replace the fixed pieces with computed values one at a time.
+Write two output statements. Print `Inventory` on the first line and `7 books` on the next. Send 7 as a number and the rest as text.
+Use double quotes around text. Put the space before books inside the quotes.
+The number needs no quotes. The second insertion continues on the same line until it reaches the newline.
+~ │ Inventory\n7 books
+--
+#include <iostream>
+
+int main() {
+«    std::cout << "Inventory\n";
+    std::cout << 7 << " books\n";»
+}
+@@ 02 │ Name the values │ int · const · auto
+#include <iostream>
+
+int main() {
+    const int price{125};
+    int units{3};
+    ++units;
+    auto cents = price * units;
+
+    std::cout << cents << '\n';
+}
+==
+~ │ 500
+const int price{125}; │ Write a type, name and initial value. `int` stores a whole number. `const` rejects later assignment. Braces reject narrowing such as `int price{1.5};`.
+int units{3}; │ Leave off `const` when the value changes. `++units` adds one. `units += 2` would add two. An empty `{}` initializes an integer to zero.
+auto cents = price * units; │ `auto` asks the compiler to derive the type from the initializer. Two integers multiply to an integer here. The variable keeps that type.
+Use cents for small money calculations. For fractions, `5 / 2` gives 2 but `5.0 / 2` gives 2.5. The operand types decide before the assignment.
+Start with 24 tickets. Sell 7, return 2, then print the number left. Use one mutable integer and two updates.
+Use `-=` to subtract and `+=` to add to an existing variable.
+Each statement updates the stored value. The sequence is 24, 17, 19. The print reads the final value.
+~ │ 19
+--
+#include <iostream>
+
+int main() {
+«    int tickets{24};
+    tickets -= 7;
+    tickets += 2;
+    std::cout << tickets << '\n';»
+}
+@@ 03 │ Read two numbers │ cin · early return
+#include <iostream>
+
+int main() {
+    int units{}, price{};
+    if (!(std::cin >> units >> price)) {
+        std::cout << "invalid\n";
+        return 0;
+    }
+    std::cout << units * price << '\n';
+}
+==
+4 125 │ 500
+int units{}, price{}; │ Declare two integers and start each at zero. Input needs existing objects to write into.
+std::cin >> units >> price │ `>>` extracts one value at a time. Numeric input skips leading whitespace. A space or newline can separate the two numbers.
+if (!(std::cin >> units >> price)) │ The stream tests true on success. `!` reverses that test. A failed read prints a message and `return` exits before the calculation.
+Choose the input order, declare the destinations, then guard the read. In these exercises invalid input is a normal result, so the program still exits with status zero.
+Read two small integers: starting stock and units sold. Print the difference. If either extraction fails, print `invalid` instead.
+Keep the read and the test together. Use the same variable names in the subtraction that you used for input.
+The early return prevents the program from printing a second, misleading answer when one value was missing.
+15 4 │ 11
+6 6 │ 0
+8 x │ invalid
+8 │ invalid
+--
+#include <iostream>
+
+int main() {
+    int stock{}, sold{};
+«    if (!(std::cin >> stock >> sold)) {
+        std::cout << "invalid\n";
+        return 0;
+    }
+    std::cout << stock - sold << '\n';»
+}
+@@ 04 │ Work with text │ string · getline
+#include <iostream>
+#include <string>
+
+int main() {
+    std::string product;
+    std::getline(std::cin, product);
+
+    std::string label =
+        "Item: " + product;
+    std::cout << label << '\n';
+    std::cout << product.size() << '\n';
+}
+==
+blue pen │ Item: blue pen\n8
+std::string product; │ A string owns a sequence of characters. It starts empty, grows as needed and releases its storage automatically.
+std::getline(std::cin, product); │ Read through the end of a line, keeping spaces but discarding the newline. `std::cin >> product` stops at whitespace instead.
+"Item: " + product │ With a string operand, `+` joins text. `.size()` calls a member function. The eight bytes here include the space in blue pen.
+Use token input for separate fields and line input for names or sentences. After numeric extraction, a pending newline can make the next line read empty.
+Read a whole line. Print it inside square brackets, then print its byte count on the next line. Preserve spaces. An empty line is valid.
+Stream the opening bracket, the string and the closing bracket in one statement. Count the input, not the decorated text.
+Chaining insertions avoids building a temporary label. The input string itself is never changed by printing.
+red mug │ [red mug]\n7
+ink │ [ink]\n3
+~ │ []\n0
+--
+#include <iostream>
+#include <string>
+
+int main() {
+«    std::string name;
+    std::getline(std::cin, name);
+    std::cout << '[' << name << "]\n";
+    std::cout << name.size() << '\n';»
+}
+@@ 05 │ Choose a branch │ bool · if · else
+#include <iostream>
+
+int main() {
+    int stock{}, order{};
+    if (!(std::cin >> stock >> order))
+        return 1;
+
+    bool fits =
+        order > 0 && order <= stock;
+    if (fits) {
+        stock -= order;
+        std::cout << stock << '\n';
+    } else {
+        std::cout << "refused\n";
+    }
+}
+==
+9 4 │ 5
+bool fits │ A boolean stores true or false. Comparisons produce booleans. `==` compares values; `=` initializes or assigns.
+order > 0 && order <= stock │ Both conditions must hold. `&&` stops at the first false condition. `||` instead stops at the first true condition.
+if (fits) { │ Only the chosen block runs. The subtraction belongs in the accepting branch. A variable declared inside the braces would be local to that block.
+Write down the boundary before choosing the operator. Here exact stock is enough. An order for zero items still fails the first condition.
+Read one integer score. Print `invalid` outside 0–100, `pass` for 60–100, otherwise `retry`. All inputs are integers.
+Reject invalid values first. An `else if` can test the pass mark without checking the upper bound again.
+Reordering the branches could let 101 pass. An early guard makes the remaining domain smaller and easier to reason about.
+60 │ pass
+59 │ retry
+101 │ invalid
+-1 │ invalid
+100 │ pass
+--
+#include <iostream>
+
+int main() {
+    int score{};
+    std::cin >> score;
+«    if (score < 0 || score > 100)
+        std::cout << "invalid\n";
+    else if (score >= 60)
+        std::cout << "pass\n";
+    else
+        std::cout << "retry\n";»
+}
+@@ 06 │ Process a stream │ while · continue · break
+#include <iostream>
+
+int main() {
+    int total{};
+    int change{};
+    while (std::cin >> change) {
+        if (change == 0) break;
+        if (change < 0) continue;
+        total += change;
+    }
+    std::cout << total << '\n';
+}
+==
+4 -2 6 0 9 │ 10
+int total{}; │ Put accumulated state outside the loop. Initializing it inside would start over on every pass.
+while (std::cin >> change) │ Try the read before each iteration. End of input or a failed conversion stops the loop. Each successful read replaces change.
+if (change == 0) break; │ `break` exits the loop. `continue` skips just the current iteration. A negative input therefore skips addition but still allows the next read.
+Trace the state: 4 contributes, −2 is skipped, 6 brings the total to 10, zero ends the loop. The final 9 is never read.
+Read integers until input ends or you read −1. Count how many strictly positive integers you saw. Ignore zero and other negatives.
+Separate the stopping rule from the counting rule. Increment the count instead of adding the input.
+An empty stream and an immediate sentinel must both leave the counter at its initial value.
+3 0 -5 4 -1 9 │ 2
+-1 4 │ 0
+8 9 │ 2
+~ │ 0
+--
+#include <iostream>
+
+int main() {
+«    int count{};
+    int value{};
+    while (std::cin >> value) {
+        if (value == -1) break;
+        if (value > 0) ++count;
+    }
+    std::cout << count << '\n';»
+}
