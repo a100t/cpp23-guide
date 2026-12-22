@@ -1,0 +1,22 @@
+@@ What does auto keep? │ Deduction
+2 │ Independent scalar │ auto count = row.count; │ Ordinary value deduction drops a reference and top-level const. Copying a pointer or view still permits sharing.
+127 │ Borrow the target read-only │ const auto* p = &count; │ The pointer can be reassigned. This path cannot change the target.
+127 │ Fix the pointer itself │ auto* const p = &count; │ This pointer cannot be reassigned. If count is mutable, the target can still change.
+128 │ Single direct initializer │ auto n{3}; │ Deduces int. More than one element is not allowed in this form of auto deduction.
+128 │ List of values │ auto ns = {3, 5}; │ Deduces initializer_list<int>. Use array or vector for owned, writable elements.
+129 │ Keep the array type │ auto& label = "cat"; │ Binds the array of four const chars. Plain auto would instead deduce a pointer.
+130 │ Keep a declared type │ decltype(row.count) n = row.count; │ For this unparenthesized member access, use the declared member type.
+130 │ Keep an expression category │ decltype((row.count)) n = row.count; │ For this ordinary lvalue member of type int the result is int&. A const receiver normally gives const int&.
+131 │ Bind without copying │ auto&& x = get(); │ An lvalue result binds as an lvalue reference. A value result binds as an rvalue reference. The name x is an lvalue in a call.
+132 │ Read a bit as a value │ bool bit = flags[i]; │ With a mutable vector<bool>, plain auto would store a proxy. Convert while its position is valid.
+@@ What keeps it alive? │ Borrowing
+133 │ Direct member binding │ const auto& n = make().name; │ If make returns an object by value and name is a non-reference data member, this local binding extends the complete temporary’s lifetime.
+134 │ A view returned by a getter │ auto n = owner.view(); │ Keep the named owner alive and the relevant storage valid. Copy the characters for an independent result.
+135 │ A range borrowed from an owner │ for (auto b = fetch(); int n : b.items()) │ The init-statement keeps b alive through the last iteration. A reference to a callee’s destroyed value parameter still dangles.
+136 │ Find in a temporary vector │ std::ranges::find(make_ids(), id) │ If make_ids returns a vector by value the result is a dangling marker. Name the vector first to get an iterator.
+136 │ Find through a temporary span │ std::ranges::find(std::span{ids}, id) │ The span can disappear. Keep the storage behind ids valid and check the end position.
+137 │ View of a vector lvalue │ std::views::all(ids) │ The view borrows the vector. Return it only if the vector will outlive its use.
+137 │ View of a vector rvalue │ std::views::all(std::move(ids)) │ The owning view takes the vector. Moving a span instead would still leave borrowed elements.
+138 │ Observe a member later │ [this] { return name; } │ The captured pointer needs a live object when invoked. A later mutation can change the result.
+138 │ Save the whole receiver │ [*this] { return name; } │ Copies the object at capture time. Any pointer members still refer to their original targets unless the copy operation changes that.
+49 │ Save a single string │ [s = std::string(view)] { return s; } │ Own the characters before the source goes away. Copying a string_view alone preserves only its address and length.

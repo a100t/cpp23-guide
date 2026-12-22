@@ -1,0 +1,99 @@
+@@ 127 │ Read const on a pointer │ const auto* · auto* const │ 2 │ concepts
+int primary{4}, backup{9};
+const auto* read = &primary;
+auto* const write = &primary;
+auto copy = write;
+copy = &backup;
+*write += 2;
+std::println("{} {}", *read, *copy);
+static_assert(std::same_as<
+    decltype(copy), int*>);
+==
+6 9
+const auto* read = &primary; │ Read from the name outward: a pointer to a const int. The pointer can be redirected. The original int is still writable through other paths, so the later change is visible here.
+auto* const write = &primary; │ A const pointer to an int. You can write through it but cannot redirect it. Plain `auto` copies this pointer and drops its top-level const. The type check confirms the copy can point elsewhere.
+`auto copy = read;` would preserve const on the pointed-to int. Plain auto drops top-level const but keeps the pointee’s qualifiers. For a required object with no need to redirect, use `T&` or `const T&`.
+auto* «const» write = &primary; │ Fix the pointer while keeping its target writable.
+@@ 128 │ Deduce a value or a list │ auto{} · auto = {} │ 1 │ array,concepts,initializer_list
+auto retries{3};
+auto delays = {3, 5};
+std::array saved{3, 5};
+saved[0] = 8;
+
+static_assert(std::same_as<
+    decltype(retries), int>);
+std::println("{} {} {}", retries,
+    *delays.begin(), saved[0]);
+==
+3 3 8
+auto retries{3}; │ Direct-list deduction uses the single element. This declares an int. `auto retries = {3};` instead declares an `initializer_list<int>` even with just one element.
+auto delays = {3, 5}; │ Copy-list deduction requires a common deduced element type here. The list refers to a backing array of const ints. Its elements cannot be updated through the list.
+`std::array saved{3, 5}` deduces an owning, writable two-element array. Copying an initializer list only copies a descriptor. Returning such a descriptor does not extend the lifetime of a local backing array.
+std::«array» saved{3, 5}; │ Deduce an owning fixed-size sequence from the values.
+@@ 129 │ Preserve an array bound │ array decay · string_view │ 31 │ concepts,iterator,string_view
+using namespace std::literals;
+---
+auto ptr = "cat";
+auto& text = "cat";
+auto view = "cat"sv;
+
+static_assert(std::same_as<
+    decltype(ptr), const char*>);
+std::println("{} {} {}", ptr,
+    std::size(text), view.size());
+==
+cat 4 3
+auto ptr = "cat"; │ A string literal is an array. By-value deduction converts it to a pointer to its first character. The pointer has no length. The literal itself has static storage duration.
+auto& text = "cat"; │ Reference deduction preserves the array type. Here `decltype(text)` is `const char (&)[4]`. The bound counts the final zero. The `sv` literal gives a view of only the three characters before that terminator.
+Use a string view to pass a counted slice, including embedded zero bytes. Constructing a view from a plain pointer instead scans for the first zero. Use `std::string` when the result must own its characters.
+auto view = "cat"«sv»; │ Select the counted string-view literal.
+@@ 130 │ Trace an expression’s type │ decltype((x)) │ 99 │ concepts,utility
+int stock{7};
+decltype(stock) saved = stock;
+decltype((stock)) live = stock;
+++live;
+
+using Moved = decltype(std::move(stock));
+static_assert(std::same_as<Moved, int&&>);
+static_assert(std::same_as<
+    decltype(stock + 1), int>);
+std::println("{} {} {}", saved,
+    live, stock);
+==
+7 8 8
+decltype(stock) saved = stock; │ On this unparenthesized name, `decltype` gives the declared type: int. The initializer copies 7. The same special rule applies to unparenthesized member access such as `row.count`.
+decltype((stock)) live = stock; │ The extra parentheses select the expression rule. A named int is an lvalue, giving `int&`. Incrementing live therefore updates stock.
+For an expression of object type T, the expression rule gives `T&` for an lvalue, `T&&` for an xvalue such as `std::move(stock)`, and T for a prvalue such as `stock + 1`. The operand of `decltype` is unevaluated.
+decltype(«(stock)») live = stock; │ Inspect the expression category instead of just the declared type.
+@@ 131 │ Select an overload by category │ lvalue · rvalue │ 59 │ string,utility
+using Text = std::string;
+
+char route(Text&)       { return 'L'; }
+char route(const Text&) { return 'C'; }
+char route(Text&&)      { return 'R'; }
+---
+Text draft{"Ada"};
+auto&& ref = std::move(draft);
+std::println("{} {} {} {}", route(ref),
+    route(std::as_const(ref)),
+    route(std::move(ref)),
+    route(Text{"new"}));
+==
+L C R R
+auto&& ref = std::move(draft); │ The declared type is `Text&&`. The expression `ref` is still an lvalue because it names an object. Binding this reference transfers no characters and creates no second string.
+route(std::as_const(ref)), │ `as_const` presents the same object as a const lvalue. Only the const-reference overload can bind here. A mutable xvalue or prvalue prefers the rvalue-reference overload over the const reference.
+The three overloads only report how they were called. A named `T&&` parameter follows the same lvalue rule in a call. Use `std::move` to offer it for consumption. In a forwarding wrapper, use `std::forward<T>` to preserve the caller’s argument category.
+route(std::«as_const»(ref)), │ Select the read-only overload without copying the string.
+@@ 132 │ Save a bit before changing it │ vector<bool> proxy │ 122 │ vector
+std::vector<bool> flags{true, false};
+bool before = flags[0];
+auto slot = flags[0];
+slot = false;
+std::println("{} {} {}", before,
+    bool(slot), bool(flags[0]));
+==
+true false false
+bool before = flags[0]; │ Convert the bit to an ordinary bool immediately. Later writes cannot change this snapshot. A mutable `vector<bool>` can pack several flags into one storage unit.
+auto slot = flags[0]; │ The subscript produces a proxy object. Plain auto stores that proxy by value. Its assignment operator writes to the original bit, so copying a result need not detach it from the container.
+Read a bool before invalidating the position. A saved proxy can dangle after reallocation. In generic code, use the range’s value type for a snapshot. If each flag needs an addressable object, use a different representation such as a vector of bytes.
+«bool» before = flags[0]; │ Store the old bit independently of the vector.

@@ -1,6 +1,6 @@
 # C++23 guide — continuation checkpoint
 
-**V23 is the latest edition.** The reader wants the everyday language and standard library taught together. Lead with concrete idiomatic code, then explain why it works and when to choose it. Give major topics room to develop. Avoid setup tutorials, repeated comparisons with C and an emphasis on specialist tricks. Keep prior editions intact. Use the existing project tools; the reader does not want software installed.
+**V24 is the latest edition.** The reader wants the everyday language and standard library taught together. Lead with concrete idiomatic code, then explain why it works and when to choose it. Give major topics room to develop. Avoid setup tutorials, repeated comparisons with C and an emphasis on specialist tricks. Keep prior editions intact. Use the existing project tools; the reader does not want software installed.
 
 Treat a reader’s example of missing coverage as evidence of a broader gap. Review adjacent everyday tasks independently. Check whether a programmer can actually write the code from the example: declarations and definitions, construction and use, success and failure, ownership and invalidation, inputs and outputs. Keep the front page and navigation organized by what the reader needs to do. Specific library names belong with their examples and in the index. A mention in a table is not a worked example.
 
@@ -8,6 +8,17 @@ Treat a reader’s example of missing coverage as evidence of a broader gap. Rev
 git clone https://github.com/a100t/cpp23-guide.git
 cd cpp23-guide
 ```
+
+### V24 authoring · deduction and lifetime
+
+The new chapters are pp. 130–141; their decision tables are pp. 152–153. `authoring/cpp-v24/depth.py` assembles the additions from `deduction.txt` and `lifetimes.txt`. `forms.txt` contains additional substitutions checked with `-fsyntax-only`, including attempts to borrow through a deleted rvalue getter. The exercise about a captured view changes living storage in place so the mistake is observable without a dangling read.
+
+```sh
+python authoring/cpp-v24/depth.py
+python authoring/cpp-v24/audit24.py
+```
+
+MinGW GCC 14.2 verified 138 programs, 110 edits, 23 exercise pairs, 17 probes and 12 new compile-only checks. The audit checked 217 pages, 4,378 internal link regions, 355 names and 66 syntax readings. C++23 rules: [decltype](https://timsong-cpp.github.io/cppwp/n4950/dcl.type.decltype), [temporaries](https://timsong-cpp.github.io/cppwp/n4950/class.temporary), [range-for](https://timsong-cpp.github.io/cppwp/n4950/stmt.ranged), [dangling](https://timsong-cpp.github.io/cppwp/n4950/range.dangling) and [views::all](https://timsong-cpp.github.io/cppwp/n4950/range.all).
 
 ### V23 authoring · generic interfaces
 

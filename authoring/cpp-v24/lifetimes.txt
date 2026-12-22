@@ -1,0 +1,127 @@
+@@ 133 │ See when a temporary dies │ lifetime extension │ 134 │ string
+struct Label {
+    std::string name;
+    bool& alive;
+    ~Label() { alive = false; }
+};
+---
+bool alive{true};
+{
+    const auto& name =
+        Label{"Ada", alive}.name;
+    std::println("{} {}", name, alive);
+}
+std::println("{}", alive);
+==
+Ada true\nfalse
+Label{"Ada", alive}.name; │ The reference binds directly to a non-reference data member of the temporary. This extends the lifetime of the complete Label through the inner scope. The string member stays alive with it.
+~Label() { alive = false; } │ The destructor records exactly when the owner dies. The flag outlives the Label, so the second print can observe destruction without accessing a dead string.
+A getter returning a reference changes the rule: `const auto& n = make().get();` can dangle after the semicolon. A function call returning a reference does not transmit lifetime extension. Name the owner or take an owned value.
+«const auto&» name = │ Borrow the string directly while keeping its temporary owner alive.
+@@ 134 │ Reject a view of a temporary │ const && = delete │ 18 │ string,string_view
+struct Path {
+    std::string text;
+
+    std::string_view view() const & {
+        return text;
+    }
+    std::string_view view() const &&
+        = delete;
+};
+---
+Path file{"log"};
+auto name = file.view();
+file.text[0] = 'L';
+std::println("{}", name);
+==
+Log
+std::string_view view() const & { │ Borrow characters from a named path. The view is returned by value, but the characters still belong to file. Writing one character through the string subscript keeps the view valid.
+std::string_view view() const && │ The deleted rvalue overload is a better match for a temporary path, including a const temporary. Overload resolution selects it and rejects the call. The const lvalue-reference overload by itself would allow the borrow.
+This prevents one source of dangling views. A caller can still outlive a named owner or invalidate its storage. If callers should consume a temporary, provide an rvalue overload returning an owning string instead.
+std::string_view view() const «&&» │ Select temporary receivers for the deleted overload.
+@@ 135 │ Keep the owner in the loop │ range-for initializer │ 20 │ span,vector
+struct Batch {
+    int discount;
+    std::vector<int> prices;
+    std::span<const int> items() const {
+        return prices;
+    }
+};
+Batch fetch() { return {1, {3, 5}}; }
+---
+int sum{};
+for (auto batch = fetch();
+     int price : batch.items()) {
+    sum += price - batch.discount;
+}
+std::println("{}", sum);
+==
+6
+for (auto batch = fetch(); │ The init-statement runs once. The named batch owns the vector for the entire loop. The span returned by items borrows that vector. Both the range expression and the body can use batch.
+int price : batch.items()) { │ The range expression is evaluated once. Each iteration copies one small integer and uses the discount from the same batch. No second call to fetch is needed.
+C++23 extends eligible temporaries in a range initializer through the loop, including an owner in `fetch().items()`. This cannot save a reference returned to a function’s destroyed by-value parameter. An explicit owner also makes its scope visible.
+for (auto batch = fetch()«;» │ Separate the one-time owner initialization from the iteration declaration.
+@@ 136 │ Keep a search result usable │ ranges::dangling │ 115 │ algorithm,concepts,ranges,span,vector
+namespace r = std::ranges;
+using IDs = std::vector<int>;
+---
+using Result = decltype(
+    r::find(IDs{3, 7}, 7));
+static_assert(std::same_as<
+    Result, r::dangling>);
+
+IDs ids{3, 7};
+auto pos = r::find(std::span{ids}, 7);
+std::span all{ids};
+if (pos != all.end())
+    std::println("{}", *pos);
+else std::println("missing");
+==
+7
+r::find(IDs{3, 7}, 7)); │ The range overload on a temporary vector would return `ranges::dangling`. The compile-time type check needs no actual search. This marker cannot be dereferenced, even if the key would have been found.
+auto pos = r::find(std::span{ids}, 7); │ A temporary span is a borrowed range. Destroying that descriptor leaves an iterator into the live vector usable. Compare it against the end of the same sequence, then dereference only a hit.
+Borrowed range means the iterator’s validity does not depend on the range object itself. It still depends on the underlying storage. A later vector reallocation invalidates the result. For a simple existence test use `ranges::contains`.
+Result, r::«dangling»>); │ Name the placeholder returned in place of an unsafe iterator.
+@@ 137 │ Return a view that owns data │ views::all │ 34 │ ranges,utility,vector
+namespace v = std::views;
+using IDs = std::vector<int>;
+
+auto recent(IDs ids) {
+    return v::all(std::move(ids))
+         | v::reverse | v::take(2);
+}
+---
+IDs source{2, 4, 6};
+auto live = v::all(source);
+auto saved = recent(source);
+source.back() = 9;
+std::println("{} {}", live.back(),
+    saved.front());
+==
+9 6
+auto live = v::all(source); │ For this lvalue vector, `views::all` creates a `ref_view`. The view sees the later write. The call to recent takes a separate vector by value, copying this lvalue input.
+return v::all(std::move(ids)) │ For this rvalue vector the adaptor creates an `owning_view`. The returned pipeline keeps that vector alive. Omitting the move would leave the pipeline borrowing a destroyed parameter.
+Moving a view that already borrows data generally just moves the borrow. Check the base range and everything captured by predicates. Here the adaptors keep their state by value. Call `recent(std::move(source))` if you can give up the original vector.
+return v::all(std::«move»(ids)) │ Transfer the local vector into the returned pipeline.
+@@ 138 │ Capture an object or its state │ [this] · [*this] │ 49 │ string
+struct User {
+    std::string name;
+    auto live() const {
+        return [this] { return name; };
+    }
+    auto saved() const {
+        return [*this] { return name; };
+    }
+};
+---
+User user{"Ada"};
+auto now = user.live();
+auto then = user.saved();
+user.name = "Bea";
+std::println("{} {}", now(), then());
+==
+Bea Ada
+return [this] { return name; }; │ The closure keeps a pointer to the original User. It reads the name at invocation. Returning a lambda does not extend the lifetime of the object behind this pointer.
+return [*this] { return name; }; │ Copy the current object into the closure when the lambda is created. Here the copy owns its own string. Both callbacks return strings by value, so the results can outlive the calls.
+To keep just one field, use `[name = name]` instead of copying the entire object. Copying an object that contains a view or a pointer can still leave a borrow. A callback stored for later must have a live target for every access.
+return [«*this»] { return name; }; │ Store a copy of the receiver in the closure.

@@ -1,0 +1,12 @@
+127 │ top-level const │ const pointer │ pointer to const
+128 │ direct-list deduction │ copy-list deduction │ backing array
+129 │ array decay │ string literal │ sv suffix
+130 │ xvalue │ lvalue │ value category │ unevaluated operand
+131 │ as_const │ rvalue │ reference collapsing
+132 │ proxy reference │ bit proxy
+133 │ lifetime extension │ temporary object │ subobject
+134 │ deleted overload │ temporary receiver
+135 │ range-for initializer │ init-statement
+136 │ ranges::dangling │ borrowed_range │ end position
+137 │ views::all │ ref_view │ owning_view
+138 │ this capture │ object capture │ snapshot

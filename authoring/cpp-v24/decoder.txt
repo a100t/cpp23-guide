@@ -1,0 +1,14 @@
+@@ Deducing a type │ auto · & · &&
+127 │ auto* const write = &primary; │ The pointer stays fixed. The integer it points at is writable.
+128 │ auto delays = {3, 5}; │ The equals sign and braces select initializer-list deduction. Both elements deduce int.
+129 │ auto& text = "cat"; │ Bind to the literal’s array. The length includes its terminating zero.
+130 │ decltype((stock)) live = stock; │ The inner parentheses select the expression rule. The named int is an lvalue, so live is an int reference.
+131 │ auto&& ref = std::move(draft); │ Bind an rvalue reference to the original string. The expression naming ref is an lvalue in a subsequent call.
+132 │ auto slot = flags[0]; │ Here the subscript returns a proxy by value. The proxy can still update the bit in the vector.
+@@ Owners and borrows │ . · ; · [*this]
+133 │ Label{"Ada", alive}.name │ Direct access to this member allows the reference to keep the enclosing temporary alive.
+134 │ std::string_view view() const && │ Select a read-only rvalue receiver. The following deletion rejects calls on temporary paths.
+135 │ for (auto batch = fetch(); │ The semicolon ends the one-time initializer. The owner remains in scope for the range expression and body.
+136 │ r::find(IDs{3, 7}, 7) │ The temporary vector is not a borrowed range. This call’s result type prevents retaining an iterator into it.
+137 │ return v::all(std::move(ids)) │ The moved vector becomes the base of an owning view. The following adaptors keep it alive.
+138 │ [*this] │ Copy the enclosing object into the closure. This copies each member according to its own copy semantics.

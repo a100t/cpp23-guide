@@ -1,0 +1,12 @@
+127 │ copy = &backup; │ write = &backup; │ read-only
+127 │ *write += 2; │ *read += 2; │ read-only
+128 │ auto retries{3}; │ auto retries{3, 5}; │ exactly one element
+128 │ auto delays = {3, 5}; │ auto delays = {3, 5.0}; │ deduce
+129 │ auto& text = "cat"; │ auto& text = "cat"; static_assert(std::same_as<decltype(text), const char (&)[4]>); │ ok
+130 │ ++live; │ static_assert(std::same_as<decltype(live), int&>); ++live; │ ok
+131 │ route(std::move(ref)), │ route(std::move(std::as_const(ref))), │ ok
+132 │ auto slot = flags[0]; │ auto& slot = flags[0]; │ cannot bind
+134 │ auto name = file.view(); │ auto name = Path{"log"}.view(); │ deleted
+134 │ auto name = file.view(); │ auto name = static_cast<const Path&&>(file).view(); │ deleted
+136 │ std::span all{ids}; │ std::span all{ids}; static_assert(r::borrowed_range<decltype(all)> && !r::borrowed_range<IDs>); │ ok
+137 │ auto live = v::all(source); │ auto live = v::all(source); static_assert(std::is_same_v<decltype(live), std::ranges::ref_view<IDs>>); │ ok
