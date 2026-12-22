@@ -1,0 +1,14 @@
+@@ Return types and members │ :: · *this · &
+97 │ static std::optional<Port> make(int); │ Declare a class operation that needs no receiver. The constructor can stay private.
+97 │ std::optional<Port> Port::make(int n) │ The first type is the result. The second `Port` qualifies the member name when defining it outside the class.
+98 │ return *this; │ Dereference the pointer to the current object. The declared `Bytes&` return type preserves that identity.
+99 │ decltype(auto) n = units(box); │ Deduce the exact expression type. Here the result is an int reference, so writing n changes the box.
+101 │ virtual int cost(int) const = 0; │ A pure virtual operation. This zero is not a return value. Concrete implementations must supply an override.
+109 │ std::ostream& operator<<( │ Name a stream insertion overload. Its return type lets the next insertion continue with the same stream.
+@@ Reading data operations │ . · | · []
+85 │ field.substr(pos + 1) │ Start just after the delimiter. The absent second argument means take the rest, including a possible empty suffix.
+91 │ auto& [name, count] │ Bind to the map’s stored pair. The key stays const even though the mapped value is writable.
+92 │ std::less<> │ Empty template arguments select the transparent comparator. The map can compare an owned string with a view.
+117 │ auto&& n : stock | v::values │ The pipe builds a range. Each dereference yields an int lvalue here, so the loop variable binds as `int&`.
+118 │ seen.insert(id).second │ Read the boolean member of the returned pair. A true result means the key was just inserted.
+119 │ r.node.key() = from; │ The rejected node belongs to the result object. Its key is writable while the node is outside the map.

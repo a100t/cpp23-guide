@@ -1,0 +1,6 @@
+115 │ r::contains(users, 4, &Row::id)); │ r::contains(users, 9, &Row::id)); │ true true │ A match in the last row is still a hit. The search does not assume that ids are sorted.
+116 │ < std::tie(b.day, b.id); │ > std::tie(b.day, b.id); │ 2:1 1:8 1:3 │ Reversing the tuple comparison reverses both priorities: the later day comes first and larger ids win ties.
+117 │ for (auto&& n : stock | v::values) │ for (auto n : stock | v::values) │ milk tea | 5 2 │ The view still exposes references, but the loop now copies each integer. Its local multiplication has no effect on the stored counts.
+118 │ if (seen.insert(id).second) │ if (!seen.insert(id).second) │ 7 2 7 │ Negating the flag emits each repeat after the first. The third 7 appears again, so this does not produce a set of duplicate keys.
+119 │ bool ok = rename_key(stock, 1, 2); │ bool ok = rename_key(stock, 1, 3); │ 2:9 3:5 | true │ Key 3 is free. The same stored value now appears under 3 in sorted order. The successful insertion leaves no rejected node to restore.
+120 │ live.merge(patch); │ live.insert(patch.begin(), patch.end()); │ milk:2 tea:4 | left 2 │ Range insertion here copies from the source. Looking only at the destination hides the difference: both input entries remain available in patch.

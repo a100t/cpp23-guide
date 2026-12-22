@@ -1,6 +1,6 @@
 # C++23 guide — continuation checkpoint
 
-**V21 is the latest edition.** The reader wants the everyday language and standard library taught together. Lead with concrete idiomatic code, then explain why it works and when to choose it. Give major topics room to develop. Avoid setup tutorials, repeated comparisons with C and an emphasis on specialist tricks. Keep prior editions intact. Use the existing project tools; the reader does not want software installed.
+**V22 is the latest edition.** The reader wants the everyday language and standard library taught together. Lead with concrete idiomatic code, then explain why it works and when to choose it. Give major topics room to develop. Avoid setup tutorials, repeated comparisons with C and an emphasis on specialist tricks. Keep prior editions intact. Use the existing project tools; the reader does not want software installed.
 
 Treat a reader’s example of missing coverage as evidence of a broader gap. Review adjacent everyday tasks independently. Check whether a programmer can actually write the code from the example: declarations and definitions, construction and use, success and failure, ownership and invalidation, inputs and outputs. Keep the front page and navigation organized by what the reader needs to do. Specific library names belong with their examples and in the index. A mention in a table is not a worked example.
 
@@ -8,6 +8,17 @@ Treat a reader’s example of missing coverage as evidence of a broader gap. Rev
 git clone https://github.com/a100t/cpp23-guide.git
 cd cpp23-guide
 ```
+
+### V22 authoring · keys and records
+
+`authoring/cpp-v22/records.txt` adds projected lookup, two-field ordering, key/value views, deduplication in arrival order, safe key replacement and map merge (pp. 118–123). `edits.txt` supplies the alternate lines and outputs, `terms.txt` the lookup terms and `decoder.txt` the new syntax readings. The final exercise checks the destination and source after a merge. The task map is shared between PDF and HTML.
+
+```sh
+python authoring/cpp-v22/records.py
+python authoring/cpp-v22/audit22.py
+```
+
+GCC 14.2 verified 120 programs, 92 edits, 13 boundary probes and 20 exercise pairs. The audit covered 188 pages, 3,718 link regions, 300 terms, 48 syntax readings and offline navigation and downloads. Reference checks: N4950 [membership](https://timsong-cpp.github.io/cppwp/n4950/alg.contains), [element views](https://timsong-cpp.github.io/cppwp/n4950/range.elements.overview) and [node handles](https://timsong-cpp.github.io/cppwp/n4950/container.node.overview).
 
 ### V21 authoring · rules and counterexamples
 

@@ -1,0 +1,115 @@
+@@ 115 │ Look up a field in a sequence │ ranges::contains │ 26 │ algorithm,string_view
+struct Row {
+    int id;
+    std::string_view name;
+};
+namespace r = std::ranges;
+---
+Row users[]{{7, "Ada"}, {2, "Bea"},
+            {9, "Cal"}};
+std::println("{} {}",
+    r::contains(users, 2, &Row::id),
+    r::contains(users, 4, &Row::id));
+==
+true false
+r::contains(users, 2, &Row::id) │ C++23 compares 2 to each selected id until a match. The projection can read a member directly. Row needs no equality operator and the algorithm builds no temporary list of ids.
+r::contains(users, 4, &Row::id) │ A miss examines all three rows. An empty input also returns false. For a count instead of a flag, use `ranges::count` with the same projection.
+When you need the matching record, call `ranges::find(users, id, &Row::id)` once and check the returned iterator against the end. For frequent key searches in a map or set use the container’s member lookup instead of a linear scan.
+r::«contains»(users, 2, &Row::id) │ Test whether a record with this id exists.
+@@ 116 │ Sort by two fields │ ranges::sort · tie │ 27 │ algorithm,tuple
+struct Job { int day, id; };
+
+bool earlier(const Job& a, const Job& b) {
+    return std::tie(a.day, a.id)
+         < std::tie(b.day, b.id);
+}
+---
+Job jobs[]{{2, 1}, {1, 8}, {1, 3}};
+std::ranges::sort(jobs, earlier);
+for (const auto& j : jobs)
+    std::print("{}:{} ", j.day, j.id);
+==
+1:3 1:8 2:1
+return std::tie(a.day, a.id) │ Tie builds a tuple of references. Comparing these tuples checks the day first and the id only when the days match. The references stay valid throughout the comparison.
+std::ranges::sort(jobs, earlier); │ Sort the original array. On day one the tie-break puts job 3 before job 8 even though it arrived later. Sort makes no promise about records equivalent under the whole comparison.
+For just one ascending field, use `std::ranges::sort(jobs, {}, &Job::day)`. For mixed directions, compare days with `<` when they differ and ids with `>` on a tie. Combining the two comparisons with an unconditional OR can violate the ordering rules.
+std::ranges::«sort»(jobs, earlier); │ Order the whole array using the named comparison.
+@@ 117 │ Work with keys or values │ views::values │ 91 │ map,ranges,string
+namespace v = std::views;
+---
+std::map<std::string, int> stock{
+    {"tea", 2}, {"milk", 5}};
+for (auto&& n : stock | v::values)
+    n *= 2;
+
+for (const auto& key : stock | v::keys)
+    std::print("{} ", key);
+std::println("| {} {}",
+    stock.at("milk"), stock.at("tea"));
+==
+milk tea | 10 4
+for (auto&& n : stock | v::values) │ The values view exposes the stored integers as lvalues. Here `auto&&` deduces a reference that collapses to `int&`. Multiplication changes the map itself. `auto&` works here too.
+for (const auto& key : stock | v::keys) │ Keys are read-only. The view follows the map’s order, so milk precedes tea regardless of insertion order. Neither adaptor copies the container.
+Use a structured binding on the original map when you need both fields. These adaptors also work on ranges of pairs. `views::elements<2>` selects the third field of a suitable tuple range. Keep the underlying range alive during traversal.
+for (auto&& n : stock | v::«values») │ Select just the mapped values for mutation.
+@@ 118 │ Keep first occurrences │ insert · second │ 79 │ span,unordered_set,vector
+std::vector<int> unique_ids(
+        std::span<const int> input) {
+    std::unordered_set<int> seen;
+    std::vector<int> result;
+    for (int id : input)
+        if (seen.insert(id).second)
+            result.push_back(id);
+    return result;
+}
+---
+int ids[]{7, 2, 7, 9, 2, 7};
+for (int id : unique_ids(ids))
+    std::print("{} ", id);
+==
+7 2 9
+if (seen.insert(id).second) │ Set insertion returns an iterator and a flag. The flag is true only for a new key. The same lookup tests membership and records the first occurrence.
+result.push_back(id); │ Append when the id first appears. The result follows the input order because the loop never traverses the hash table. Returning the set itself would lose that ordering.
+For N values and K distinct ids, expect linear time and storage proportional to K. Pathological collisions can make the total work quadratic. If sorted output is wanted, sorting and compacting a writable vector avoids a second set of keys.
+if (seen.insert(id).«second») │ Select the insertion flag rather than the iterator.
+@@ 119 │ Rename a key safely │ map::extract │ 120 │ map,utility
+using Stock = std::map<int, int>;
+
+bool rename_key(Stock& s, int from,
+                int to) {
+    auto item = s.extract(from);
+    if (!item) return false;
+    item.key() = to;
+    auto r = s.insert(std::move(item));
+    if (r.inserted) return true;
+    r.node.key() = from;
+    s.insert(std::move(r.node));
+    return false;
+}
+---
+Stock stock{{1, 5}, {2, 9}};
+bool ok = rename_key(stock, 1, 2);
+for (auto [id, n] : stock)
+    std::print("{}:{} ", id, n);
+std::println("| {}", ok);
+==
+1:5 2:9 | false
+auto item = s.extract(from); │ Remove the node by key, taking ownership without copying its stored value. An empty handle means the original key was absent. A nonempty handle exposes a writable key outside the map.
+r.node.key() = from; │ Key 2 already exists. This insertion overload returns the rejected node in `r.node`. Restore its old key and reinsert it. Discarding the result would destroy the extracted entry.
+Here the keys and comparison are simple integers. This rollback handles an ordinary collision, not arbitrary throwing key changes. Extraction invalidates the old iterator. If transferring between containers, the node allocator must equal the destination allocator.
+auto item = s.«extract»(from); │ Remove a node while keeping ownership of its value.
+@@ 120 │ Merge without overwriting │ map::merge │ 23 │ map,string
+using Prices = std::map<std::string, int>;
+---
+Prices live{{"tea", 4}};
+Prices patch{{"tea", 7}, {"milk", 2}};
+live.merge(patch);
+for (const auto& [name, n] : live)
+    std::print("{}:{} ", name, n);
+std::println("| left {}", patch.size());
+==
+milk:2 tea:4 | left 1
+live.merge(patch); │ Transfer eligible nodes from patch into live. The existing tea price wins. The conflicting node stays in patch with its value 7. Only the milk node changes containers.
+for (const auto& [name, n] : live) │ The result follows the destination’s comparator. Traversing the source afterward would show only the entries that could not be inserted.
+Map merge moves nodes without copying their stored elements. It requires equal allocators and uses the destination’s key equivalence. To overwrite existing prices instead, iterate over the patch and call `insert_or_assign` for each entry.
+live.«merge»(patch); │ Transfer only nodes whose keys are absent in the destination.
