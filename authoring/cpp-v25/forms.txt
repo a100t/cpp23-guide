@@ -1,0 +1,15 @@
+139 │ Size tile{8}; │ Size tile = 8; │ conversion
+139 │ : Size{side, side} {} │ : Size{side, side}, height{side} {} │ delegation
+140 │ Backoff normal; │ Backoff normal = Ms{100}; │ conversion
+142 │ using S = Session; │ using S = Session; S x; S y = x; │ deleted
+143 │ Packet copy = first; │ Packet copy; copy = first; │ deleted
+144 │ old = std::move(next); │ old = next; │ deleted
+145 │ scores[0] = 7; │ Scores{}[0] = 7; │ lvalue required
+146 │ user.name() = "Bea"; │ read.name() = "Bea"; │ operator=
+146 │ user.name() = "Bea"; │ User{"Bea"}.name(); │ deleted
+146 │ user.name() = "Bea"; │ static_cast<const User&&>(user).name(); │ deleted
+147 │ Result status{7}; │ Result status{7}; bool accepted = status; │ cannot convert
+148 │ using Sink::write; │  │ invalid conversion
+149 │ const Plan& p = plan; │ const Plan& p = plan; p.price(4); │ private
+149 │ int price(int n) const override { │ int price(int n) override { │ does not override
+150 │ return Label::text() + "!"; │ return Label::text(); │ ok

@@ -1,0 +1,128 @@
+@@ 139 │ Delegate to one constructor │ delegating constructor │ 140 │ type_traits
+struct Size {
+    int width, height;
+    Size(int w, int h)
+        : width{w}, height{h} {}
+    explicit Size(int side)
+        : Size{side, side} {}
+};
+---
+Size tile{8};
+Size page{8, 12};
+std::println("{} {} {}", tile.height,
+    page.height,
+    std::is_convertible_v<int, Size>);
+==
+8 12 false
+: Size{side, side} {} │ The one-argument constructor delegates to the two-argument constructor on the same object. The target finishes first, then the delegating body runs. A delegating initializer must stand alone.
+explicit Size(int side) │ `Size tile{8}` asks for construction directly. `Size tile = 8;` would require an implicit conversion, so the explicit constructor is unavailable. The type trait tests that distinction.
+Delegate when several entry points share one initialization path. For a single optional argument with a fixed default, a default parameter is often enough. An explicit constructor can take multiple parameters; it also restricts copy-list initialization.
+: «Size»{side, side} {} │ Name the target constructor rather than individual members.
+@@ 140 │ Initialize members in order │ member defaults │ 141 │ chrono
+using Ms = std::chrono::milliseconds;
+struct Backoff {
+    Ms initial{100};
+    Ms current{initial};
+    Backoff() = default;
+    explicit Backoff(Ms delay)
+        : initial{delay} {}
+};
+---
+Backoff normal;
+Backoff custom{Ms{250}};
+custom.current *= 2;
+std::println("{} {} {}",
+    normal.current.count(),
+    custom.initial.count(),
+    custom.current.count());
+==
+100 250 500
+: initial{delay} {} │ An explicit member initializer replaces the default of 100 for this constructor. It does not initialize to 100 and then assign. The default constructor still uses 100.
+Ms current{initial}; │ Members initialize in declaration order. By the time current is constructed, initial already contains the chosen delay. Changing the order of a constructor’s initializer list would not change the actual order.
+The second duration is a copy. Doubling it leaves initial untouched. Declare a dependency first and write the initializer list in that order too. Initializers run before the constructor body, so assigning initial in the body would be too late here.
+Ms current{«initial»}; │ Start the current delay from the actual configured value.
+@@ 141 │ Trace cleanup order │ construction order │ 13 │ array,cstddef,string_view
+struct Log {
+    std::array<char, 6> data{};
+    std::size_t next{};
+    void add(char c) { data[next++] = c; }
+};
+struct Part {
+    Log& log;
+    char id;
+    Part(Log& out, char c)
+        : log{out}, id{c} { log.add(c); }
+    ~Part() { log.add(id); }
+};
+struct Job : Part {
+    Part file{log, 'F'}, lock{log, 'L'};
+    Job(Log& out) : Part{out, 'B'} {}
+};
+---
+Log log;
+{
+    Job job{log};
+}
+std::println("{}", std::string_view{
+    log.data.data(), log.next});
+==
+BFLLFB
+Job(Log& out) : Part{out, 'B'} {} │ The base B is constructed first. The two members then use its initialized log reference. The constructor body runs only after both members exist.
+~Part() { log.add(id); } │ Each part writes once on construction and once on destruction. After the Job destructor body, members die in reverse declaration order and then the base dies. The six slots record B F L, then L F B.
+Declare a dependency before the object that uses it. The log here lives outside the job. If construction throws, only fully constructed subobjects are destroyed. The fixed trace has space for exactly these three pairs of events.
+Job(Log& out) : «Part»{out, 'B'} {} │ Initialize the direct base before the members use its log.
+@@ 142 │ Understand a missing move │ user-declared destructor │ 11 │ memory,type_traits
+struct Session {
+    std::unique_ptr<int> handle;
+    ~Session() = default;
+};
+---
+using S = Session;
+std::println("{} {} {}",
+    std::is_copy_constructible_v<S>,
+    std::is_move_constructible_v<S>,
+    std::is_move_assignable_v<S>);
+==
+false false false
+std::unique_ptr<int> handle; │ The member cannot be copied. A generated memberwise copy of Session is therefore deleted. The member itself does support moving.
+~Session() = default; │ Even a defaulted destructor is user-declared. That suppresses implicit declaration of both move operations. No copy is available as a fallback here, so an rvalue cannot initialize another Session either.
+When the member already owns the resource, omit the destructor. If a custom destructor is essential, decide explicitly which copy and move operations the class supports. A user-declared move constructor also affects implicit default construction.
+~Session() = «default»; │ Request the generated destructor while still declaring it yourself.
+@@ 143 │ See which constructor runs │ memberwise move │ 144 │ utility
+struct Part {
+    char path{'N'};
+    Part() = default;
+    Part(const Part&) : path{'C'} {}
+    Part(Part&&) noexcept : path{'M'} {}
+};
+struct Packet { Part data; };
+---
+Packet first;
+Packet copy = first;
+Packet next = std::move(first);
+std::println("{} {}", copy.data.path,
+    next.data.path);
+==
+C M
+Packet copy = first; │ This is initialization despite the equals sign. Packet’s generated copy constructor initializes the member from an lvalue. The tracing member records C. An assignment would require an existing target.
+Packet next = std::move(first); │ The generated move constructor initializes the member from an xvalue. The tracing member records M. A generated move can still copy a member if that member only provides a suitable copy constructor.
+The letters track overload selection, not resource transfer. `std::move` preserves const. The usual move constructor takes a mutable rvalue reference. For production value types prefer ordinary owning members and let the compiler generate the operations.
+Packet next = std::«move»(first); │ Offer the existing packet to the move constructor.
+@@ 144 │ Replace an existing owner │ move assignment │ 100 │ memory,utility
+struct Task {
+    std::unique_ptr<int> ticket;
+};
+---
+Task old{std::make_unique<int>(3)};
+Task next{std::make_unique<int>(7)};
+auto* saved = next.ticket.get();
+old = std::move(next);
+std::println("{} {} {}", *old.ticket,
+    !next.ticket,
+    old.ticket.get() == saved);
+==
+7 true true
+old = std::move(next); │ Both tasks already exist. The generated move assignment invokes unique pointer move assignment. That releases the old integer 3 and transfers ownership of the integer 7. The source handle becomes empty.
+old.ticket.get() == saved │ The pointer still identifies the same live integer. A pointer to the replaced integer would now dangle. Moving a handle does not move the object it manages.
+Move construction starts a new owner. Move assignment must also deal with the destination’s existing resource. The empty-source guarantee belongs to `unique_ptr`; other moved-from types can have different contracts.
+auto* saved = next.ticket.«get»(); │ Observe the pointer before ownership changes.

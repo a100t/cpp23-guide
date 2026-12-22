@@ -1,6 +1,6 @@
 # C++23 guide — continuation checkpoint
 
-**V24 is the latest edition.** The reader wants the everyday language and standard library taught together. Lead with concrete idiomatic code, then explain why it works and when to choose it. Give major topics room to develop. Avoid setup tutorials, repeated comparisons with C and an emphasis on specialist tricks. Keep prior editions intact. Use the existing project tools; the reader does not want software installed.
+**V25 is the latest edition.** The reader wants the everyday language and standard library taught together. Lead with concrete idiomatic code, then explain why it works and when to choose it. Give major topics room to develop. Avoid setup tutorials, repeated comparisons with C and an emphasis on specialist tricks. Keep prior editions intact. Use the existing project tools; the reader does not want software installed.
 
 Treat a reader’s example of missing coverage as evidence of a broader gap. Review adjacent everyday tasks independently. Check whether a programmer can actually write the code from the example: declarations and definitions, construction and use, success and failure, ownership and invalidation, inputs and outputs. Keep the front page and navigation organized by what the reader needs to do. Specific library names belong with their examples and in the index. A mention in a table is not a worked example.
 
@@ -8,6 +8,17 @@ Treat a reader’s example of missing coverage as evidence of a broader gap. Rev
 git clone https://github.com/a100t/cpp23-guide.git
 cd cpp23-guide
 ```
+
+### V25 authoring · class operations and member calls
+
+`construction.txt` and `interfaces.txt` add pp. 142–153. `classes.py` checks the explicit object accessor with mutable and const receivers, both lvalues and rvalues. `this auto&` alone can bind a const rvalue; the exercise and worked example include a deleted overload for that case. Preserve the separate checks when changing the signature.
+
+```sh
+python authoring/cpp-v25/classes.py
+python authoring/cpp-v25/audit25.py
+```
+
+MinGW GCC 14.2 verified 150 programs, 122 edits, 25 exercise pairs, 18 probes, 27 type and overload checks and the six generic diagnostic pairs. The audit checked 237 pages, 4,858 internal links, 387 names and 78 syntax readings. N4950 references: [initialization order](https://timsong-cpp.github.io/cppwp/n4950/class.base.init), [copy and move](https://timsong-cpp.github.io/cppwp/n4950/class.copy.ctor), [deduction](https://timsong-cpp.github.io/cppwp/n4950/temp.deduct.call), [conversion operators](https://timsong-cpp.github.io/cppwp/n4950/class.conv.fct) and [dispatch during construction](https://timsong-cpp.github.io/cppwp/n4950/class.cdtor).
 
 ### V24 authoring · deduction and lifetime
 

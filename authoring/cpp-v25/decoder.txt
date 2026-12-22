@@ -1,0 +1,14 @@
+@@ Construction and transfer │ : · = · ~
+139 │ : Size{side, side} {} │ Construct the same object through a different constructor. The final braces are the empty body of the delegating constructor.
+140 │ Ms current{initial}; │ Use the value of an earlier member unless a constructor explicitly initializes current another way.
+141 │ Job(Log& out) : Part{out, 'B'} {} │ Initialize the base subobject. Later members can use the state it constructed.
+142 │ ~Session() = default; │ Generate the usual destructor body. Declaring it still affects implicit move operations.
+143 │ Packet copy = first; │ A declaration with an initializer constructs a new object. The equals sign here does not invoke assignment.
+144 │ old = std::move(next); │ Assign to an existing object. Its members must deal with the resources they already own.
+@@ Inside a class │ & · this · ::
+145 │ int& operator[](Index i) & │ Return an int reference from a writable subscript on an lvalue receiver.
+146 │ auto& name(this auto& self) │ Deduce the receiver’s constness in a C++23 member function. The receiver is still supplied before the dot at the call site.
+147 │ explicit operator bool() const │ Define the truth test without permitting ordinary implicit conversion. The target type follows operator.
+148 │ using Sink::write; │ Make the base overload visible alongside a derived function with the same name.
+149 │ virtual int price(int n) const = 0; │ Require a derived implementation for a concrete class. This virtual operation can be overridden even though it is private.
+150 │ label.Label::text() │ Call a specific base-class implementation. Explicit qualification suppresses virtual dispatch for this call.

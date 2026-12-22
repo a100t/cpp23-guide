@@ -1,0 +1,22 @@
+@@ Construct, copy or assign? │ Class operations
+139 │ Request direct construction │ Size tile{8}; │ An explicit constructor is available. Passing just 8 to a function that takes Size would instead require implicit conversion.
+139 │ Reuse another constructor │ Size(int n) : Size{n, n} {} │ The delegating constructor cannot also initialize a member. The target finishes before the delegating body runs.
+140 │ Supply a default member value │ Ms current{initial}; │ Used unless the constructor initializes current directly. Refer only to earlier members whose initialization is complete.
+141 │ Order dependent resources │ Part file; Lock guard; │ Bases start first, then members in declaration order. Members finish in reverse order, so guard can depend on file.
+143 │ Create a copy │ Packet copy = first; │ A declaration initializes a new object. The generated copy constructor copies the bases and members of an ordinary class.
+143 │ Create from an rvalue │ Packet next = std::move(first); │ A move constructor can run. A const source often selects a copy instead. A cast alone cannot move a resource.
+144 │ Replace an existing object │ old = std::move(next); │ Assignment deals with the old contents too. Memberwise move assignment delegates the work to the members.
+144 │ Exchange two owners │ left.swap(right); │ For these unique pointers, the former resource of left is now owned by right. Neither pointee has to move.
+142 │ Let members define ownership │ struct Job { std::unique_ptr<int> id; }; │ With no declared special members this type can move but cannot copy. The pointer also handles destruction.
+142 │ Explicitly restore a move │ Session(Session&&) = default; │ Declaring a destructor suppresses implicit moves. Also consider default construction, copying and both assignment operations.
+@@ Which member runs? │ Member calls
+145 │ Write through a subscript │ int& operator[](Index i) &; │ Return a writable reference and restrict the receiver to an lvalue. Keep the object and the selected element alive.
+145 │ Read a small value │ int operator[](Index i) const &; │ A const lvalue uses this overload. The returned integer is independent of the object.
+146 │ Share one accessor body │ auto& name(this auto& self); │ C++23 deduces the receiver type including const. Use self for member access. Delete the const rvalue overload to block borrowing from temporaries.
+147 │ Define a condition │ explicit operator bool() const; │ Supports if, while and explicit conversion. Ordinary implicit conversion to bool is unavailable through this operator.
+148 │ Restore base overloads │ using Sink::write; │ A declaration of write in the derived class hides the base name. Bring its overloads back into consideration.
+53 │ Check a virtual signature │ int rate() const override; │ A missing const or a different parameter type can prevent overriding. The override specifier turns a mismatch into a diagnostic.
+149 │ Centralize a default argument │ int bill(int units = 1) const; │ Expose the default once. Put the varying behavior in a virtual operation called by this nonvirtual wrapper.
+149 │ Keep dispatch private │ virtual int price(int) const = 0; │ An override can implement a private virtual. Access controls calls through that declaration, not overriding.
+150 │ Extend a base implementation │ return Label::text() + "!"; │ An explicitly qualified call selects that base implementation on the current object, avoiding recursion.
+101 │ Delete through a base pointer │ virtual ~Rate() = default; │ Use a public virtual destructor when the base models ownership through a base pointer with ordinary delete.

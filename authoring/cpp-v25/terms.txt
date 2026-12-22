@@ -1,0 +1,12 @@
+139 │ delegating constructor │ is_convertible_v
+140 │ default member initializer │ declaration order
+141 │ construction order │ destruction order │ base subobject
+142 │ user-declared destructor │ move suppression │ move traits
+143 │ copy constructor │ copy initialization │ memberwise move
+144 │ move assignment │ operator=
+145 │ const overloads │ subscript operator │ lvalue qualifier
+146 │ explicit object parameter │ this auto& │ deducing this
+147 │ operator bool │ contextual conversion
+148 │ name hiding │ using-declaration │ inherited overload
+149 │ nonvirtual interface │ private virtual │ default argument
+150 │ qualified call │ virtual dispatch │ final overrider

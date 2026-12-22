@@ -1,0 +1,137 @@
+@@ 145 │ Overload read and write access │ const overloads │ 146 │ array,cstddef,utility
+using Index = std::size_t;
+class Scores {
+    std::array<int, 2> data_{};
+public:
+    int& operator[](Index i) & {
+        return data_.at(i);
+    }
+    int operator[](Index i) const & {
+        return data_.at(i);
+    }
+};
+---
+Scores scores;
+scores[0] = 7;
+auto& view = std::as_const(scores);
+auto saved = view[0];
+++scores[0];
+std::println("{} {}", saved, view[0]);
+==
+7 8
+int& operator[](Index i) & { │ The first ampersand is part of the return type. It lets a caller assign to the selected score. The final one restricts this overload to lvalue receivers.
+auto saved = view[0]; │ The const receiver selects the read-only overload, which returns a small int by value. The saved value remains 7. Reading the same slot again through view sees the later update.
+These overloads use `at` for bounds checking and throw on an invalid index. For a large object a const reference may avoid a copy, but then decide what a call on a temporary should return. Returning this int by value is safe even for a temporary.
+int& «operator[]»(Index i) & { │ Declare an overload for writable subscripting.
+@@ 146 │ Share a const-correct accessor │ this auto& │ 134 │ concepts,string
+struct User {
+    std::string label;
+    auto& name(this auto& self) {
+        return self.label;
+    }
+    void name(this const User&&) = delete;
+};
+---
+User user{"Ada"};
+const auto& read = user;
+static_assert(std::same_as<
+    decltype(read.name()),
+    const std::string&>);
+user.name() = "Bea";
+std::println("{}", read.name());
+==
+Bea
+auto& name(this auto& self) { │ C++23 spells the receiver as the first parameter. For named users, self is `User&` or `const User&`. The return type `auto&` preserves the member’s constness. Both calls reach the same string.
+void name(this const User&&) = delete; │ With a const rvalue, `auto&` alone can deduce a const lvalue reference and bind to it. The deleted overload wins for that case and blocks mutable rvalues too. Its return type does not participate in that choice.
+Callers still write `user.name()`. Inside the function use `self.label`; there is no implicit `this`. The receiver parameter replaces trailing const and reference qualifiers. Ordinary overloads are useful when the two operations do different work.
+auto& name(«this» auto& self) { │ Mark the first parameter as the explicit object parameter.
+@@ 147 │ Define a truth test │ explicit operator bool │ 37 │ type_traits
+struct Result {
+    int error{};
+    explicit operator bool() const {
+        return error == 0;
+    }
+};
+---
+Result status{7};
+if (status) std::println("ok");
+else std::println("failed");
+std::println("{} {}", bool(status),
+    std::is_convertible_v<Result, bool>);
+==
+failed\nfalse false
+explicit operator bool() const { │ A conversion function names its destination type after operator. There is no separate return type. This one defines truth as success even though the numeric error code for success is zero.
+if (status) std::println("ok"); │ A condition uses contextual conversion to bool and considers this explicit operator. Direct construction with `bool(status)` also works. Ordinary implicit conversion, as in `bool ok = status;`, is unavailable.
+Use an explicit boolean conversion when the type has one natural truth test. Otherwise prefer a named query. The explicit operator keeps an accidental expression such as `status + 1` from converting through bool.
+«explicit» operator bool() const { │ Support conditions without a general implicit conversion.
+@@ 148 │ Restore a hidden overload │ using Base::name │ 149 │ string_view
+struct Sink {
+    void write(std::string_view s) const {
+        std::println("text {}", s);
+    }
+};
+struct Log : Sink {
+    using Sink::write;
+    void write(int n) const {
+        std::println("id {}", n);
+    }
+};
+---
+Log out;
+out.write("42");
+out.write(42);
+==
+text 42\nid 42
+using Sink::write; │ Declaring a derived write would hide the base name during lookup, including signatures that differ. This using-declaration makes the base overload visible beside the new one.
+out.write("42"); │ The literal can initialize a string view. The integer overload cannot accept it. In the second call the argument is an int and selects the derived overload.
+Name lookup comes first. Overload resolution then chooses among the candidates. Neither function here is virtual. Overriding instead requires a matching virtual declaration in a base, and `override` asks the compiler to check that match.
+«using» Sink::write; │ Make the base class’s overload visible in Log.
+@@ 149 │ Share a public calling rule │ nonvirtual interface │ 150 │ algorithm
+class Plan {
+public:
+    virtual ~Plan() = default;
+    int bill(int units = 1) const {
+        return price(std::max(units, 0));
+    }
+private:
+    virtual int price(int n) const = 0;
+};
+class Double final : public Plan {
+    int price(int n) const override {
+        return 2 * n;
+    }
+};
+---
+Double plan;
+const Plan& p = plan;
+std::println("{} {} {}", p.bill(),
+    p.bill(-3), p.bill(4));
+==
+2 0 8
+int bill(int units = 1) const { │ One nonvirtual wrapper supplies the default and clamps negative inputs before dispatch. Calling through a Plan reference and calling the inherited wrapper directly use the same declaration.
+virtual int price(int n) const = 0; │ A private virtual function can be overridden. Access controls who can call it directly, not whether a derived implementation overrides it. The call in bill selects the final overrider.
+Default arguments are chosen from the statically selected declaration. A virtual call can choose a different implementation at runtime. Put a shared default on one wrapper to keep those choices together. The small inputs here keep multiplication in range.
+int price(int n) const «override» { │ Require this function to override the base operation.
+@@ 150 │ Call the base implementation │ qualified call │ 53 │ string
+struct Label {
+    virtual ~Label() = default;
+    virtual std::string text() const {
+        return "item";
+    }
+};
+struct Sale : Label {
+    std::string text() const override {
+        return Label::text() + "!";
+    }
+};
+---
+Sale sale;
+const Label& label = sale;
+std::println("{} {}", label.text(),
+    label.Label::text());
+==
+item! item
+return Label::text() + "!"; │ The qualification calls the base implementation on the current object. An unqualified call to text here would call the same override again and recurse.
+label.Label::text()); │ The receiver is still the Sale object. This spelling explicitly suppresses virtual dispatch for one call. The first, unqualified call dispatches normally through the same base reference.
+During a base constructor or destructor, virtual calls on the object under construction or destruction stop at that class’s implementation. A derived override cannot initialize the base for you. Keep work requiring a complete object in a later operation.
+return «Label»::text() + "!"; │ Name the class whose implementation supplies the original text.
