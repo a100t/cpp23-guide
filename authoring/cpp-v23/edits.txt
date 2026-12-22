@@ -1,0 +1,6 @@
+121 │ return first <= x && x < last; │ return first <= x && x <= last; │ true true true │ Including the upper endpoint admits hour 17. With closed intervals, adjacent ranges can both claim a shared endpoint.
+122 │ std::vector<int> jobs{8, 4}; │ std::vector<int> jobs{}; │ -1 0 │ The guard returns before accessing the back or removing anything. The caller supplies the displayed fallback, so no sentinel has to be stored in the vector.
+123 │ return j.id > 10; │ return j.id > 20; │ false false │ The second call uses a different policy. The member-pointer call still reads the original ready flag.
+124 │ auto pair = prefix<2>(data); │ auto pair = prefix<4>(data); │ 4 false │ Now both requests are too long. The guarded assignment is skipped. The first printed 4 is the original element at position one, not a returned length.
+125 │ auto join = []<class T>(T a, T b) { │ auto join = [](auto a, auto b) { │ 5 abcd\ntrue │ The parameters now deduce independently. The mixed call is valid and its addition would yield a double. The two same-type calls behave as before.
+126 │ return ((values > 0) && ...); │ return ((values > 0) || ...); │ true true false │ Logical OR accepts the first positive argument. The call with no arguments becomes false because there is no successful test.

@@ -1,0 +1,7 @@
+@@ Reading templates │ <T> · ... · ->
+121 │ template<std::totally_ordered T> │ Declare a type parameter constrained by a named concept. T must support a consistent ordering.
+122 │ using Value = typename C::value_type; │ Name the stored element type of C. `typename` identifies the dependent nested name as a type.
+123 │ requires std::predicate<Pred&, const Job&> │ Restrict the function to predicates callable on a read-only job. The ampersands describe the expressions inside the function.
+124 │ data.template first<N>() │ Read the angle brackets as a member template argument list on a dependent object.
+125 │ []<class T>(T a, T b) │ No captures. The two by-value arguments must deduce the same type for this call.
+126 │ ((values > 0) && ...) │ Apply the comparison to each argument. Combine its boolean results in a logical AND fold.

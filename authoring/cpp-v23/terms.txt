@@ -1,0 +1,6 @@
+121 │ class template │ aggregate deduction │ totally_ordered
+122 │ typename │ alias template │ dependent name │ value_type │ vector<bool>
+123 │ predicate │ requires-clause │ boolean-testable
+124 │ member template │ span::first │ trailing return type
+125 │ generic lambda │ invocable │ closure type
+126 │ fold expression │ parameter pack │ sizeof... │ empty pack

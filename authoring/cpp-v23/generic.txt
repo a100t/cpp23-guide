@@ -1,0 +1,120 @@
+@@ 121 │ Give a type a parameter │ class template · CTAD │ 56 │ concepts
+template<std::totally_ordered T>
+struct Interval {
+    T first, last;
+
+    bool contains(T x) const {
+        return first <= x && x < last;
+    }
+};
+---
+Interval hours{9, 17};
+Interval<double> price{1.5, 3.0};
+std::println("{} {} {}",
+    hours.contains(9), hours.contains(17),
+    price.contains(2.5));
+==
+true false true
+template<std::totally_ordered T> │ T names one type throughout each specialization. The constraint asks for a consistent total order. The compiler checks the expressions, but it cannot prove the ordering laws. Exclude floating-point NaNs here.
+Interval hours{9, 17}; │ Aggregate deduction infers `Interval<int>` from the two integers. The next line spells out the specialization. `Interval{1, 2.5}` cannot deduce one T from those two different types.
+This interval includes its first endpoint and excludes its last. Equal or reversed endpoints give an empty interval under this test. The member function is instantiated for the requested type. Put template definitions where their uses can see them, typically in a header.
+template<std::«totally_ordered» T> │ Require support for ordering as well as equality.
+@@ 122 │ Name a container’s value type │ typename · using │ 99 │ optional,utility,vector
+template<class C>
+using Value = typename C::value_type;
+
+template<class C>
+std::optional<Value<C>> take(C& items) {
+    if (items.empty())
+        return std::nullopt;
+    Value<C> x = std::move(items.back());
+    items.pop_back();
+    return x;
+}
+---
+std::vector<int> jobs{8, 4};
+auto next = take(jobs);
+std::println("{} {}", next.value_or(-1),
+    jobs.size());
+==
+4 1
+using Value = typename C::value_type; │ This alias template names a type supplied by C. For a vector of ints, `Value<C>` means int. The nested name depends on C. `typename` makes its role explicit; in this type-only position C++23 also allows omission.
+Value<C> x = std::move(items.back()); │ Construct the value before destroying the last element. With `vector<bool>` the result of `back()` can be a proxy. Explicitly selecting bool reads the bit while it still exists.
+`return x;` can move the local value into the optional. The function needs a mutable sequence with a last element and `pop_back`. For arbitrary ranges use `std::ranges::range_value_t<R>` to name the value type; a built-in array has no nested `value_type`.
+using Value = typename C::«value_type»; │ Select the container’s stored value type.
+@@ 123 │ Constrain a callback │ requires · predicate │ 57 │ concepts,functional
+struct Job { int id; bool ready; };
+
+template<class Pred>
+requires std::predicate<Pred&, const Job&>
+bool accepts(const Job& job, Pred test) {
+    return std::invoke(test, job);
+}
+---
+Job job{12, false};
+auto urgent = [](const Job& j) {
+    return j.id > 10;
+};
+std::println("{} {}",
+    accepts(job, &Job::ready),
+    accepts(job, urgent));
+==
+false true
+requires std::predicate<Pred&, const Job&> │ The requires-clause restricts overload participation. The predicate must be callable with a read-only job and give a boolean-testable result. The reference types reflect the named expressions inside the function.
+return std::invoke(test, job); │ A member pointer selects `job.ready`. A lambda receives the job as its argument. Writing `test(job)` would handle the lambda but fail for the member pointer.
+A predicate must give consistent results for equal inputs without modifying its callable or arguments. The compiler cannot enforce those semantic requirements. Use `std::invocable` instead when you only need to know whether a call is possible.
+requires std::«predicate»<Pred&, const Job&> │ Require a boolean-testable operation on a job.
+@@ 124 │ Select a fixed-size prefix │ .template first<N> │ 20 │ cstddef,optional,span
+template<std::size_t N, class T>
+auto prefix(std::span<T> data)
+    -> std::optional<std::span<T, N>> {
+    if (data.size() < N)
+        return std::nullopt;
+    return data.template first<N>();
+}
+---
+int buffer[]{8, 4, 1};
+std::span<int> data{buffer};
+auto pair = prefix<2>(data);
+if (pair) (*pair)[1] = 9;
+std::println("{} {}", buffer[1],
+    prefix<4>(data).has_value());
+==
+9 false
+return data.template first<N>(); │ The type of data depends on T. The word `template` tells the parser to read the following angle brackets as template arguments. The result has the length N in its type.
+auto pair = prefix<2>(data); │ Supply N explicitly. The dynamic span argument supplies T. For two elements the check succeeds and the result still aliases buffer. Four would exceed the available length, so that call returns absence.
+Use `data.first(n)` for a runtime count and a dynamic result. Both forms require a sufficient size. An optional span owns a descriptor, not the elements. The caller must keep the backing storage alive and stable.
+return data.«template» first<N>(); │ Disambiguate a member template on a dependent object.
+@@ 125 │ Deduce a shared argument type │ []<class T> │ 55 │ concepts,string
+auto join = []<class T>(T a, T b) {
+    return a + b;
+};
+---
+using Text = std::string;
+std::println("{} {}", join(2, 3),
+    join(Text{"ab"}, Text{"cd"}));
+std::println("{}",
+    std::invocable<decltype(join),
+                   int, double>);
+==
+5 abcd\nfalse
+auto join = []<class T>(T a, T b) { │ An explicit template parameter list follows the capture list. Both by-value parameters use the same T. Each invocation deduces it independently, so the first two calls use int and string respectively.
+std::invocable<decltype(join), │ `decltype(join)` names the closure type. The concept checks a possible call without running it. Deducing T as both int and double would conflict, so this particular call is unavailable.
+Two `auto` parameters instead introduce two independent types. A shared T does not itself guarantee that addition is valid. If validity must participate in overload selection, constrain the expression with a requires-clause. Errors in a deduced function body can still be hard errors.
+auto join = []<class «T»>(T a, T b) { │ Name the shared type used by both lambda parameters.
+@@ 126 │ Combine a variable set of tests │ fold expression │ 58 │ concepts
+template<std::integral... T>
+constexpr bool positive(T... values) {
+    return ((values > 0) && ...);
+}
+---
+static_assert(positive(1, 2u, 3L));
+std::println("{} {} {}",
+    positive(7, 9u), positive(2, 0),
+    positive());
+==
+true false true
+template<std::integral... T> │ T is a pack of types. Each argument must satisfy `std::integral`, but they need not have the same type. The corresponding values pack has one parameter for each type.
+return ((values > 0) && ...); │ Expand one comparison per argument and combine them with built-in logical AND. A false comparison short-circuits later comparisons. The outer parentheses are part of the fold syntax.
+An empty AND fold yields true. To require at least one argument, add `requires (sizeof...(T) > 0)`. Argument expressions are evaluated before the function body, so the fold cannot suppress side effects at the call site. Use `ranges::all_of` for elements already held in a range.
+return ((values > 0) «&&» ...); │ Combine the tests so that every argument must be positive.

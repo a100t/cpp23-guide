@@ -1,6 +1,6 @@
 # C++23 guide — continuation checkpoint
 
-**V22 is the latest edition.** The reader wants the everyday language and standard library taught together. Lead with concrete idiomatic code, then explain why it works and when to choose it. Give major topics room to develop. Avoid setup tutorials, repeated comparisons with C and an emphasis on specialist tricks. Keep prior editions intact. Use the existing project tools; the reader does not want software installed.
+**V23 is the latest edition.** The reader wants the everyday language and standard library taught together. Lead with concrete idiomatic code, then explain why it works and when to choose it. Give major topics room to develop. Avoid setup tutorials, repeated comparisons with C and an emphasis on specialist tricks. Keep prior editions intact. Use the existing project tools; the reader does not want software installed.
 
 Treat a reader’s example of missing coverage as evidence of a broader gap. Review adjacent everyday tasks independently. Check whether a programmer can actually write the code from the example: declarations and definitions, construction and use, success and failure, ownership and invalidation, inputs and outputs. Keep the front page and navigation organized by what the reader needs to do. Specific library names belong with their examples and in the index. A mention in a table is not a worked example.
 
@@ -8,6 +8,17 @@ Treat a reader’s example of missing coverage as evidence of a broader gap. Rev
 git clone https://github.com/a100t/cpp23-guide.git
 cd cpp23-guide
 ```
+
+### V23 authoring · generic interfaces
+
+`authoring/cpp-v23/generic.txt` covers aggregate deduction, nested types, constrained callbacks, dependent member templates, explicit lambda type parameters and folds (pp. 124–129). `rejections.txt` adds one rejected line, one accepted replacement, a diagnostic fragment and an explanation for each topic. The builder checks both substitutions with `-fsyntax-only` inside the actual program. `edits.txt` contains separate changes that compile and run. The index titles now use computed topic ranges.
+
+```sh
+python authoring/cpp-v23/generic.py
+python authoring/cpp-v23/audit23.py
+```
+
+MinGW GCC 14.2 checked 126 standalone programs, 98 edits, 21 pairs of exercise implementations, 17 boundary or type checks and six diagnostic pairs. The new checks use `vector<bool>`, move-only values and const spans. The audit verifies 197 pages, 3,912 link regions, 321 terms, 54 syntax readings, embedded files and the offline corrections. Related N4950 sections: [alias templates](https://timsong-cpp.github.io/cppwp/n4950/temp.alias), [predicate](https://timsong-cpp.github.io/cppwp/n4950/concept.predicate), [subviews](https://timsong-cpp.github.io/cppwp/n4950/span.sub) and [folds](https://timsong-cpp.github.io/cppwp/n4950/expr.prim.fold).
 
 ### V22 authoring · keys and records
 
